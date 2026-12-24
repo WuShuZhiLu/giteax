@@ -164,6 +164,14 @@ Format:
 - Added Actions page and entry: run list (status / event / branch / time), run detail and jobs, job log viewer (copy, long-log truncation), re-run and cancel; unsupported APIs show a notice and a browser fallback (`83eca58`)
 - Added `ci_actions_test` covering model parsing, status / Actions APIs, commit page checks and fallback, PR header and merge dialog status, commit row pill, Actions list / logs / re-run / cancel and unsupported fallback (`83eca58`)
 
+**Code provenance & diff reading**
+
+- Added the `BlameLine` model with a tolerant response parser and `api.blame`; added a Blame page grouped by consecutive commits showing author / commit / line text, tapping a commit header opens commit detail, and unsupported servers fall back to the browser while recording the capability (`466ba40`)
+- Added a file history page: `commitsPage` accepts a `path` filter, the file page menu exposes "Blame" and "File history", and history rows show commit status pills (`466ba40`)
+- Code view line numbers copy a commit-level permalink (`…/src/commit/{sha}/{path}#Lx`) on tap; the file page resolves the latest commit for the current ref to build the link (`466ba40`)
+- PR files tab gained a "Jump to file" sheet (all files / single-file quick jump) and a path filter input; split view and ignore-whitespace toggle are wired into the diff view (`466ba40`)
+- Added `provenance_test` covering blame parsing, Blame page rendering / commit navigation / fallback, line permalinks, file history path filter and Blame entry, PR split view / ignore whitespace / jump to file (`466ba40`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
