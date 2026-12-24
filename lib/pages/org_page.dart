@@ -21,6 +21,7 @@ class OrgPage extends ConsumerStatefulWidget {
 class _OrgPageState extends ConsumerState<OrgPage> {
   Organization? _org;
   List<Repo>? _repos;
+  List<GiteaUser> _members = const [];
   bool _loading = true;
   String? _error;
 
@@ -55,11 +56,13 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                 );
         }),
         s.api.orgRepos(widget.org),
+        s.api.orgMembers(widget.org).catchError((_) => <GiteaUser>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _org = results[0] as Organization;
         _repos = results[1] as List<Repo>;
+        _members = results[2] as List<GiteaUser>;
         _loading = false;
       });
     } catch (e) {
@@ -205,6 +208,51 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                               ),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      if (_members.isNotEmpty) ...[
+                        SectionHeader(
+                          t('tabs.org.members'),
+                          trailing: Text(
+                            t('tabs.org.memberCount', {
+                              'count': _members.length,
+                            }),
+                            style: TextStyle(fontSize: 11, color: c.faint),
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final m in _members)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: c.panel,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: c.border),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    NetAvatar(
+                                      login: m.login,
+                                      url: m.avatarUrl,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      m.displayName,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                       ],

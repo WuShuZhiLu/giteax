@@ -136,6 +136,11 @@
 - Markdown 图片、文件页与全屏预览支持渲染 SVG：按 `.svg` 路径或字节头识别，使用 `flutter_svg`，保留同源鉴权请求头、加载占位与失败提示（`f4af8fc`）
 - Markdown 支持常见内嵌 HTML 子集：`img`、`a`、`br`、`hr`、`details/summary`、`kbd`、`b/strong`、`i/em`、`code`、`sub/sup` 与简单表格 / 列表转换为 Markdown 渲染；移除 `script/style`，`iframe` 转为浏览器外链；围栏代码块内 HTML 保持原样；新增 `markdown_html_test`（`476ea96`）
 
+**写操作**
+
+- 工单与合并请求支持发表评论；工单支持关闭 / 重新打开，合并请求支持合并（带确认框）；仓库工单列表新增「新建工单」入口与新建页面（标题 + 描述）（`b0096d9`）
+- 新增 `createComment` / `setIssueState` / `createIssue` / `mergePull` 接口方法与中英文文案；新增 `write_ops_test` 覆盖写接口请求与工单页评论 / 关闭交互（`b0096d9`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

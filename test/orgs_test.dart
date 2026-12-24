@@ -110,6 +110,12 @@ void main() {
         return FakeResponse([_repo('acme', 'widgets')],
             headers: const {'X-Total-Count': '1'});
       }
+      if (o.path.endsWith('/orgs/acme/members')) {
+        return const FakeResponse([
+          {'login': 'alice', 'full_name': 'Alice', 'avatar_url': ''},
+          {'login': 'bob', 'full_name': 'Bob', 'avatar_url': ''},
+        ], headers: {'X-Total-Count': '2'});
+      }
       return const FakeResponse(<dynamic>[]);
     });
     final s = Session()
@@ -155,5 +161,7 @@ void main() {
 
     expect(find.text('widgets'), findsOneWidget);
     expect(find.text('Acme team'), findsOneWidget);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
   });
 }

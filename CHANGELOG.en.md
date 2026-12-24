@@ -136,6 +136,11 @@ Format:
 - SVG images now render in Markdown, file pages and fullscreen preview: detected by `.svg` path or byte header and rendered with `flutter_svg`, keeping same-origin auth headers, loading placeholders and error fallbacks (`f4af8fc`)
 - Markdown now supports a common inline HTML subset: `img`, `a`, `br`, `hr`, `details/summary`, `kbd`, `b/strong`, `i/em`, `code`, `sub/sup` and simple table/list tags are converted to Markdown; `script/style` are removed, `iframe` becomes an external browser link, HTML inside fenced code blocks is untouched; added `markdown_html_test` (`476ea96`)
 
+**Write actions**
+
+- Issues and pull requests support posting comments; issues can be closed / reopened and pull requests merged (with confirmation); the repository issues tab gained a "New issue" entry and page (title + description) (`b0096d9`)
+- Added `createComment` / `setIssueState` / `createIssue` / `mergePull` API methods and zh/en strings; added `write_ops_test` covering write requests and issue page comment / close interactions (`b0096d9`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

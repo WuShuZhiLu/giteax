@@ -298,6 +298,19 @@ class GiteaApi {
         .toList();
   }
 
+  /// 组织成员（`GET /orgs/{org}/members`）。
+  Future<List<GiteaUser>> orgMembers(String name) async {
+    final raw = await _collect(
+      '/orgs/${_seg(name)}/members',
+      limit: 50,
+      maxPages: 4,
+    );
+    return raw
+        .map((e) => GiteaUser.fromJson(asMap(e)))
+        .where((u) => u.login.isNotEmpty)
+        .toList();
+  }
+
   Future<List<Repo>> searchRepos(String q) async {
     final d = await _get('/repos/search', query: {'q': q, 'limit': 50, 'page': 1});
     if (d is Map && d['data'] is List) {
