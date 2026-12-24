@@ -28,6 +28,13 @@
 - 文件阅读：Markdown 渲染、轻量语法高亮（C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake 等）、图片预览、二进制与大文件占位（`ba01577`）
 - 交付初版 APK（`dist/giteax-0.1.0.apk`，模板 debug 签名，安装包未入库）
 
+**Markdown 链接**
+
+- 新增 `core/links.dart` 链接解析：同实例的仓库 / Issue / PR（含 `files`、`commits` 子页）/ 提交 / `src/branch|tag|commit` 链接直接跳应用内页面；仓库内相对路径按当前文件目录解析；其余 http(s) 与 mailto 走外部（`8df23c4`）
+- Markdown 渲染接入链接上下文（文件页、关于页 README、Issue / PR 正文与评论）：内部链接直达，外部链接改用系统浏览器打开，失败时回落为复制链接；无上下文的场景保持原复制行为（`8df23c4`）
+- 目录页发现目标其实是文件时自动转到文件页，承接链接解析无法预判文件/目录的情况（`8df23c4`）
+- 新增依赖 `url_launcher ^6.3.3`；新增 `links_test`、`markdown_links_test`（`8df23c4`）
+
 ### 修复
 
 **差异查看与服务器版本**

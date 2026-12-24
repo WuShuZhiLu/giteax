@@ -112,6 +112,78 @@ LinkTarget resolveMarkdownLink(String href, LinkContext ctx) {
   return InternalLink(treeRoute(ctx.owner, ctx.repo, resolved, ctx.ref));
 }
 
+bool _sameOrigin(Uri a, Uri b) {
+  if (a.scheme != b.scheme) return false;
+  if (a.host.toLowerCase() != b.host.toLowerCase()) return false;
+  final pa = a.hasPort ? a.port : (a.scheme == 'https' ? 443 : 80);
+  final pb = b.hasPort ? b.port : (b.scheme == 'https' ? 443 : 80);
+  return pa == pb;
+}
+
+/// 解析后的 Markdown 图片地址：[withAuth] 为 true 时请求需带 Authorization 头
+/// （仅同源地址，避免把 Token 发给第三方图床）。
+class ResolvedImage {
+  const ResolvedImage(this.url, {this.withAuth = false});
+  final Uri url;
+  final bool withAuth;
+}
+
+/// 解析 Markdown 图片 `src`：
+/// - 绝对 http(s)：原样返回，仅同源时标 [ResolvedImage.withAuth]；
+/// - 仓库内相对路径：按当前文件目录解析后转为 `api/v1/repos/.../raw/...`；
+/// - 根相对路径（`/attachments/...` 等）：补全服务器源并带鉴权；
+/// - 没有仓库上下文时相对路径返回 null。
+ResolvedImage? resolveMarkdownImage(String src, LinkContext ctx) {
+  final raw = src.trim();
+  if (raw.isEmpty) return null;
+  final uri = Uri.tryParse(raw);
+  if (uri == null) return null;
+  if (!uri.hasScheme && uri.path.isEmpty && !uri.hasQuery) return null;
+
+  if (uri.hasScheme && uri.scheme != 'http' && uri.scheme != 'https') {
+    return ResolvedImage(uri);
+  }
+
+  final base = Uri.tryParse(ctx.server);
+  if (base == null || base.scheme.isEmpty || base.host.isEmpty) {
+    return uri.hasScheme ? ResolvedImage(uri) : null;
+  }
+
+  if (uri.hasScheme) {
+    return ResolvedImage(uri, withAuth: _sameOrigin(uri, base));
+  }
+
+  if (ctx.owner.isEmpty || ctx.repo.isEmpty) return null;
+
+  if (uri.path.startsWith('/')) {
+    final full = Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: uri.path,
+      query: uri.hasQuery ? uri.query : null,
+    );
+    return ResolvedImage(full, withAuth: true);
+  }
+
+  final baseDir = ctx.basePath.contains('/')
+      ? ctx.basePath.substring(0, ctx.basePath.lastIndexOf('/'))
+      : '';
+  final path = normalizeRepoPath('$baseDir/${uri.path}');
+  if (path.isEmpty) return null;
+
+  final prefix = _segments(base.path).map(Uri.encodeComponent).join('/');
+  final prefixPath = prefix.isEmpty ? '' : '/$prefix';
+  final encPath = path.split('/').map(Uri.encodeComponent).join('/');
+  final ref = ctx.ref ?? '';
+  final refQ = ref.isEmpty ? '' : '?ref=${Uri.encodeQueryComponent(ref)}';
+  final port = base.hasPort ? ':${base.port}' : '';
+  final url = '${base.scheme}://${base.host}$port$prefixPath'
+      '/api/v1/repos/${Uri.encodeComponent(ctx.owner)}/${Uri.encodeComponent(ctx.repo)}'
+      '/raw/$encPath$refQ';
+  return ResolvedImage(Uri.parse(url), withAuth: true);
+}
+
 LinkTarget? _fromRepoWebUrl(Uri uri, LinkContext ctx) {
   final base = Uri.tryParse(ctx.server);
   if (base == null || base.host.isEmpty) return null;

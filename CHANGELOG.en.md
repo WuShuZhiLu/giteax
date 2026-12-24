@@ -28,6 +28,13 @@ Format:
 - File reading: Markdown rendering, lightweight syntax highlighting (C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake, etc.), image preview, placeholders for binary and oversized files (`ba01577`)
 - Initial APK delivered (`dist/giteax-0.1.0.apk`, template debug signing; not tracked in git)
 
+**Markdown links**
+
+- Added `core/links.dart`: links to the same instance (repo / issue / PR including the `files` and `commits` sub-pages / commit / `src/branch|tag|commit`) now resolve to in-app routes; relative repo paths resolve against the current file's directory; other http(s) and mailto links open externally (`8df23c4`)
+- Markdown rendering now receives a link context (file page, About README, issue / PR bodies and comments): internal links navigate in-app, external links open in the system browser with copy fallback; contexts without a link context keep the copy-only behaviour (`8df23c4`)
+- The tree page now forwards to the file page when the target turns out to be a file, covering link targets whose type cannot be decided upfront (`8df23c4`)
+- Added dependency `url_launcher ^6.3.3`; added `links_test` and `markdown_links_test` (`8df23c4`)
+
 ### Fixed
 
 **Diff viewing & server version**

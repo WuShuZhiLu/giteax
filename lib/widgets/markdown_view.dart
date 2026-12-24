@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/links.dart';
+import '../core/providers.dart';
 import '../core/theme.dart';
 
-class MarkdownView extends StatelessWidget {
+class MarkdownView extends ConsumerWidget {
   const MarkdownView({
     super.key,
     required this.data,
@@ -61,9 +63,36 @@ class MarkdownView extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _brokenImage(BuildContext context, String? alt) {
     final c = context.gc;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: c.inset,
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.broken_image_outlined, size: 16, color: c.faint),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              (alt == null || alt.isEmpty) ? '图片加载失败' : '图片加载失败：$alt',
+              style: TextStyle(fontSize: 11.5, color: c.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.gc;
+    final session = ref.read(sessionProvider);
+    final ctx = linkContext;
     final body = TextStyle(fontSize: 13.5, height: 1.6, color: c.text);
     final sheet = MarkdownStyleSheet(
       p: body,
@@ -130,6 +159,23 @@ class MarkdownView extends StatelessWidget {
       shrinkWrap: shrinkWrap,
       styleSheet: sheet,
       onTapLink: (text, href, title) => _onTapLink(context, href),
+      imageBuilder: (uri, title, alt) {
+        final resolved = ctx == null
+            ? ResolvedImage(uri)
+            : resolveMarkdownImage(uri.toString(), ctx);
+        final headers =
+            (resolved?.withAuth ?? false) ? session.authHeaders : null;
+        final url = (resolved?.url ?? uri).toString();
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.network(
+            url,
+            headers: headers,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => _brokenImage(context, alt),
+          ),
+        );
+      },
     );
   }
 }

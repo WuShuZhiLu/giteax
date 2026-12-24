@@ -135,6 +135,64 @@ void main() {
     });
   });
 
+  group('resolveMarkdownImage：图片地址解析', () {
+    test('仓库内相对图片按当前文件目录转 raw 地址并标鉴权', () {
+      final r = resolveMarkdownImage(
+        'img/a.png',
+        _ctx(basePath: 'docs/README.md'),
+      );
+      expect(r, isNotNull);
+      expect(r!.withAuth, isTrue);
+      expect(
+        r.url.toString(),
+        'https://gitea.example.com/api/v1/repos/o/r/raw/docs/img/a.png?ref=main',
+      );
+    });
+
+    test('从根目录 README 引用相对图片', () {
+      final r = resolveMarkdownImage('./a.png', _ctx(basePath: 'README.md'));
+      expect(r!.url.toString(), endsWith('/raw/a.png?ref=main'));
+    });
+
+    test('同源绝对图片带鉴权，外域图片不带鉴权', () {
+      final same = resolveMarkdownImage(
+        'https://gitea.example.com/attachments/1.png',
+        _ctx(),
+      );
+      expect(same!.withAuth, isTrue);
+      expect(same.url.toString(), 'https://gitea.example.com/attachments/1.png');
+
+      final ext = resolveMarkdownImage('https://cdn.example.org/x.png', _ctx());
+      expect(ext!.withAuth, isFalse);
+      expect(ext.url.toString(), 'https://cdn.example.org/x.png');
+    });
+
+    test('根相对图片补全服务器地址', () {
+      final r = resolveMarkdownImage('/o/r/media/branch/main/a.png', _ctx());
+      expect(r!.withAuth, isTrue);
+      expect(r.url.toString(), 'https://gitea.example.com/o/r/media/branch/main/a.png');
+    });
+
+    test('子路径实例的 raw 地址保留子路径', () {
+      final r = resolveMarkdownImage(
+        'a.png',
+        _ctx(server: 'https://example.com/gitea', basePath: 'README.md'),
+      );
+      expect(
+        r!.url.toString(),
+        'https://example.com/gitea/api/v1/repos/o/r/raw/a.png?ref=main',
+      );
+    });
+
+    test('没有仓库上下文时相对图片返回 null；data URI 原样返回', () {
+      final c = const LinkContext(server: 'https://gitea.example.com', owner: '', repo: '');
+      expect(resolveMarkdownImage('a.png', c), isNull);
+      final data = resolveMarkdownImage('data:image/png;base64,AAAA', _ctx());
+      expect(data!.url.scheme, 'data');
+      expect(resolveMarkdownImage('   ', _ctx()), isNull);
+    });
+  });
+
   group('仓库内相对路径与锚点', () {
     test('相对当前文件目录解析并走 tree 路由', () {
       expect(

@@ -40,10 +40,13 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      MaterialApp.router(
-        debugShowCheckedModeBanner: false,
-        theme: buildGiteaxTheme(Brightness.dark),
-        routerConfig: router,
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(Session())],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildGiteaxTheme(Brightness.dark),
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();

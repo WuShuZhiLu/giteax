@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:giteax/core/providers.dart';
+import 'package:giteax/core/session.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/readme_preview.dart';
 
 Widget _wrap(Widget child) {
-  return MaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: buildGiteaxTheme(Brightness.dark),
-    home: Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(14),
-        children: [child],
+  return ProviderScope(
+    overrides: [sessionProvider.overrideWithValue(Session())],
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildGiteaxTheme(Brightness.dark),
+      home: Scaffold(
+        body: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [child],
+        ),
       ),
     ),
   );
