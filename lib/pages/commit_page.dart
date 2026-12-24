@@ -41,12 +41,14 @@ class _CommitPageState extends ConsumerState<CommitPage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
-    final api = ref.read(sessionProvider).api;
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
+    final api = s.api;
     try {
       final commit = await api.commit(widget.owner, widget.name, widget.sha);
       if (!mounted) return;
@@ -119,9 +121,9 @@ class _CommitPageState extends ConsumerState<CommitPage> {
         ),
       ),
       body: _loading
-          ? const LoadingView()
+          ? const SkeletonView(rows: 3)
           : (_error != null || commit == null
-              ? ErrorView(message: _error ?? '加载失败', onRetry: _load)
+              ? ErrorView(message: _error ?? '加载失败', onRetry: () => _load())
               : _body(context, c, commit)),
     );
   }
@@ -134,7 +136,7 @@ class _CommitPageState extends ConsumerState<CommitPage> {
     final additions = hasDiff ? sum!.additions : commit.additions;
     final deletions = hasDiff ? sum!.deletions : commit.deletions;
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(refresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         physics: const AlwaysScrollableScrollPhysics(),

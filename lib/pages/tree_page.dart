@@ -38,18 +38,20 @@ class _TreePageState extends ConsumerState<TreePage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
     try {
-      final list = await ref.read(sessionProvider).api.contents(
-            widget.owner,
-            widget.name,
-            widget.path,
-            ref: widget.ref,
-          );
+      final list = await s.api.contents(
+        widget.owner,
+        widget.name,
+        widget.path,
+        ref: widget.ref,
+      );
       if (!mounted) return;
       if (list.length == 1 &&
           list.first.path == widget.path &&
@@ -103,11 +105,11 @@ class _TreePageState extends ConsumerState<TreePage> {
         ),
       ),
       body: _loading
-          ? const LoadingView()
+          ? const SkeletonView()
           : (_error != null
-              ? ErrorView(message: _error!, onRetry: _load)
+              ? ErrorView(message: _error!, onRetry: () => _load())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () => _load(refresh: true),
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                     physics: const AlwaysScrollableScrollPhysics(),

@@ -399,8 +399,10 @@ class _CodeTabState extends ConsumerState<CodeTab> {
     _load();
   }
 
-  Future<void> _load() async {
-    final api = ref.read(sessionProvider).api;
+  Future<void> _load({bool refresh = false}) async {
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
+    final api = s.api;
     setState(() {
       _loading = true;
       _error = null;
@@ -433,9 +435,9 @@ class _CodeTabState extends ConsumerState<CodeTab> {
   @override
   Widget build(BuildContext context) {
     final c = context.gc;
-    if (_loading && _entries == null) return const LoadingView();
+    if (_loading && _entries == null) return const SkeletonView(rows: 5);
     if (_error != null && _entries == null) {
-      return ErrorView(message: _error!, onRetry: _load);
+      return ErrorView(message: _error!, onRetry: () => _load());
     }
     final entries = [...?_entries]
       ..sort((a, b) {
@@ -443,7 +445,7 @@ class _CodeTabState extends ConsumerState<CodeTab> {
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(refresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -921,8 +923,10 @@ class _AboutTabState extends ConsumerState<AboutTab> {
     _load();
   }
 
-  Future<void> _load() async {
-    final api = ref.read(sessionProvider).api;
+  Future<void> _load({bool refresh = false}) async {
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
+    final api = s.api;
     setState(() => _loading = true);
     final readme = await api.readme(widget.owner, widget.name, ref: widget.branch);
     if (!mounted) return;
@@ -957,7 +961,7 @@ class _AboutTabState extends ConsumerState<AboutTab> {
         _infoRow(context, '标签', repo.topics.join(', '), c),
     ];
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(refresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -968,7 +972,7 @@ class _AboutTabState extends ConsumerState<AboutTab> {
           ),
           const SectionHeader('README'),
           if (_loading)
-            const LoadingView()
+            const SkeletonView(rows: 2)
           else if (_readme == null)
             const ReadOnlyNote('该仓库没有 README')
           else ...[

@@ -40,18 +40,20 @@ class _FilePageState extends ConsumerState<FilePage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
     });
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
     try {
-      final f = await ref.read(sessionProvider).api.file(
-            widget.owner,
-            widget.name,
-            widget.path,
-            ref: widget.ref,
-          );
+      final f = await s.api.file(
+        widget.owner,
+        widget.name,
+        widget.path,
+        ref: widget.ref,
+      );
       if (!mounted) return;
       setState(() {
         _file = f;
@@ -103,11 +105,11 @@ class _FilePageState extends ConsumerState<FilePage> {
         ],
       ),
       body: _loading
-          ? const LoadingView()
+          ? const SkeletonView(rows: 4)
           : (_error != null
-              ? ErrorView(message: _error!, onRetry: _load)
+              ? ErrorView(message: _error!, onRetry: () => _load())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () => _load(refresh: true),
                   child: _body(context, c, f!),
                 )),
     );
@@ -202,7 +204,7 @@ class _FilePageState extends ConsumerState<FilePage> {
               code: f.text,
               ext: f.ext,
               title: widget.path,
-              onRefresh: _load,
+              onRefresh: () => _load(refresh: true),
             ),
           ),
         ],

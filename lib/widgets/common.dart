@@ -318,6 +318,76 @@ List<Widget> withDividers(List<Widget> rows, Color color) {
   return out;
 }
 
+/// 首次加载时的骨架占位：保持页面结构，避免整页 spinner 的空白感。
+class SkeletonView extends StatelessWidget {
+  const SkeletonView({super.key, this.rows = 6});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final block = c.muted.withValues(alpha: 0.12);
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 18,
+              width: 140,
+              decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(6)),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              height: 12,
+              width: 220,
+              decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(6)),
+            ),
+            const SizedBox(height: 18),
+            ...List.generate(rows, (i) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Container(
+                    height: 62,
+                    decoration: BoxDecoration(
+                      color: c.panel,
+                      border: Border.all(color: c.border),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          height: 11,
+                          width: 90 + (i % 3) * 40.0,
+                          decoration: BoxDecoration(
+                            color: block,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 9,
+                          width: 180 + (i % 2) * 50.0,
+                          decoration: BoxDecoration(
+                            color: block,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 

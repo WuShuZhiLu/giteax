@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'cache.dart';
 import 'models.dart';
 
 class Session extends ChangeNotifier {
@@ -16,6 +17,7 @@ class Session extends ChangeNotifier {
   static const int pageSize = 30;
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
+  final ResponseCache cache = ResponseCache();
   late final GiteaApi api = GiteaApi(this);
   SharedPreferences? _prefs;
   Dio? _dio;
@@ -196,6 +198,7 @@ class Session extends ChangeNotifier {
     trustSelf = trust;
     allowHttp = allow;
     _dio = testDio;
+    cache.clear();
     user = u;
     try {
       serverVersion = await api.version();
@@ -230,6 +233,7 @@ class Session extends ChangeNotifier {
 
   Future<void> logout() async {
     loggedIn = false;
+    cache.clear();
     user = null;
     token = '';
     serverVersion = '';

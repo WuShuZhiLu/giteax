@@ -58,6 +58,12 @@ Format:
 - Diff file blocks can be collapsed / expanded by tapping the header, independently per file, with a state icon in the header (`0dedb38`)
 - Added `diff_view_test` covering collapsing and re-expanding (`0dedb38`)
 
+### Improved
+
+- Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
+- Each expanded Diff file block is capped at 360px with internal scrolling and releases its rows when collapsed; the `FilePage` code branch uses `Column + Expanded` to avoid nested vertical scrolling (`635f9e8`)
+- Added `code_view_virtual_test` and extended `diff_view_test`: verify widget counts, gesture scrolling, reaching the last line for 5000-line files / 500-line diffs, and row release on collapse (`635f9e8`)
+
 ### Fixed
 
 **Diff viewing & server version**

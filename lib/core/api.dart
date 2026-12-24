@@ -110,23 +110,49 @@ class GiteaApi {
     }
   }
 
+  /// 清空只读响应缓存（用于下拉刷新）。
+  void invalidate() => s.cache.clear();
+
+  String _cacheKey(String path, Map<String, dynamic>? query, ResponseType? rt) {
+    final parts = <String>[
+      if (query != null) ...query.entries.map((e) => '${e.key}=${e.value}'),
+    ]..sort();
+    return '${s.server}|${s.token.length}:${s.token.hashCode}|$path|${parts.join('&')}|${rt ?? ResponseType.json}';
+  }
+
   Future<Response<dynamic>> _getResponse(
     String path, {
     Map<String, dynamic>? query,
     ResponseType? rt,
-  }) =>
-      _request(() => _d.get(
-            path,
-            queryParameters: query,
-            options: Options(responseType: rt ?? ResponseType.json),
-          ));
+    bool cache = false,
+  }) async {
+    final key = cache ? _cacheKey(path, query, rt) : '';
+    if (cache) {
+      final hit = s.cache.get(key);
+      if (hit != null) {
+        return Response<dynamic>(
+          data: hit,
+          statusCode: 200,
+          requestOptions: RequestOptions(path: path),
+        );
+      }
+    }
+    final resp = await _request(() => _d.get(
+          path,
+          queryParameters: query,
+          options: Options(responseType: rt ?? ResponseType.json),
+        ));
+    if (cache && resp.data != null) s.cache.set(key, resp.data as Object);
+    return resp;
+  }
 
   Future<dynamic> _get(
     String path, {
     Map<String, dynamic>? query,
     ResponseType? rt,
+    bool cache = false,
   }) async =>
-      (await _getResponse(path, query: query, rt: rt)).data;
+      (await _getResponse(path, query: query, rt: rt, cache: cache)).data;
 
   /// 列表接口的响应体：多数是数组，`/repos/search` 与旧版通知是 `{data: [...]}`。
   List<dynamic> _listData(dynamic d) {
@@ -147,6 +173,7 @@ class GiteaApi {
     Map<String, dynamic>? query,
     int limit = 50,
     int maxPages = 8,
+    bool cache = false,
   }) async {
     final out = <dynamic>[];
     var rawSeen = 0;
@@ -154,6 +181,7 @@ class GiteaApi {
       final resp = await _getResponse(
         path,
         query: {...?query, 'page': page, 'limit': limit},
+        cache: cache,
       );
       final raw = _listData(resp.data);
       if (raw.isEmpty) break;
@@ -219,16 +247,16 @@ class GiteaApi {
   }
 
   Future<Repo> repo(String o, String r) async =>
-      Repo.fromJson(asMap(await _get(_repo(o, r))));
+      Repo.fromJson(asMap(await _get(_repo(o, r), cache: true)));
 
   Future<List<Branch>> branches(String o, String r) async {
-    final raw = await _collect('${_repo(o, r)}/branches', limit: 50, maxPages: 3);
+    final raw = await _collect('${_repo(o, r)}/branches', limit: 50, maxPages: 3, cache: true);
     return raw.map((e) => Branch.fromJson(asMap(e))).toList();
   }
 
   /// 标签名列表（`/repos/{o}/{r}/tags`）。
   Future<List<String>> tags(String o, String r) async {
-    final raw = await _collect('${_repo(o, r)}/tags', limit: 50, maxPages: 3);
+    final raw = await _collect('${_repo(o, r)}/tags', limit: 50, maxPages: 3, cache: true);
     return raw
         .map((e) => '${asMap(e)['name'] ?? ''}')
         .where((n) => n.isNotEmpty)
@@ -238,7 +266,11 @@ class GiteaApi {
   Future<List<TreeEntry>> contents(String o, String r, String path, {String? ref}) async {
     final p = path.isEmpty ? '' : _encPath(path);
     final q = _q({'ref': ref});
-    final d = await _get('${_repo(o, r)}/contents/$p', query: q.isEmpty ? null : q);
+    final d = await _get(
+      '${_repo(o, r)}/contents/$p',
+      query: q.isEmpty ? null : q,
+      cache: true,
+    );
     if (d is List) {
       return d
           .map((e) => TreeEntry.fromJson(asMap(e), parentPath: path))
@@ -255,6 +287,7 @@ class GiteaApi {
     final d = await _get(
       '${_repo(o, r)}/contents/${_encPath(path)}',
       query: q.isEmpty ? null : q,
+      cache: true,
     );
     if (d is! Map) throw ApiException('无法读取文件：$path');
     return FileData.fromContents(asMap(d), path);
@@ -307,12 +340,13 @@ class GiteaApi {
       (await commitsPage(o, r, ref: ref, page: page, limit: limit)).items;
 
   Future<Commit> commit(String o, String r, String sha) async =>
-      Commit.fromJson(asMap(await _get('${_repo(o, r)}/git/commits/$sha')));
+      Commit.fromJson(asMap(await _get('${_repo(o, r)}/git/commits/$sha', cache: true)));
 
   Future<String> commitDiff(String o, String r, String sha) async {
     final d = await _get(
       '${_repo(o, r)}/git/commits/$sha.diff',
       rt: ResponseType.plain,
+      cache: true,
     );
     return d == null ? '' : d.toString();
   }
@@ -412,6 +446,7 @@ class GiteaApi {
     final d = await _get(
       '${_repo(o, r)}/pulls/$num.diff',
       rt: ResponseType.plain,
+      cache: true,
     );
     return d == null ? '' : d.toString();
   }

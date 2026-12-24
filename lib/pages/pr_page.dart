@@ -282,17 +282,20 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refresh = false}) async {
     setState(() {
       _loading = true;
       _error = null;
       _unsupported = false;
     });
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
     try {
-      final diff = await ref
-          .read(sessionProvider)
-          .api
-          .pullDiff(widget.owner, widget.name, widget.number);
+      final diff = await s.api.pullDiff(
+        widget.owner,
+        widget.name,
+        widget.number,
+      );
       if (!mounted) return;
       setState(() {
         _doc = parseUnifiedDiff(diff);
@@ -314,7 +317,7 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
     final doc = _doc;
     final sum = doc == null ? null : summarizeDiff(doc.files);
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () => _load(refresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         physics: const AlwaysScrollableScrollPhysics(),
@@ -322,13 +325,13 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
           widget.header,
           const SizedBox(height: 12),
           if (_loading)
-            const LoadingView()
+            const SkeletonView(rows: 2)
           else if (_error != null)
             _unsupported
                 ? ReadOnlyNote(
                     '当前服务器版本不支持在线查看 PR 差异，可升级 Gitea 或在网页端查看。\n$_error',
                   )
-                : ErrorView(message: _error!, onRetry: _load)
+                : ErrorView(message: _error!, onRetry: () => _load())
           else if (doc != null) ...[
             if (sum != null && doc.files.isNotEmpty)
               Padding(
