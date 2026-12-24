@@ -77,6 +77,12 @@
 - 新增 `TimelineView`：评论复用 `CommentCard`（含 Markdown 与链接上下文），其余事件渲染为带操作人和时间的紧凑行；Issue 页与 PR 对话页优先显示时间线，旧版不支持时自动回退 `/comments`（`f6a3ee8`）
 - 新增 `timeline_test` 覆盖事件渲染、时间线优先与旧版降级（`f6a3ee8`）
 
+**PR 文件已读标记**
+
+- `Session` 新增 `prViewedFiles` 本地记录（按 `server + owner/repo#number` 隔离，持久化到 SharedPreferences，登录/退出清空）；只记本地、不调用写接口，保持 v1 只读（`f9897b4`）
+- `DiffView` 新增 `viewedPaths` / `onToggleViewed`：已读文件默认折叠、标题弱化，标题栏复选框切换已读状态；PR 文件 tab 显示「已读 X / N」进度并实时刷新（`f9897b4`）
+- 新增 `pr_viewed_test`（`f9897b4`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

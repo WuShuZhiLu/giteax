@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/filters.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
@@ -11,6 +12,7 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import '../widgets/common.dart';
+import '../widgets/issue_filter_sheet.dart';
 import '../widgets/markdown_view.dart';
 import '../widgets/paged_list.dart';
 import '../widgets/readme_preview.dart';
@@ -633,66 +635,196 @@ class IssuesTab extends ConsumerStatefulWidget {
 }
 
 class _IssuesTabState extends ConsumerState<IssuesTab> {
-  String _state = 'open';
+  List<Issue>? _all;
+  bool _loading = true;
+  String? _error;
+  IssueFilter _filter = const IssueFilter();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
+    try {
+      final list = await s.api.issuesAll(widget.owner, widget.name, state: 'all');
+      if (!mounted) return;
+      setState(() {
+        _all = list;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _openFilter(FilterFacets facets) async {
+    final res = await showIssueFilterSheet(
+      context,
+      initial: _filter,
+      facets: facets,
+    );
+    if (res != null && mounted) setState(() => _filter = res);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(sessionProvider);
     final c = context.gc;
-    final opts = const [
+    final all = _all;
+    if (_loading && all == null) return const SkeletonView(rows: 4);
+    if (_error != null && all == null) {
+      return ErrorView(message: _error!, onRetry: () => _load());
+    }
+    final list = all ?? const <Issue>[];
+    final facets = FilterFacets.fromIssues(list);
+    final shown = filterIssues(list, _filter);
+    return RefreshIndicator(
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Row(
+            children: [
+              _StateChips(
+                current: _filter.state,
+                onSelect: (v) =>
+                    setState(() => _filter = _filter.copyWith(state: v)),
+              ),
+              const Spacer(),
+              _FilterButton(
+                count: _filter.extraCount,
+                onTap: () => _openFilter(facets),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4, left: 2),
+            child: Text(
+              _filter.hasExtra
+                  ? '筛选结果 ${shown.length} / ${list.length} 项'
+                  : '${shown.length} 项',
+              style: TextStyle(fontSize: 11, color: c.faint),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                '刷新失败：$_error',
+                style: TextStyle(fontSize: 12, color: c.red),
+              ),
+            ),
+          if (shown.isEmpty)
+            EmptyView(
+              icon: Icons.adjust,
+              text: _filter.hasExtra ? '没有符合筛选条件的 Issue' : '没有 Issue',
+            )
+          else
+            ...shown.map((issue) => _IssueRow(
+                  owner: widget.owner,
+                  name: widget.name,
+                  issue: issue,
+                )),
+        ],
+      ),
+    );
+  }
+}
+
+class _StateChips extends StatelessWidget {
+  const _StateChips({required this.current, required this.onSelect});
+
+  final String current;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    const opts = [
       ['open', '打开'],
       ['closed', '已关闭'],
       ['all', '全部'],
     ];
-    final header = Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: opts.map((f) {
-          final on = _state == f[0];
-          return Padding(
-            padding: const EdgeInsets.only(right: 7),
-            child: GestureDetector(
-              onTap: () => setState(() => _state = f[0]),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: on ? c.accent.withValues(alpha: 0.5) : c.border,
-                  ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: opts.map((f) {
+        final on = current == f[0];
+        return Padding(
+          padding: const EdgeInsets.only(right: 7),
+          child: GestureDetector(
+            onTap: () => onSelect(f[0]),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+              decoration: BoxDecoration(
+                color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: on ? c.accent.withValues(alpha: 0.5) : c.border,
                 ),
-                child: Text(
-                  f[1],
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                    color: on ? c.accent : c.muted,
-                  ),
+              ),
+              child: Text(
+                f[1],
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                  color: on ? c.accent : c.muted,
                 ),
               ),
             ),
-          );
-        }).toList(),
-      ),
+          ),
+        );
+      }).toList(),
     );
-    return PagedListView<Issue>(
-      key: ValueKey('issues-$_state'),
-      loader: (page) => s.api.issuesPage(
-        widget.owner,
-        widget.name,
-        state: _state,
-        page: page,
-        limit: Session.pageSize,
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-      header: header,
-      emptyIcon: Icons.adjust,
-      emptyText: _state == 'open' ? '没有打开的 Issue' : '没有 Issue',
-      itemBuilder: (context, issue) => _IssueRow(
-        owner: widget.owner,
-        name: widget.name,
-        issue: issue,
+  }
+}
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final on = count > 0;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? c.accent.withValues(alpha: 0.5) : c.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.tune, size: 14, color: on ? c.accent : c.muted),
+            const SizedBox(width: 4),
+            Text(
+              on ? '筛选 $count' : '筛选',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                color: on ? c.accent : c.muted,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -772,63 +904,106 @@ class PrsTab extends ConsumerStatefulWidget {
 }
 
 class _PrsTabState extends ConsumerState<PrsTab> {
-  String _state = 'open';
+  List<Pull>? _all;
+  bool _loading = true;
+  String? _error;
+  IssueFilter _filter = const IssueFilter();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load({bool refresh = false}) async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final s = ref.read(sessionProvider);
+    if (refresh) s.cache.clear();
+    try {
+      final list = await s.api.pullsAll(widget.owner, widget.name, state: 'all');
+      if (!mounted) return;
+      setState(() {
+        _all = list;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _openFilter(FilterFacets facets) async {
+    final res = await showIssueFilterSheet(
+      context,
+      initial: _filter,
+      facets: facets,
+    );
+    if (res != null && mounted) setState(() => _filter = res);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(sessionProvider);
     final c = context.gc;
-    final opts = const [
-      ['open', '打开'],
-      ['closed', '已关闭'],
-      ['all', '全部'],
-    ];
-    final header = Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: opts.map((f) {
-          final on = _state == f[0];
-          return Padding(
-            padding: const EdgeInsets.only(right: 7),
-            child: GestureDetector(
-              onTap: () => setState(() => _state = f[0]),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                decoration: BoxDecoration(
-                  color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: on ? c.accent.withValues(alpha: 0.5) : c.border,
-                  ),
-                ),
-                child: Text(
-                  f[1],
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
-                    color: on ? c.accent : c.muted,
-                  ),
-                ),
+    final all = _all;
+    if (_loading && all == null) return const SkeletonView(rows: 4);
+    if (_error != null && all == null) {
+      return ErrorView(message: _error!, onRetry: () => _load());
+    }
+    final list = all ?? const <Pull>[];
+    final facets = FilterFacets.fromPulls(list);
+    final shown = filterPulls(list, _filter);
+    return RefreshIndicator(
+      onRefresh: () => _load(refresh: true),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Row(
+            children: [
+              _StateChips(
+                current: _filter.state,
+                onSelect: (v) =>
+                    setState(() => _filter = _filter.copyWith(state: v)),
+              ),
+              const Spacer(),
+              _FilterButton(
+                count: _filter.extraCount,
+                onTap: () => _openFilter(facets),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4, left: 2),
+            child: Text(
+              _filter.hasExtra
+                  ? '筛选结果 ${shown.length} / ${list.length} 项'
+                  : '${shown.length} 项',
+              style: TextStyle(fontSize: 11, color: c.faint),
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                '刷新失败：$_error',
+                style: TextStyle(fontSize: 12, color: c.red),
               ),
             ),
-          );
-        }).toList(),
+          if (shown.isEmpty)
+            EmptyView(
+              icon: Icons.call_merge,
+              text: _filter.hasExtra ? '没有符合筛选条件的 PR' : '没有 PR',
+            )
+          else
+            ...shown.map((p) => _PrRow(owner: widget.owner, name: widget.name, pull: p)),
+        ],
       ),
-    );
-    return PagedListView<Pull>(
-      key: ValueKey('prs-$_state'),
-      loader: (page) => s.api.pullsPage(
-        widget.owner,
-        widget.name,
-        state: _state,
-        page: page,
-        limit: Session.pageSize,
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-      header: header,
-      emptyIcon: Icons.call_merge,
-      emptyText: _state == 'open' ? '没有打开的 PR' : '没有 PR',
-      itemBuilder: (context, p) => _PrRow(owner: widget.owner, name: widget.name, pull: p),
     );
   }
 }
@@ -881,6 +1056,7 @@ class _PrRow extends StatelessWidget {
                       '#${pull.number} · ${pull.userLogin} · ${timeAgo(pull.createdAt)}',
                       style: TextStyle(fontSize: 11, color: c.muted),
                     ),
+                    ...pull.labels.map((l) => LabelChip(label: l)),
                   ],
                 ),
               ],

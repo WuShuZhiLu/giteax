@@ -393,6 +393,23 @@ class GiteaApi {
   }) async =>
       (await issuesPage(o, r, state: state, page: page, limit: limit)).items;
 
+  /// 拉取仓库全部 Issue（循环分页，兼容服务端压缩 limit 与旧版缺少
+  /// `type=issues` 的情况），供客户端多维筛选使用。
+  Future<List<Issue>> issuesAll(String o, String r, {String state = 'all'}) async {
+    final out = <Issue>[];
+    var rawSeen = 0;
+    for (var page = 1; page <= 10; page++) {
+      final res = await issuesPage(o, r, state: state, page: page, limit: 50);
+      final raw = res.rawCount ?? res.items.length;
+      if (raw == 0) break;
+      out.addAll(res.items);
+      rawSeen += raw;
+      if (res.total != null && rawSeen >= res.total!) break;
+      if (res.total == null && raw < 50) break;
+    }
+    return out;
+  }
+
   /// 全站 Issue / PR 搜索（`GET /repos/issues/search`）。
   /// 旧版 Gitea 不认识 `type` 时去掉该参数，再在客户端按 `pull_request` 过滤；
   /// `assigned` 不被支持时直接报错，避免返回语义错误的全量列表。
@@ -476,6 +493,22 @@ class GiteaApi {
     int limit = Session.pageSize,
   }) async =>
       (await pullsPage(o, r, state: state, page: page, limit: limit)).items;
+
+  /// 拉取仓库全部 PR（循环分页），供客户端多维筛选使用。
+  Future<List<Pull>> pullsAll(String o, String r, {String state = 'all'}) async {
+    final out = <Pull>[];
+    var rawSeen = 0;
+    for (var page = 1; page <= 10; page++) {
+      final res = await pullsPage(o, r, state: state, page: page, limit: 50);
+      final raw = res.rawCount ?? res.items.length;
+      if (raw == 0) break;
+      out.addAll(res.items);
+      rawSeen += raw;
+      if (res.total != null && rawSeen >= res.total!) break;
+      if (res.total == null && raw < 50) break;
+    }
+    return out;
+  }
 
   Future<Pull> pull(String o, String r, int num) async =>
       Pull.fromJson(asMap(await _get('${_repo(o, r)}/pulls/$num')));

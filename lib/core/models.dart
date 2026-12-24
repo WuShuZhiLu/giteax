@@ -435,6 +435,7 @@ class Issue {
     required this.closedAt,
     required this.isPull,
     this.repoFullName = '',
+    this.assignees = const [],
   });
   final int number;
   final String title;
@@ -451,6 +452,9 @@ class Issue {
 
   /// 全局搜索返回的所属仓库 `owner/repo`；仓库内列表为空。
   final String repoFullName;
+
+  /// 指派人登录名列表（来自 `assignees`，旧版无该字段时回退 `assignee`）。
+  final List<String> assignees;
 
   bool get isOpen => state == 'open';
 
@@ -474,8 +478,25 @@ class Issue {
       closedAt: _dt(j['closed_at']),
       isPull: j['pull_request'] != null,
       repoFullName: _s(asMap(j['repository'])['full_name']),
+      assignees: _logins(j),
     );
   }
+}
+
+/// 从 `assignees` 数组（或旧版单个 `assignee`）提取登录名列表。
+List<String> _logins(Map<String, dynamic> j) {
+  final out = <String>[];
+  if (j['assignees'] is List) {
+    for (final e in j['assignees'] as List) {
+      final login = _s(asMap(e)['login']);
+      if (login.isNotEmpty && !out.contains(login)) out.add(login);
+    }
+  }
+  if (out.isEmpty) {
+    final single = _s(asMap(j['assignee'])['login']);
+    if (single.isNotEmpty) out.add(single);
+  }
+  return out;
 }
 
 class Pull {
@@ -497,6 +518,8 @@ class Pull {
     required this.createdAt,
     required this.updatedAt,
     required this.isDraft,
+    this.labels = const [],
+    this.assignees = const [],
   });
   final int number;
   final String title;
@@ -515,6 +538,10 @@ class Pull {
   final DateTime? createdAt;
   final DateTime? updatedAt;
   final bool isDraft;
+
+  /// PR 列表项在 Gitea 28.x 也带 `labels` 与 `assignees`（旧版可能为空）。
+  final List<IssueLabel> labels;
+  final List<String> assignees;
 
   factory Pull.fromJson(Map<String, dynamic> j) {
     final u = asMap(j['user']);
@@ -544,6 +571,12 @@ class Pull {
       createdAt: _dt(j['created_at']),
       updatedAt: _dt(j['updated_at']),
       isDraft: _b(j['draft']),
+      labels: (j['labels'] is List)
+          ? (j['labels'] as List)
+              .map((e) => IssueLabel.fromJson(asMap(e)))
+              .toList()
+          : const [],
+      assignees: _logins(j),
     );
   }
 }

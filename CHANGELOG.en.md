@@ -77,6 +77,12 @@ Format:
 - Added `TimelineView`: comments reuse `CommentCard` (with Markdown and link context), other events render as compact rows with actor and relative time; Issue and PR conversation tabs prefer the timeline and fall back to `/comments` on older servers (`f6a3ee8`)
 - Added `timeline_test` covering event rendering, timeline preference and legacy fallback (`f6a3ee8`)
 
+**PR file viewed marks**
+
+- `Session` now stores `prViewedFiles` locally (isolated by `server + owner/repo#number`, persisted in SharedPreferences, cleared on sign-in / sign-out); local only with no server writes, preserving v1 read-only (`f9897b4`)
+- `DiffView` gained `viewedPaths` / `onToggleViewed`: viewed files start collapsed with a muted header, and a checkbox in the header toggles the mark; the PR files tab shows "Viewed X / N" progress and refreshes immediately (`f9897b4`)
+- Added `pr_viewed_test` (`f9897b4`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
