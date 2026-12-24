@@ -172,6 +172,13 @@ Format:
 - PR files tab gained a "Jump to file" sheet (all files / single-file quick jump) and a path filter input; split view and ignore-whitespace toggle are wired into the diff view (`466ba40`)
 - Added `provenance_test` covering blame parsing, Blame page rendering / commit navigation / fallback, line permalinks, file history path filter and Blame entry, PR split view / ignore whitespace / jump to file (`466ba40`)
 
+**Adaptive home, releases & wiki**
+
+- Home gained "Review requested" and "Failed CI" sections: `Session` scans recent / own repositories (up to 8 for review requests, 6 for CI) collecting open PRs whose `requested_reviewers` include the current user and failed checks on the latest default-branch commit; empty sections are hidden entirely so solo deployments stay quiet (`f95330c`)
+- Added the releases page: release title / tag / author / time, pre-release and draft badges, Markdown notes and assets (size, download count, tap to open in browser), followed by tags that open the target commit; unsupported servers fall back to the browser (`f95330c`)
+- Added read-only wiki browsing: page list and Markdown page rendering, with a notice and browser fallback when the page content endpoint is unsupported (`f95330c`)
+- The repository overflow menu gained "Releases" and "Wiki" entries and routes; removed the leftover placeholder note on home; added `home_releases_wiki_test` (`f95330c`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
