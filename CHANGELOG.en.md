@@ -71,6 +71,12 @@ Format:
 - Scope changes use a `scope + query` race key so stale responses cannot overwrite newer results; empty queries keep the repository "All / Recent" filters (`e74cf2d`)
 - Added `global_search_test` (`e74cf2d`)
 
+**Event timeline**
+
+- Added the `TimelineEvent` model and `api.timeline` (`GET /repos/{o}/{r}/issues/{n}/timeline`), covering comments, close/reopen/merge, labels, assignments, title changes, milestones and references (`f6a3ee8`)
+- Added `TimelineView`: comments reuse `CommentCard` (with Markdown and link context), other events render as compact rows with actor and relative time; Issue and PR conversation tabs prefer the timeline and fall back to `/comments` on older servers (`f6a3ee8`)
+- Added `timeline_test` covering event rendering, timeline preference and legacy fallback (`f6a3ee8`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

@@ -71,6 +71,12 @@
 - 切换范围时用 `scope + query` 作为防竞态键，避免旧请求覆盖新结果；空查询保留仓库的「全部 / 最近访问」筛选（`e74cf2d`）
 - 新增 `global_search_test`（`e74cf2d`）
 
+**事件时间线**
+
+- 新增 `TimelineEvent` 模型与 `api.timeline`（`GET /repos/{o}/{r}/issues/{n}/timeline`），覆盖评论、关闭/重开/合并、标签、指派、标题变更、里程碑与引用事件（`f6a3ee8`）
+- 新增 `TimelineView`：评论复用 `CommentCard`（含 Markdown 与链接上下文），其余事件渲染为带操作人和时间的紧凑行；Issue 页与 PR 对话页优先显示时间线，旧版不支持时自动回退 `/comments`（`f6a3ee8`）
+- 新增 `timeline_test` 覆盖事件渲染、时间线优先与旧版降级（`f6a3ee8`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

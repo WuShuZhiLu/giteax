@@ -7,9 +7,16 @@ const double _kDiffRowHeight = 20.0;
 const double _kDiffBlockMaxHeight = 360.0;
 
 class DiffView extends StatelessWidget {
-  const DiffView({super.key, required this.doc});
+  const DiffView({
+    super.key,
+    required this.doc,
+    this.viewedPaths,
+    this.onToggleViewed,
+  });
 
   final DiffDoc doc;
+  final Set<String>? viewedPaths;
+  final void Function(String path, bool viewed)? onToggleViewed;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +38,14 @@ class DiffView extends StatelessWidget {
     }
     final children = <Widget>[];
     for (final f in doc.files) {
-      children.add(_DiffFileBlock(key: ValueKey('diff-${f.path}'), file: f));
+      children.add(_DiffFileBlock(
+        key: ValueKey('diff-${f.path}'),
+        file: f,
+        viewed: viewedPaths?.contains(f.path) ?? false,
+        onToggleViewed: onToggleViewed == null
+            ? null
+            : () => onToggleViewed!(f.path, !(viewedPaths?.contains(f.path) ?? false)),
+      ));
     }
     if (doc.truncated) {
       children.add(
@@ -60,16 +74,23 @@ class _DiffRow {
 }
 
 class _DiffFileBlock extends StatefulWidget {
-  const _DiffFileBlock({super.key, required this.file});
+  const _DiffFileBlock({
+    super.key,
+    required this.file,
+    required this.viewed,
+    this.onToggleViewed,
+  });
 
   final DiffFile file;
+  final bool viewed;
+  final VoidCallback? onToggleViewed;
 
   @override
   State<_DiffFileBlock> createState() => _DiffFileBlockState();
 }
 
 class _DiffFileBlockState extends State<_DiffFileBlock> {
-  bool _open = true;
+  late bool _open = !widget.viewed;
 
   Widget _tag(BuildContext context, String text, Color color) {
     return Container(
@@ -135,6 +156,26 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                 child: Row(
                   children: [
+                    if (widget.onToggleViewed != null) ...[
+                      InkWell(
+                        onTap: () {
+                          final nextOpen = widget.viewed;
+                          widget.onToggleViewed!();
+                          setState(() => _open = nextOpen);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: Icon(
+                            widget.viewed
+                                ? Icons.check_box
+                                : Icons.check_box_outline_blank,
+                            size: 17,
+                            color: widget.viewed ? c.green : c.muted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
                     Icon(
                       _open ? Icons.expand_more : Icons.chevron_right,
                       size: 16,
@@ -151,7 +192,7 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontSize: 11.5,
-                          color: c.text,
+                          color: widget.viewed ? c.muted : c.text,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

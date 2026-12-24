@@ -327,9 +327,15 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
   @override
   Widget build(BuildContext context) {
     final c = context.gc;
+    final s = ref.watch(sessionProvider);
     final doc = _doc;
     final sum = doc == null ? null : summarizeDiff(doc.files);
-    return RefreshIndicator(
+    final fileKey = s.prFileKey(widget.owner, widget.name, widget.number);
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) {
+        final viewed = s.viewedPrFiles(fileKey);
+        return RefreshIndicator(
       onRefresh: () => _load(refresh: true),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
@@ -363,15 +369,25 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
                         text: '−${sum.deletions}',
                         style: TextStyle(color: c.red, fontWeight: FontWeight.w600),
                       ),
+                      TextSpan(
+                        text: ' · 已读 ${viewed.length} / ${sum.files}',
+                        style: TextStyle(color: c.muted),
+                      ),
                     ],
                   ),
                 ),
               ),
-            DiffView(doc: doc),
+            DiffView(
+              doc: doc,
+              viewedPaths: viewed,
+              onToggleViewed: (path, _) => s.togglePrFileViewed(fileKey, path),
+            ),
             const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
           ],
         ],
       ),
+        );
+      },
     );
   }
 }

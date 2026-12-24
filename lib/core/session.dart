@@ -35,6 +35,10 @@ class Session extends ChangeNotifier {
   List<Repo> recentRepos = [];
   Set<int> localReadNotifs = {};
 
+  /// PR 文件「已读」标记（仅本地记录，不向服务端写入，符合 v1 只读）。
+  /// key 为 `$server|$owner/$name#$number`。
+  Map<String, List<String>> prViewedFiles = {};
+
   List<Repo>? repos;
   bool reposLoading = false;
   String? reposError;
@@ -99,6 +103,7 @@ class Session extends ChangeNotifier {
     serverVersion = p.getString('serverVersion') ?? '';
     recentRepos = _parseRecents(p.getString('recentRepos'));
     localReadNotifs = _parseIntSet(p.getString('localRead'));
+    prViewedFiles = _parsePrViewed(p.getString('prViewed'));
     final cachedUser = p.getString('user');
     if (cachedUser != null) {
       try {
@@ -220,6 +225,7 @@ class Session extends ChangeNotifier {
     todosError = null;
     recentRepos = [];
     localReadNotifs = {};
+    prViewedFiles = {};
 
     try {
       await _secure.write(key: 'token', value: token);
@@ -233,6 +239,7 @@ class Session extends ChangeNotifier {
       await p.setString('serverVersion', serverVersion);
       await p.remove('recentRepos');
       await p.remove('localRead');
+      await p.remove('prViewed');
     }
     notifyListeners();
     unawaited(refreshRepos(silent: true));
@@ -253,6 +260,7 @@ class Session extends ChangeNotifier {
     todos = null;
     todosError = null;
     localReadNotifs = {};
+    prViewedFiles = {};
     recentRepos = [];
     try {
       await _secure.delete(key: 'token');
@@ -262,6 +270,7 @@ class Session extends ChangeNotifier {
       await p.remove('user');
       await p.remove('serverVersion');
       await p.remove('localRead');
+      await p.remove('prViewed');
       await p.remove('recentRepos');
     }
     _dio = _makeDio(server, '', trustSelf);
@@ -409,8 +418,41 @@ class Session extends ChangeNotifier {
     }
   }
 
+  String prFileKey(String owner, String name, int number) =>
+      '$server|$owner/$name#$number';
+
+  Set<String> viewedPrFiles(String key) =>
+      (prViewedFiles[key] ?? const <String>[]).toSet();
+
+  Future<void> togglePrFileViewed(String key, String path) async {
+    final set = viewedPrFiles(key);
+    if (!set.add(path)) {
+      set.remove(path);
+    }
+    prViewedFiles = {
+      ...prViewedFiles,
+      key: set.toList()..sort(),
+    };
+    await _prefs?.setString('prViewed', jsonEncode(prViewedFiles));
+    notifyListeners();
+  }
+
   Future<void> _persistRead() async {
     await _prefs?.setString('localRead', jsonEncode(localReadNotifs.toList()));
+  }
+
+  Map<String, List<String>> _parsePrViewed(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final m = jsonDecode(raw);
+      if (m is Map) {
+        return m.map((k, v) => MapEntry(
+              '$k',
+              v is List ? v.where((e) => e is String).cast<String>().toList() : const <String>[],
+            ));
+      }
+    } catch (_) {}
+    return {};
   }
 
   List<Repo> _parseRecents(String? raw) {
