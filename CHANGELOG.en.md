@@ -48,6 +48,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 
 - Added separate GitHub / Gitea CI workflows: tests on PRs and manual runs (`flutter analyze` / `flutter test`), release APK builds on `v*` tags and manual runs
 - Releases automatically attach the APK, a `.sha256` file and bilingual changelog notes; added scripts to extract a version section and build release notes
+- Releases are now signed with a stable release keystore: locally from the git-ignored `android/key.properties`, and in GitHub / Gitea workflows restored from `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`; builds fail instead of falling back to the debug key when signing is missing, so newer versions install as in-place updates (`a9bbaa0`)
 - Added unit / widget tests and old-Gitea compatibility cases; Gitea workflows support the domestic mirror and a mirror switch script
 
 ### Full Changelog
