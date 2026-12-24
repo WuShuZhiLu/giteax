@@ -44,28 +44,30 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Collect APK
+      - name: Collect APK and checksum
         run: |
           set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/giteax-${{ github.ref_name }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/giteax-${TAG}.apk"
+          (cd dist && sha256sum "giteax-${TAG}.apk" > "giteax-${TAG}.apk.sha256")
+          cat "dist/giteax-${TAG}.apk.sha256"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: giteax-apk
-          path: dist/giteax-${{ github.ref_name }}.apk
+          path: |
+            dist/giteax-${{ github.ref_name }}.apk
+            dist/giteax-${{ github.ref_name }}.apk.sha256
           if-no-files-found: error
 
-      - name: Extract release notes from CHANGELOG
+      - name: Build release notes (zh/en collapsible)
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           set -euo pipefail
-          NOTES="$(sh tool/extract-changelog.sh "${GITHUB_REF_NAME}" CHANGELOG.md || true)"
-          if [ -z "$NOTES" ]; then
-            NOTES="Release ${GITHUB_REF_NAME}"
-          fi
-          printf '%s\n' "$NOTES" > release_notes.md
+          sh tool/build-release-notes.sh "${GITHUB_REF_NAME}" > release_notes.md
+          cat release_notes.md
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -73,4 +75,6 @@ jobs:
         with:
           name: ${{ github.ref_name }}
           body_path: release_notes.md
-          files: dist/giteax-${{ github.ref_name }}.apk
+          files: |
+            dist/giteax-${{ github.ref_name }}.apk
+            dist/giteax-${{ github.ref_name }}.apk.sha256

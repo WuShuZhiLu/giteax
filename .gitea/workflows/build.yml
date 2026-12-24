@@ -47,12 +47,14 @@ jobs:
         shell: bash
         run: flutter build apk --release
 
-      - name: Collect APK
+      - name: Collect APK and checksum
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/giteax-${GITHUB_REF_NAME}.apk"
+          (cd dist && sha256sum "giteax-${GITHUB_REF_NAME}.apk" > "giteax-${GITHUB_REF_NAME}.apk.sha256")
+          cat "dist/giteax-${GITHUB_REF_NAME}.apk.sha256"
 
       - name: Create Gitea Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -64,13 +66,13 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          NOTES="$(sh tool/extract-changelog.sh "${TAG}" CHANGELOG.md || true)"
-          if [ -z "$NOTES" ]; then
-            NOTES="Release ${TAG}"
-          fi
-          python3 - "$TAG" "$NOTES" > release.json <<'PY'
+          sh tool/build-release-notes.sh "${TAG}" > release_notes.md
+          cat release_notes.md
+          python3 - "${TAG}" release_notes.md > release.json <<'PY'
           import json, sys
-          tag, notes = sys.argv[1], sys.argv[2]
+          tag = sys.argv[1]
+          with open(sys.argv[2], encoding="utf-8") as f:
+              notes = f.read()
           print(json.dumps({"tag_name": tag, "name": tag, "body": notes, "draft": False, "prerelease": False}))
           PY
           API="${SERVER_URL%/}/api/v1/repos/${REPO}"
@@ -83,3 +85,7 @@ jobs:
             -H "Authorization: token ${TOKEN}" \
             -H "Content-Type: application/octet-stream" \
             --data-binary @"dist/giteax-${TAG}.apk"
+          curl -fsS -X POST "${API}/releases/${RID}/assets?name=giteax-${TAG}.apk.sha256" \
+            -H "Authorization: token ${TOKEN}" \
+            -H "Content-Type: text/plain" \
+            --data-binary @"dist/giteax-${TAG}.apk.sha256"
