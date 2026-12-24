@@ -19,6 +19,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Notification center and background alerts: grouped by repository, unread filter, swipe to mark as read; periodic background polling with configurable interval and quiet hours for system notifications
 - Organizations and multiple accounts: organization profile and member list, account switching and removal, saved-account list and add-account mode on the login page
 - Older Gitea compatibility: capability detection and negative caching; unsupported endpoints hide entries or degrade to browser / read-only fallbacks
+- Reworked the Me page and About popup to match the prototype: user info (avatar, admin pill, switch-account sheet, sign out), server info (address / version / connection status / token scopes), grouped app settings (appearance & language, notifications, data with clear search history and local drafts entry) and an About popup (official Gitea icon, dev version row, check-update toast, Git repository / issues / Star links); display brand unified as Giteax and launcher icons switched to the official Gitea logo (`2d45885`)
 
 ### Bug Fixes
 
