@@ -58,6 +58,13 @@
 - Diff 文件块支持点击标题栏折叠 / 展开该文件的差异，各文件块互不影响，标题栏带展开状态图标（`0dedb38`）
 - 新增 `diff_view_test` 验证折叠与再展开（`0dedb38`）
 
+**首页待办与全局搜索**
+
+- 新增 `api.issueSearch`（`GET /repos/issues/search`），支持 `state` / `type` / `assigned` / `q`；旧版 Gitea 不识别 `type` 时去掉该参数并在客户端按 `pull_request` 过滤，`Issue` 增加 `repoFullName` 字段（`f3baeee`）
+- `Session` 增加 `todos` 状态与 `refreshTodos()`（分配给我且开放的 Issue / PR），登录、启动与下拉刷新时加载，退出时清空（`f3baeee`）
+- 首页新增「待处理通知」（最多 5 条未读，点击标已读并直达详情）与「待办 · 分配给我」区块；通知跳转提取为 `core/nav.dart` 的 `openNotification`，首页与通知页共用（`f3baeee`）
+- 新增 `home_todo_test`、`issue_search_test`（`f3baeee`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

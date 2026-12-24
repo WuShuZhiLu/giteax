@@ -58,6 +58,13 @@ Format:
 - Diff file blocks can be collapsed / expanded by tapping the header, independently per file, with a state icon in the header (`0dedb38`)
 - Added `diff_view_test` covering collapsing and re-expanding (`0dedb38`)
 
+**Home todo & global search**
+
+- Added `api.issueSearch` (`GET /repos/issues/search`) supporting `state` / `type` / `assigned` / `q`; on older Gitea servers that reject `type`, the parameter is dropped and PRs are filtered client-side; `Issue` gained `repoFullName` (`f3baeee`)
+- `Session` now holds `todos` and `refreshTodos()` (open issues / PRs assigned to me), loaded at sign-in, startup and pull-to-refresh, and cleared on sign-out (`f3baeee`)
+- Home now shows a "Pending notifications" section (up to 5 unread, tapping marks read and opens the target) and an "Assigned to me" todo section; notification navigation is shared via `openNotification` in `core/nav.dart` (`f3baeee`)
+- Added `home_todo_test` and `issue_search_test` (`f3baeee`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

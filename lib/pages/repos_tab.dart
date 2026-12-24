@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
 import '../core/models.dart';
+import '../core/nav.dart';
 import '../core/providers.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
+import '../core/util.dart';
 import '../widgets/common.dart';
 
 class ReposTab extends ConsumerStatefulWidget {
@@ -21,10 +24,12 @@ class _ReposTabState extends ConsumerState<ReposTab> {
   final TextEditingController _query = TextEditingController();
   Timer? _debounce;
   String _filter = 'all';
-  List<Repo>? _results;
+  String _scope = 'repos'; // repos | issues | pulls
+  List<Repo>? _repoResults;
+  List<Issue>? _issueResults;
   bool _searching = false;
   String? _searchError;
-  String _lastQuery = '';
+  String _lastSearch = '';
 
   @override
   void dispose() {
@@ -39,11 +44,26 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     setState(() {});
   }
 
+  void _setScope(String scope) {
+    if (_scope == scope) return;
+    setState(() {
+      _scope = scope;
+      _repoResults = null;
+      _issueResults = null;
+      _searchError = null;
+      _searching = false;
+    });
+    final q = _query.text.trim();
+    if (q.isNotEmpty) _search(q);
+  }
+
   Future<void> _search(String q) async {
-    _lastQuery = q;
+    final key = '$_scope|$q';
+    _lastSearch = key;
     if (q.isEmpty) {
       setState(() {
-        _results = null;
+        _repoResults = null;
+        _issueResults = null;
         _searchError = null;
         _searching = false;
       });
@@ -54,14 +74,29 @@ class _ReposTabState extends ConsumerState<ReposTab> {
       _searchError = null;
     });
     try {
-      final res = await ref.read(sessionProvider).api.searchRepos(q);
-      if (!mounted || _lastQuery != q) return;
-      setState(() {
-        _results = res;
-        _searching = false;
-      });
+      final api = ref.read(sessionProvider).api;
+      if (_scope == 'repos') {
+        final res = await api.searchRepos(q);
+        if (!mounted || _lastSearch != key) return;
+        setState(() {
+          _repoResults = res;
+          _searching = false;
+        });
+      } else {
+        final res = await api.issueSearch(
+          q: q,
+          state: 'all',
+          type: _scope == 'issues' ? 'issues' : 'pulls',
+          limit: 50,
+        );
+        if (!mounted || _lastSearch != key) return;
+        setState(() {
+          _issueResults = res;
+          _searching = false;
+        });
+      }
     } catch (e) {
-      if (!mounted || _lastQuery != q) return;
+      if (!mounted || _lastSearch != key) return;
       setState(() {
         _searchError = e is ApiException ? e.message : '$e';
         _searching = false;
@@ -95,11 +130,21 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     );
   }
 
-  Widget _chip(BuildContext context, String key, String label) {
+  Widget _chip(BuildContext context, String key, String label) =>
+      _pillChip(context, on: _filter == key, label: label, onTap: () => setState(() => _filter = key));
+
+  Widget _scopeChip(BuildContext context, String key, String label) =>
+      _pillChip(context, on: _scope == key, label: label, onTap: () => _setScope(key));
+
+  Widget _pillChip(
+    BuildContext context, {
+    required bool on,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     final c = context.gc;
-    final on = _filter == key;
     return GestureDetector(
-      onTap: () => setState(() => _filter = key),
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
@@ -145,11 +190,30 @@ class _ReposTabState extends ConsumerState<ReposTab> {
 
   Widget _body(BuildContext context, Session s, String query) {
     if (query.isNotEmpty) {
-      if (_searching && _results == null) return const LoadingView();
+      if (_searching && _repoResults == null && _issueResults == null) {
+        return const SkeletonView(rows: 4);
+      }
       if (_searchError != null) {
         return ErrorView(message: _searchError!, onRetry: () => _search(query));
       }
-      final res = _results ?? const <Repo>[];
+      if (_scope != 'repos') {
+        final res = _issueResults ?? const <Issue>[];
+        final label = _scope == 'issues' ? 'Issue' : 'PR';
+        if (res.isEmpty) {
+          return _scrollBody(context, [
+            EmptyView(icon: Icons.search_off, text: '没有找到匹配“$query”的$label'),
+          ], () async => _search(query));
+        }
+        return _scrollBody(context, [
+          SectionHeader(
+            '搜索结果',
+            trailing: Text('${res.length} 个',
+                style: TextStyle(fontSize: 11, color: context.gc.faint)),
+          ),
+          ...res.map((i) => _IssueResultRow(issue: i)),
+        ], () async => _search(query));
+      }
+      final res = _repoResults ?? const <Repo>[];
       if (res.isEmpty) {
         return _scrollBody(context, [
           EmptyView(icon: Icons.search_off, text: '没有找到匹配“$query”的仓库'),
@@ -246,6 +310,9 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                 onSubmitted: (v) => _search(v.trim()),
                 style: const TextStyle(fontSize: 13),
                 decoration: _searchDec(context).copyWith(
+                  hintText: _scope == 'repos'
+                      ? '搜索仓库…'
+                      : (_scope == 'issues' ? '搜索 Issue…' : '搜索 PR…'),
                   suffixIcon: query.isEmpty
                       ? null
                       : IconButton(
@@ -262,16 +329,82 @@ class _ReposTabState extends ConsumerState<ReposTab> {
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
               child: Row(
                 children: [
-                  _chip(context, 'all', '全部'),
+                  _scopeChip(context, 'repos', '仓库'),
                   const SizedBox(width: 7),
-                  _chip(context, 'recent', '最近访问'),
+                  _scopeChip(context, 'issues', 'Issue'),
+                  const SizedBox(width: 7),
+                  _scopeChip(context, 'pulls', 'PR'),
                 ],
               ),
             ),
+            if (_scope == 'repos' && query.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: Row(
+                  children: [
+                    _chip(context, 'all', '全部'),
+                    const SizedBox(width: 7),
+                    _chip(context, 'recent', '最近访问'),
+                  ],
+                ),
+              ),
             Expanded(child: _body(context, s, query)),
           ],
         );
       },
+    );
+  }
+}
+
+class _IssueResultRow extends StatelessWidget {
+  const _IssueResultRow({required this.issue});
+
+  final Issue issue;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final parts = issue.repoFullName.split('/');
+    final canOpen = parts.length == 2 && parts[0].isNotEmpty && parts[1].isNotEmpty;
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: canOpen
+          ? () => context.push(
+                issue.isPull
+                    ? prRoute(parts[0], parts[1], issue.number)
+                    : issueRoute(parts[0], parts[1], issue.number),
+              )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  issue.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatePill(
+                kind: issue.isPull ? 'pull' : 'issue',
+                state: issue.state,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${issue.repoFullName.isEmpty ? '未知仓库' : issue.repoFullName} · #${issue.number} · ${timeAgo(issue.updatedAt)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11, color: c.muted),
+          ),
+        ],
+      ),
     );
   }
 }
