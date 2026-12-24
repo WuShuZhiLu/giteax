@@ -224,23 +224,67 @@ body{min-height:100vh;background:radial-gradient(900px 600px at 18% 8%,#0f1c2e 0
 .tab .dot{position:absolute;top:4px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:#f85149;border:2px solid var(--bg)}
 .toast{position:absolute;left:50%;bottom:92px;transform:translate(-50%,8px);max-width:86%;padding:8px 14px;border-radius:999px;background:#30363d;color:#fff;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:60;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- additions: actions / releases / wiki / blame / sheets ---------- */
+.app{position:relative}
+.pill.success{background:rgba(63,185,80,.16);color:#3fb950}
+.pill.failure,.pill.error{background:rgba(248,81,73,.16);color:#f85149}
+.pill.pending,.pill.in_progress,.pill.queued{background:rgba(210,153,34,.18);color:#d29922}
+.pill.accent{background:rgba(47,129,247,.16);color:#58a6ff}
+.pill.prerelease{background:rgba(247,129,102,.16);color:#f78166}
+.actionrow{display:flex;gap:8px;margin:10px 2px 0;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:12px;font-family:inherit;cursor:pointer}
+.btn:hover{border-color:#485260}
+.btn.primary{background:rgba(47,129,247,.18);border-color:rgba(47,129,247,.5);color:#58a6ff;font-weight:600}
+.btn.danger{color:var(--red);border-color:rgba(248,81,73,.4)}
+.btn.sm{padding:4px 9px;font-size:11px;border-radius:7px}
+.menu{position:absolute;top:48px;right:14px;z-index:70;min-width:158px;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.menu button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font-family:inherit;font-size:13px;text-align:left;cursor:pointer}
+.menu button:hover{background:rgba(110,118,129,.16)}
+.sheet-mask{position:absolute;inset:0;z-index:65;display:flex;align-items:flex-end;background:rgba(0,0,0,.55);border-radius:0}
+.sheet{width:100%;max-height:86%;overflow-y:auto;padding:14px 14px 18px;border-radius:18px 18px 0 0;background:var(--bg);border-top:1px solid var(--border)}
+.sheet h3{margin:0 0 12px;font-size:16px;font-weight:800}
+.sheet label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+.sheet input[type=text],.sheet textarea,.sheet select{width:100%;padding:9px 10px;border-radius:9px;border:1px solid var(--border);background:var(--inset);color:var(--text);font-family:inherit;font-size:13px}
+.sheet textarea{min-height:74px;resize:vertical}
+.sheet .radio{display:flex;align-items:center;gap:8px;padding:7px 2px;font-size:13px;cursor:pointer}
+.sheet .check{display:flex;align-items:center;gap:8px;padding:7px 2px;font-size:12.5px;cursor:pointer}
+.sheet .srow{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.composer{display:flex;gap:7px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.composer input{flex:1;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--inset);color:var(--text);font-family:inherit;font-size:12.5px}
+.sendbtn{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:rgba(47,129,247,.18);color:#58a6ff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.checks-card .lrow{padding:9px 12px}
+.inline-note{margin:8px 0 0;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--inset);font-size:12px;line-height:1.5}
+.inline-note b{color:var(--accent)}
+.logbox{margin-top:10px;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--inset);font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.blamehead{display:flex;align-items:center;gap:7px;padding:6px 10px;background:var(--inset);border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:11px;color:var(--muted);margin-top:8px}
+.blamehead .avatar{width:18px;height:18px;font-size:9px}
+.assetrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--border);cursor:pointer}
+.assetrow:first-of-type{border-top:0}
+.numrow{display:flex;gap:8px;align-items:center;padding:9px 0;font-size:12px;border-top:1px solid var(--border)}
+.numrow:first-of-type{border-top:0}
+.tagline{font-size:11.5px;color:var(--muted);line-height:1.5}
+details.release-more{margin-top:8px}
+details.release-more summary{cursor:pointer;font-size:12px;color:var(--accent);font-weight:600}
 </style>
 </head>
 <body>
 
 <aside class="side">
-  <div class="kicker">可点击原型 · v1 只读浏览</div>
+  <div class="kicker">可点击原型 · 虚构演示数据</div>
   <h2>giteax</h2>
-  <p>面向自托管 Gitea 的 Flutter 客户端。交互对标 GitHub Android：底部 4 个 tab 直达，仓库内顶部 tab 平铺，常用功能不超过两层。</p>
+  <p>面向自托管 Gitea 的 Flutter 客户端，以单人 / 小团队自部署为默认场景。底部 4 个 tab 直达；首页按需出现待办、待我评审与 CI 失败；Issue / PR 可编辑、评审、合并；仓库内可看 Actions、发布与 Wiki。</p>
+  <p>原型随开发进展更新，不对应具体发布版本；演示数据均为虚构。</p>
   <div class="side-title">可以点的地方</div>
   <ul>
-    <li>底部 4 个 tab：首页 / 仓库 / 通知 / 我的</li>
-    <li>仓库 → 代码 / 提交 / Issues / PR / 关于</li>
-    <li>目录 → 文件阅读；提交 → diff；Issue / PR → 详情</li>
-    <li>通知点击直达对应 Issue / PR，未读点联动</li>
-    <li>我的 → 切换亮色 / 暗色，开关自签证书项</li>
+    <li>首页：待办 / 待我评审 / CI 失败 → 详情；通知直达</li>
+    <li>仓库 ⋯ 菜单：Actions（运行 / 任务 / 日志 / 重跑 / 取消）、发布（附件与标签）、Wiki</li>
+    <li>Issue / PR：编辑入口、评论、关闭并评论、评审（批准 / 请求修改 / 评论）、行内评论、合并选项与删除分支</li>
+    <li>PR 文件：diff 折叠、并排 / 忽略空白 / 跳转文件、已读进度、行内评审评论</li>
+    <li>文件：Blame 分段、文件历史、行号永久链接提示</li>
+    <li>我的：主题 / 语言 / 后台通知 / 检查间隔 / 免打扰时段</li>
   </ul>
-  <div class="side-foot">演示数据 · gitea.example.com · wushuzhilu</div>
+  <div class="side-foot">演示数据 · gitea.example.com · alex</div>
 </aside>
 
 <div class="phone" id="phone">
@@ -284,7 +328,21 @@ var IC = {
   commit:'<circle cx="12" cy="12" r="3"/><path d="M3 12h6"/><path d="M15 12h6"/>',
   star:'<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
   fork:'<circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M6 7v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7"/><path d="M12 12v5"/>',
-  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  more:'<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  edit:'<path d="M4 20h4L18 10l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+  check:'<path d="M5 12l5 5L20 7"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>',
+  tag:'<path d="M3 12l9-9h8v8l-9 9z"/><circle cx="16" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+  history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',
+  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  download:'<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+  send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'
 };
 function ic(name, size){
   size = size || 20;
@@ -295,315 +353,680 @@ function esc(s){
 }
 
 /* ---------------- readmes ---------------- */
-var MCU_README = '# mcu-unified-sdk\n\nSTM32 与 WCH CH584 / CH585 的统一设备模型与驱动层。\n\n## 目录\n- drivers/ — 芯片级驱动（stm32 / ch585）\n- src/ — 应用与调度\n- docs/ — 设计计划与验证记录\n\n## 约定\n- README 是设计计划，代码是实际实现，两者分开更新\n- CH584/CH585 定义可互换通用，保留双下划线保护\n';
-var DACTYL_README = '# dactyl-manuform-keyboard\n\nDactyl Manuform 分体键盘的 OpenSCAD 模型。\n\n## 工作流\n- 以手动编辑的 fixed SCAD 为目标\n- 以 SCAD 文本为唯一真相，grep 级验证\n- 不渲染 STL 验证\n\n## 结构\n- fixed/ — 已定稿的 SCAD\n- dactyl.scad — 入口\n';
-var EMG_README = '# emg-band-firmware\n\nEMG 采集带固件（nRF52840 + BLE）。\n\n- 8 通道采样，1 kHz\n- BLE 2M PHY 上报\n- 采样与上报分属不同任务\n';
-var PCB_README = '# nrf52840-keyboard-pcb\n\n分体键盘 PCB（easyeda-agent 布线）。\n\n## 布线规则\n- +3.3V：15.75 mil\n- BATTERY+：19.69 mil\n- GND：铜皮铺地，孤立 GND 用缝合过孔\n- comb orthogonal + beautify rounding\n';
-var OLED_README = '# oled-mount-3d\n\nOLED 安装配置 3D 模型（OpenSCAD）。\n\n## 最近修复\n- 新增 -1 列后除 NONE 外所有 mount 生成崩坏\n- 已把 -1 列纳入循环\n';
-var NNOM_README = '# nnom\n\n轻量级嵌入式推理引擎。\n\n- 无动态内存分配\n- 面向 Cortex-M / RISC-V 的算子实现\n';
+var APP_README = `# noteflow-app
+
+Flutter 编写的离线笔记应用，支持标签、归档与周统计。
+
+## 功能
+- 笔记列表与搜索
+- 标签与归档
+- 周统计卡片
+- 导出 Markdown
+
+## 本地运行
+- flutter pub get
+- flutter run
+
+## 目录
+- lib/ — 页面与组件
+- docs/ — 同步与迁移说明
+- test/ — 组件与模型测试
+`;
+var GATEWAY_README = `# api-gateway
+
+轻量 API 网关：统一鉴权、路由与限流。
+
+## 特性
+- 基于路径的路由转发
+- 令牌桶限流
+- 结构化访问日志
+`;
+var DESIGN_README = `# design-system
+
+组件库与设计令牌（TypeScript + CSS Variables）。
+
+## 使用
+- npm install
+- npm run storybook
+
+## 约定
+- 颜色、间距统一从 tokens 读取
+- 组件只消费语义化 token
+`;
+var DOCS_README = `# docs-site
+
+产品文档站（静态 Markdown 生成）。
+
+## 本地预览
+- npm run dev
+
+## 发布
+- 推送 v* 标签后自动构建并部署
+`;
+var CLI_README = `# cli-toolkit
+
+常用命令行小工具集合（Rust）。
+
+## 子命令
+- fmt-json — 格式化 JSON
+- hash-file — 计算文件校验和
+`;
 
 /* ---------------- diffs ---------------- */
 var DIFFS = {
-  device: [
-    {file:'drivers/ch585/device.c', hunks:[
-      {h:'@@ -1,10 +1,14 @@', lines:[
-        {t:' ', s:'#include "device.h"'},
+  stats: [
+    {file:'lib/widgets/stats_card.dart', hunks:[
+      {h:'@@ -1,8 +1,16 @@', lines:[
+        {t:' ', s:'class StatsCard extends StatelessWidget {'},
+        {t:' ', s:'  const StatsCard({super.key, required this.weekCount});'},
+        {t:'-', s:'  final int weekCount;'},
+        {t:'+', s:'  final int weekCount;'},
+        {t:'+', s:'  final String? subtitle;'},
         {t:' ', s:''},
-        {t:' ', s:'static const mcu_desc_t CH585_DESC = {'},
-        {t:' ', s:'    .name = "CH585",'},
-        {t:'-', s:'    .flash_kb = 128,'},
-        {t:'+', s:'    .flash_kb = 256,'},
-        {t:'+', s:'    .ble = true,'},
-        {t:' ', s:'    .core = MCU_CORE_RV32,'},
-        {t:' ', s:'};'},
-        {t:' ', s:''},
-        {t:'-', s:'const mcu_desc_t *ch585_desc(void) { return NULL; }'},
-        {t:'+', s:'const mcu_desc_t *ch585_desc(void) {'},
-        {t:'+', s:'    return &CH585_DESC;'},
-        {t:'+', s:'}'}
+        {t:'-', s:'  Widget build(BuildContext context) => Text(weekCount.toString());'},
+        {t:'+', s:'  Widget build(BuildContext context) {'},
+        {t:'+', s:'    return Card(child: Text("本周共 " + weekCount + " 条"));'},
+        {t:'+', s:'  }'}
       ]}
     ]},
-    {file:'drivers/ch584/device.c', hunks:[
-      {h:'@@ -1,6 +1,6 @@', lines:[
-        {t:' ', s:'static const mcu_desc_t CH584_DESC = {'},
-        {t:'-', s:'    .ble = false,'},
-        {t:'+', s:'    .ble = true,  // CH584/CH585 定义可互换'},
-        {t:' ', s:'    .flash_kb = 256,'},
-        {t:' ', s:'};'}
-      ]}
-    ]}
-  ],
-  docs: [
-    {file:'docs/0803-ota/verdict.md', hunks:[
-      {h:'@@ -1,2 +1,5 @@', lines:[
-        {t:' ', s:'# 0803 OTA 状态上报结论'},
-        {t:'+', s:'- 状态上报改用 indicate，避免升级窗口丢包'},
-        {t:'+', s:'- 上位机在 start 之后 read 一次兜底'},
-        {t:'+', s:'- notify 路径保留，兼容旧上位机'}
+    {file:'lib/pages/notes_page.dart', hunks:[
+      {h:'@@ -12,6 +12,7 @@', lines:[
+        {t:' ', s:'SliverList('},
+        {t:' ', s:'  delegate: SliverChildBuilderDelegate('},
+        {t:'+', s:'    // 窄屏下统计卡片需要自适应高度'},
+        {t:' ', s:'    (context, index) => NoteCard(note: notes[index]),'},
+        {t:' ', s:'  ),'},
+        {t:' ', s:')'}
       ]}
     ]}
   ],
   readme: [
     {file:'README.md', hunks:[
-      {h:'@@ -1,4 +1,6 @@', lines:[
-        {t:' ', s:'# mcu-unified-sdk'},
-        {t:'-', s:'计划与实现混写在 README 里'},
-        {t:'+', s:'README 是设计计划，代码是实际实现。'},
-        {t:'+', s:'两者分开更新。'}
+      {h:'@@ -1,5 +1,7 @@', lines:[
+        {t:' ', s:'# noteflow-app'},
+        {t:'+', s:'Flutter 编写的离线笔记应用。'},
+        {t:'-', s:'（旧说明）示例项目'},
+        {t:'+', s:'## 本地运行'},
+        {t:'+', s:'- flutter pub get && flutter run'}
       ]}
     ]}
   ],
-  scad: [
-    {file:'fixed/dactyl-fixed.scad', hunks:[
-      {h:'@@ -18,6 +18,7 @@', lines:[
-        {t:' ', s:'// thumb cluster'},
-        {t:'-', s:'thumb_angle = 20;'},
-        {t:'+', s:'thumb_angle = 26;'},
-        {t:' ', s:'thumb_offset = 4;'},
-        {t:' ', s:'comfort_angle = 14;'}
+  noteCard: [
+    {file:'lib/widgets/note_card.dart', hunks:[
+      {h:'@@ -1,6 +1,7 @@', lines:[
+        {t:' ', s:'class NoteCard extends StatelessWidget {'},
+        {t:'-', s:'  final String title;'},
+        {t:'+', s:'  final Note note;'},
+        {t:'+', s:'  const NoteCard({super.key, required this.note});'},
+        {t:' ', s:'}'}
       ]}
     ]}
   ],
-  pcb: [
-    {file:'rules.md', hunks:[
-      {h:'@@ -1,3 +1,6 @@', lines:[
-        {t:' ', s:'# 布线规则'},
-        {t:'+', s:'- +3.3V：15.75 mil'},
-        {t:'+', s:'- BATTERY+：19.69 mil'},
-        {t:'+', s:'- GND：铜皮铺地 + 缝合过孔'}
+  deps: [
+    {file:'pubspec.yaml', hunks:[
+      {h:'@@ -8,4 +8,4 @@', lines:[
+        {t:' ', s:'dependencies:'},
+        {t:'-', s:'  intl: ^0.19.0'},
+        {t:'+', s:'  intl: ^0.20.0'},
+        {t:' ', s:'  shared_preferences: ^2.3.0'}
       ]}
     ]}
   ],
-  oled: [
-    {file:'oled-mount.scad', hunks:[
+  gateway: [
+    {file:'internal/router/router.go', hunks:[
+      {h:'@@ -18,5 +18,8 @@', lines:[
+        {t:' ', s:'func (r *Router) Handle(path string, next http.Handler) {'},
+        {t:'+', s:'    // 按前缀匹配并限制请求体大小'},
+        {t:' ', s:'    r.mux.Handle(path, limitBody(next, 1<<20))'},
+        {t:' ', s:'}'}
+      ]}
+    ]}
+  ],
+  tokens: [
+    {file:'src/tokens/color.css', hunks:[
       {h:'@@ -1,5 +1,5 @@', lines:[
-        {t:' ', s:'// oled mount: 按列生成'},
-        {t:'-', s:'for (col = [0 : 1]) {'},
-        {t:'+', s:'for (col = [-1 : 1]) {'},
-        {t:' ', s:'    if (type != "NONE") {'},
-        {t:' ', s:'        translate([col * pitch, 0, 0]) mount(type);'}
+        {t:' ', s:':root {'},
+        {t:'-', s:'  --text-muted: #b3b3b3;'},
+        {t:'+', s:'  --text-muted: #6b7280;'},
+        {t:' ', s:'  --bg: #ffffff;'},
+        {t:' ', s:'}'}
+      ]}
+    ]},
+    {file:'src/components/Button.tsx', hunks:[
+      {h:'@@ -3,4 +3,5 @@', lines:[
+        {t:' ', s:'export function Button(props: ButtonProps) {'},
+        {t:'+', s:'  // 使用语义化颜色 token，兼容深色主题'},
+        {t:' ', s:'  return <button className="btn" {...props} />;'},
+        {t:' ', s:'}'}
       ]}
     ]}
   ],
-  emg: [
-    {file:'src/main.c', hunks:[
-      {h:'@@ -3,6 +3,7 @@', lines:[
-        {t:' ', s:'int main(void) {'},
-        {t:' ', s:'    ads1299_start();'},
-        {t:'+', s:'    ble_2m_phy_enable();'},
-        {t:' ', s:'    scheduler_run();'}
+  docs: [
+    {file:'docs/sync.md', hunks:[
+      {h:'@@ -1,4 +1,7 @@', lines:[
+        {t:' ', s:'# 同步说明'},
+        {t:'+', s:'## 冲突处理'},
+        {t:'+', s:'- 同一笔记以最后修改时间为准，其余保留副本'},
+        {t:'+', s:'- 删除操作在离线队列中延后合并'}
       ]}
     ]}
   ],
-  nnom: [
-    {file:'src/nnom.c', hunks:[
-      {h:'@@ -1,4 +1,8 @@', lines:[
-        {t:' ', s:'#include "nnom.h"'},
-        {t:'+', s:'int nnom_conv1d_i8(const void *in, void *out) {'},
-        {t:'+', s:'    return 0;'},
-        {t:'+', s:'}'}
+  cli: [
+    {file:'src/main.rs', hunks:[
+      {h:'@@ -1,6 +1,9 @@', lines:[
+        {t:' ', s:'fn main() {'},
+        {t:'+', s:'    let args: Vec<String> = std::env::args().collect();'},
+        {t:'+', s:'    // 子命令分发：fmt-json / hash-file'},
+        {t:' ', s:'    run(&args);'},
+        {t:' ', s:'}'}
       ]}
     ]}
   ]
 };
 
-function C(short, title, time, diffs, body){
-  return {short:short, sha:short + '9f2c41d8', title:title, time:time, author:'wushuzhilu', body:body || '', diffs:diffs || []};
+function C(short, title, time, diffs, body, checks){
+  return {short:short, sha:short + '9f2c41d8', title:title, time:time, author:'alex', body:body || '', diffs:diffs || [], checks:checks || 'success'};
 }
 var D = function(n){ return {n:n, d:true}; };
 var F = function(n){ return {n:n}; };
 
 /* ---------------- repos ---------------- */
-var MCU_FILES = {
-  'README.md': {lang:'md', src:MCU_README},
-  'CMakeLists.txt': {lang:'code', src:'cmake_minimum_required(VERSION 3.22)\nproject(mcu_unified_sdk C)\n\nadd_library(mcu_sdk\n    drivers/ch585/device.c\n    drivers/ch584/device.c\n    src/main.c\n    src/ota.c\n)\n'},
-  'LICENSE': {lang:'code', src:'MIT License\n\nCopyright (c) 2026 wushuzhilu\n'},
-  'docs/architecture.md': {lang:'md', src:'# 架构\n\n- 设备模型：mcu_device_t 统一描述芯片能力\n- 驱动层：drivers/<chip>/ 各自实现\n- 应用层：ota_service、scheduler\n'},
-  'docs/0803-ota/plan.md': {lang:'md', src:'# 0803 OTA 升级计划\n\n1. start 命令后设备回 ACK\n2. 状态上报用 notify → 评估改为 indicate\n3. 上位机在 start 之后 read 一次兜底\n'},
-  'docs/0803-ota/verdict.md': {lang:'md', src:'# 0803 OTA 状态上报结论\n\n- 状态上报改用 indicate，避免升级窗口丢包\n- 上位机在 start 之后 read 一次兜底\n- notify 路径保留，兼容旧上位机\n'},
-  'drivers/ch585/device.c': {lang:'c', src:'#include "device.h"\n\nstatic const mcu_desc_t CH585_DESC = {\n    .name = "CH585",\n    .flash_kb = 256,\n    .ble = true,\n    .core = MCU_CORE_RV32,\n};\n\nconst mcu_desc_t *ch585_desc(void) {\n    return &CH585_DESC;\n}\n'},
-  'drivers/ch585/device.h': {lang:'c', src:'#pragma once\n#include <stdint.h>\n#include <stdbool.h>\n\ntypedef struct {\n    const char *name;\n    uint16_t flash_kb;\n    bool ble;\n    uint8_t core;\n} mcu_desc_t;\n\nconst mcu_desc_t *ch585_desc(void);\n'},
-  'drivers/ch584/device.c': {lang:'c', src:'#include "device.h"\n\nstatic const mcu_desc_t CH584_DESC = {\n    .name = "CH584",\n    .ble = true,   // CH584/CH585 定义可互换\n    .flash_kb = 256,\n};\n\nconst mcu_desc_t *ch584_desc(void) {\n    return &CH584_DESC;\n}\n'},
-  'drivers/stm32/f4_ll.c': {lang:'c', src:'#include "stm32f4xx_hal.h"\n\nvoid f4_clock_init(void) {\n    RCC->CFGR |= RCC_CFGR_SW_PLL;\n}\n'},
-  'src/main.c': {lang:'c', src:'#include "mcu_sdk.h"\n#include "device.h"\n\nstatic mcu_device_t g_dev;\n\nint main(void) {\n    mcu_sdk_init(&g_dev, ch585_desc());\n\n    if (mcu_sdk_probe(&g_dev) != MCU_OK) {\n        return -1;\n    }\n\n    // CH584 / CH585 share the same device model\n    ota_service_start(&g_dev);\n    scheduler_run(&g_dev);\n\n    while (1) {\n        mcu_sdk_poll(&g_dev);\n    }\n}\n'},
-  'src/ota.c': {lang:'c', src:'#include "ota.h"\n#include "ble_gatt.h"\n\nstatic ota_state_t g_state;\n\nvoid ota_service_start(mcu_device_t *dev) {\n    g_state.dev = dev;\n    g_state.phase = OTA_IDLE;\n}\n\n// 0803: 状态上报从 notify 改为 indicate，避免升级窗口丢包\nvoid ota_status_report(void) {\n    uint8_t frame[8] = {0x5A, g_state.phase, g_state.progress};\n    ble_gatt_indicate(OTA_STATUS_HANDLE, frame, sizeof(frame));\n}\n'},
-  'src/scheduler.c': {lang:'c', src:'#include "scheduler.h"\n\nstatic uint32_t g_tick;\n\nvoid scheduler_run(mcu_device_t *dev) {\n    while (dev->running) {\n        g_tick++;\n        dev->on_tick(dev, g_tick);\n    }\n}\n'},
-  'src/app/ota_service.c': {lang:'c', src:'#include "ota.h"\n#include "ble_gatt.h"\n\nstatic ota_state_t g_state;\n\nvoid ota_service_start(mcu_device_t *dev) {\n    g_state.dev = dev;\n    g_state.phase = OTA_IDLE;\n}\n\n// 状态上报从 notify 改为 indicate，避免升级窗口丢包\nvoid ota_status_report(void) {\n    uint8_t frame[8] = {0x5A, g_state.phase, g_state.progress};\n    ble_gatt_indicate(OTA_STATUS_HANDLE, frame, sizeof(frame));\n}\n'},
-  '.github/ci.yml': {lang:'code', src:'name: ci\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n'}
+var APP_FILES = {
+  'README.md': {lang:'md', src:APP_README},
+  'pubspec.yaml': {lang:'code', src:`name: noteflow_app
+description: 离线笔记应用
+environment:
+  sdk: ^3.5.0
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: ^0.20.0
+  shared_preferences: ^2.3.0
+`},
+  'CHANGELOG.md': {lang:'md', src:`# 更新日志
+
+## Unreleased
+- 周统计卡片
+- 导出 Markdown
+`},
+  'LICENSE': {lang:'code', src:`MIT License
+
+Copyright (c) 2026 NoteFlow contributors
+`},
+  'docs/sync.md': {lang:'md', src:`# 同步说明
+
+- 离线修改进入本地队列
+- 恢复网络后按顺序合并
+
+## 冲突处理
+- 同一笔记以最后修改时间为准，其余保留副本
+- 删除操作在离线队列中延后合并
+`},
+  'lib/main.dart': {lang:'code', src:`import 'package:flutter/material.dart';
+import 'pages/notes_page.dart';
+
+void main() {
+  runApp(const NoteFlowApp());
+}
+
+class NoteFlowApp extends StatelessWidget {
+  const NoteFlowApp({super.key});
+
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'NoteFlow',
+      home: const NotesPage(),
+    );
+  }
+}
+`},
+  'lib/pages/notes_page.dart': {lang:'code', src:`import 'package:flutter/material.dart';
+import '../widgets/note_card.dart';
+import '../widgets/stats_card.dart';
+
+class NotesPage extends StatelessWidget {
+  const NotesPage({super.key});
+
+  Widget build(BuildContext context) {
+    final notes = loadNotes();
+    return Scaffold(
+      appBar: AppBar(title: const Text('笔记')),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: StatsCard(weekCount: notes.length)),
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              // 窄屏下统计卡片需要自适应高度
+              (context, index) => NoteCard(note: notes[index]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+`},
+  'lib/widgets/stats_card.dart': {lang:'code', src:`import 'package:flutter/material.dart';
+
+class StatsCard extends StatelessWidget {
+  const StatsCard({super.key, required this.weekCount, this.subtitle});
+  final int weekCount;
+  final String? subtitle;
+
+  Widget build(BuildContext context) {
+    return Card(child: Text("本周共 " + weekCount + " 条"));
+  }
+}
+`},
+  'lib/widgets/note_card.dart': {lang:'code', src:`import 'package:flutter/material.dart';
+
+class NoteCard extends StatelessWidget {
+  const NoteCard({super.key, required this.note});
+  final Note note;
+
+  Widget build(BuildContext context) {
+    return ListTile(title: Text(note.title), subtitle: Text(note.tag));
+  }
+}
+`},
+  'test/stats_card_test.dart': {lang:'code', src:`import 'package:flutter_test/flutter_test.dart';
+import 'package:noteflow_app/widgets/stats_card.dart';
+
+void main() {
+  testWidgets('统计卡片展示本周数量', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: StatsCard(weekCount: 5)));
+    expect(find.textContaining('本周'), findsOneWidget);
+  });
+}
+`},
+  '.github/workflows/test.yml': {lang:'code', src:`name: Test
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  analyze-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --reporter compact
+`},
+  '.github/workflows/build.yml': {lang:'code', src:`name: Build
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: flutter build apk --release
+      - run: sha256sum noteflow-*.apk > noteflow-*.apk.sha256
+      # tag 触发时创建 Release（APK + .sha256 + 中英文可折叠变更日志）
+`}
+};
+
+var GATEWAY_FILES = {
+  'README.md': {lang:'md', src:GATEWAY_README},
+  'go.mod': {lang:'code', src:`module example.com/api-gateway
+
+go 1.22
+`},
+  'cmd/server/main.go': {lang:'code', src:`package main
+
+import (
+    "net/http"
+    "example.com/api-gateway/internal/router"
+)
+
+func main() {
+    r := router.New()
+    http.ListenAndServe(":8080", r)
+}
+`},
+  'internal/router/router.go': {lang:'code', src:`package router
+
+import "net/http"
+
+type Router struct {
+    mux *http.ServeMux
+}
+
+func New() *Router {
+    return &Router{mux: http.NewServeMux()}
+}
+
+func (r *Router) Handle(path string, next http.Handler) {
+    // 按前缀匹配并限制请求体大小
+    r.mux.Handle(path, limitBody(next, 1<<20))
+}
+`},
+  'internal/ratelimit/token_bucket.go': {lang:'code', src:`package ratelimit
+
+type TokenBucket struct {
+    capacity int
+    tokens   int
+}
+
+func (b *TokenBucket) Allow() bool {
+    if b.tokens <= 0 {
+        return false
+    }
+    b.tokens--
+    return true
+}
+`}
+};
+
+var DESIGN_FILES = {
+  'README.md': {lang:'md', src:DESIGN_README},
+  'package.json': {lang:'code', src:`{
+  "name": "design-system",
+  "version": "0.4.0",
+  "scripts": {
+    "storybook": "storybook dev -p 6006"
+  }
+}
+`},
+  'src/tokens/color.css': {lang:'code', src:`:root {
+  --text-muted: #6b7280;
+  --bg: #ffffff;
+  --accent: #2563eb;
+}
+`},
+  'src/components/Button.tsx': {lang:'code', src:`import React from 'react';
+
+export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>;
+
+export function Button(props: ButtonProps) {
+  // 使用语义化颜色 token，兼容深色主题
+  return <button className="btn" {...props} />;
+}
+`}
+};
+
+var DOCS_FILES = {
+  'README.md': {lang:'md', src:DOCS_README},
+  'package.json': {lang:'code', src:`{
+  "name": "docs-site",
+  "version": "0.2.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  }
+}
+`},
+  'content/index.md': {lang:'md', src:`# 文档首页
+
+欢迎使用产品文档。左侧目录按章节组织，右上角可切换语言。
+
+## 快速开始
+- 安装客户端
+- 注册或登录账号
+- 创建第一条记录
+`},
+  'src/render.ts': {lang:'code', src:`export function renderPage(markdown: string): string {
+  // 将 Markdown 渲染为静态 HTML
+  return markdown;
+}
+`}
+};
+
+var CLI_FILES = {
+  'README.md': {lang:'md', src:CLI_README},
+  'Cargo.toml': {lang:'code', src:`[package]
+name = "cli-toolkit"
+version = "0.3.1"
+edition = "2021"
+`},
+  'src/main.rs': {lang:'code', src:`fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    // 子命令分发：fmt-json / hash-file
+    run(&args);
+}
+
+fn run(args: &[String]) {
+    match args.get(1).map(String::as_str) {
+        Some("fmt-json") => format_json(),
+        Some("hash-file") => hash_file(),
+        _ => print_help(),
+    }
+}
+`}
 };
 
 var REPOS = {
-  'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk': {
-    owner:'MCU_UnifiedDevelopmentPlatform', name:'mcu-unified-sdk',
-    desc:'STM32 / CH584 / CH585 统一开发平台 SDK', lang:'C', color:'#8b949e',
-    branch:'main', stars:24, forks:6, updated:'2 小时前', starred:true,
-    readme:MCU_README, tree:{
-      '':[D('.github'),D('docs'),D('drivers'),D('src'),F('README.md'),F('CMakeLists.txt'),F('LICENSE')],
-      '.github':[F('ci.yml')],
-      'docs':[D('0803-ota'),F('architecture.md')],
-      'docs/0803-ota':[F('plan.md'),F('verdict.md')],
-      'drivers':[D('ch584'),D('ch585'),D('stm32')],
-      'drivers/ch584':[F('device.c')],
-      'drivers/ch585':[F('device.c'),F('device.h')],
-      'drivers/stm32':[F('f4_ll.c')],
-      'src':[D('app'),F('main.c'),F('ota.c'),F('scheduler.c')],
-      'src/app':[F('ota_service.c')]
+  'Northwind-Labs/noteflow-app': {
+    owner:'Northwind-Labs', name:'noteflow-app',
+    desc:'离线笔记与周统计（Flutter）', lang:'Dart', color:'#00b4ab',
+    branch:'main', stars:14, forks:3, updated:'2 小时前', starred:true,
+    readme:APP_README, tree:{
+      '':[D('.github'),D('docs'),D('lib'),D('test'),F('README.md'),F('pubspec.yaml'),F('CHANGELOG.md'),F('LICENSE')],
+      '.github':[D('workflows')],
+      '.github/workflows':[F('test.yml'),F('build.yml')],
+      'docs':[F('sync.md')],
+      'lib':[D('pages'),D('widgets'),F('main.dart')],
+      'lib/pages':[F('notes_page.dart')],
+      'lib/widgets':[F('stats_card.dart'),F('note_card.dart')],
+      'test':[F('stats_card_test.dart')]
     },
-    files:MCU_FILES,
+    files:APP_FILES,
     commits:[
-      C('a1f3c9e','ch585: unify CH584/CH585 device model','2 小时前',DIFFS.device,'CH584/CH585 定义可互换通用，保留双下划线保护。'),
-      C('9c2e7d1','docs(0803): record OTA indicate/read verdict','1 天前',DIFFS.docs,''),
-      C('4b8a0f2','docs: separate README plan from code reality','3 天前',DIFFS.readme,''),
-      C('c17e4d9','ble: add OTA status characteristic','5 天前',DIFFS.docs,'')
+      C('a1b2c3d','feat: add weekly stats card','2 小时前',DIFFS.stats,'新增周统计卡片，并处理窄屏下的高度自适应。'),
+      C('b7d9e21','docs: update README setup','1 天前',DIFFS.readme,''),
+      C('c4f8a02','refactor: extract note card','3 天前',DIFFS.noteCard,'把笔记卡片拆成独立组件。','failure'),
+      C('d92e7b6','chore: bump intl dependency','5 天前',DIFFS.deps,'')
     ],
     issues:[
-      {num:18,state:'open',title:'OTA 升级期间 notify 丢包',author:'lin',time:'2 小时前',labels:['bug','ota'],
-        body:'升级窗口内用 notify 上报进度，上位机偶发收不到最后一帧。\n需要评估改为 indicate，或在 start 后补一次 read。',
+      {num:18,state:'open',title:'窄屏下统计卡片溢出',author:'bob',time:'2 小时前',labels:['bug','ui'],
+        assignees:['alex'], milestone:'v0.3', due:'12-30',
+        body:'在 320px 宽度下，统计卡片底部的副标题会溢出裁切。\n需要让副标题可换行，或在窄屏隐藏装饰图标。',
         comments:[
-          {u:'lin',t:'1 小时前',x:'本地复现了 3/20 次丢最后一帧，indicate 握手能收敛。'},
-          {u:'wushuzhilu',t:'30 分钟前',x:'先在 a1f3c9e 上切到 indicate，测一轮再合。'}
+          {u:'bob',t:'1 小时前',x:'本地在 320x640 复现，副标题一长就横向溢出。'},
+          {u:'alex',t:'30 分钟前',x:'我把副标题改成两行截断，图标在窄屏下隐藏，确认下效果。'}
         ]},
-      {num:15,state:'open',title:'CH585 与 CH584 的 CMSIS 头文件差异',author:'wushuzhilu',time:'3 天前',labels:['ch585'],
-        body:'两颗芯片的 CMSIS 版本不一致，需要统一到同一份 device header。',comments:[]},
-      {num:12,state:'closed',title:'统一设备描述符结构',author:'lin',time:'1 周前',labels:['refactor'],
-        body:'抽象 mcu_desc_t，把 ch584/ch585 的差异收进同一结构。',comments:[]}
+      {num:15,state:'open',title:'补充英文文档',author:'alex',time:'3 天前',labels:['docs'],
+        body:'README 与同步说明需要补一份英文版本。',comments:[]},
+      {num:12,state:'closed',title:'提取 NoteCard 组件',author:'bob',time:'1 周前',labels:['refactor'],
+        body:'把列表里的笔记卡片拆成独立组件，方便复用与测试。',comments:[]}
     ],
     prs:[
-      {num:42,state:'open',title:'ble: use indicate instead of notify for OTA status',author:'wushuzhilu',time:'2 小时前',
-        from:'feat/ota-indicate', to:'main',
-        body:'升级状态上报从 notify 切到 indicate，规避升级窗口丢包。\n\n- 新增 OTA_STATUS_HANDLE 的 indicate 路径\n- 保留 notify 兼容旧上位机',
-        commits:['a1f3c9e','9c2e7d1','4b8a0f2'], diffs:DIFFS.device,
-        comments:[{u:'lin',t:'1 小时前',x:'看了一遍，indicate 的 CCC 配置没问题。'}]},
-      {num:38,state:'merged',title:'sdk: split stm32 / ch58x driver directories',author:'wushuzhilu',time:'5 天前',
-        from:'chore/split-drivers', to:'main', body:'按芯片系列拆分 drivers 目录。',
-        commits:['c17e4d9'], diffs:DIFFS.docs, comments:[]}
+      {num:42,state:'open',title:'feat: add weekly stats card',author:'alex',time:'2 小时前',
+        from:'feat/weekly-stats', to:'main', checks:'success',
+        body:'新增周统计卡片，展示本周新增与归档的笔记数量。\n\n- 新增 StatsCard 组件\n- 笔记页顶部接入统计卡片\n- 补充组件测试',
+        commits:['a1b2c3d','b7d9e21','d92e7b6'], diffs:DIFFS.stats,
+        reviews:[
+          {u:'bob',state:'COMMENTED',t:'1 小时前',x:'整体没问题；窄屏下副标题可能溢出，建议限制两行。'},
+          {u:'alex',state:'APPROVED',t:'40 分钟前',x:'已按建议限制两行并隐藏装饰图标。'}
+        ],
+        inline:[
+          {u:'bob',file:'lib/widgets/stats_card.dart',line:'return Card(child: Text("本周共 " + weekCount + " 条"));',x:'这里建议用主题字体，避免字号写死。',pending:false},
+          {u:'alex',file:'lib/pages/notes_page.dart',line:'// 窄屏下统计卡片需要自适应高度',x:'待提交：补充最小高度约束，避免小屏被压扁。',pending:true}
+        ],
+        comments:[{u:'bob',t:'1 小时前',x:'看了一遍，整体结构清楚，注意下窄屏布局。'}]},
+      {num:45,state:'open',title:'docs: add sync migration guide',author:'bob',time:'3 小时前',
+        from:'docs/sync-guide', to:'main', checks:'pending', reviewRequested:true,
+        body:'补充离线同步的迁移说明，方便旧版本用户升级。',
+        commits:['b7d9e21'], diffs:DIFFS.docs,
+        reviews:[], inline:[],
+        comments:[{u:'bob',t:'3 小时前',x:'@alex 麻烦有空评审一下，文档措辞可以直接在 PR 里提。'}]},
+      {num:38,state:'merged',title:'refactor: extract note card',author:'alex',time:'5 天前',
+        from:'refactor/note-card', to:'main', checks:'success', body:'把列表里的笔记卡片拆成独立组件。',
+        commits:['c4f8a02'], diffs:DIFFS.noteCard, reviews:[], inline:[], comments:[]}
     ]
   },
 
-  '701A/emg-band-firmware': {
-    owner:'701A', name:'emg-band-firmware',
-    desc:'EMG 带采集固件（nRF52840 + BLE）', lang:'C', color:'#8b949e',
+  'Northwind-Labs/api-gateway': {
+    owner:'Northwind-Labs', name:'api-gateway',
+    desc:'统一 API 网关（路由与限流）', lang:'Go', color:'#00add8',
     branch:'main', stars:9, forks:2, updated:'昨天', starred:false,
-    readme:EMG_README, tree:{
-      '':[D('src'),F('README.md')],
-      'src':[F('main.c'),F('ads1299.c')]
+    readme:GATEWAY_README, tree:{
+      '':[D('cmd'),D('internal'),F('README.md'),F('go.mod')],
+      'cmd':[D('server')],
+      'cmd/server':[F('main.go')],
+      'internal':[D('ratelimit'),D('router')],
+      'internal/ratelimit':[F('token_bucket.go')],
+      'internal/router':[F('router.go')]
     },
-    files:{
-      'README.md':{lang:'md',src:EMG_README},
-      'src/main.c':{lang:'c',src:'#include "ble.h"\n#include "ads1299.h"\n\nint main(void) {\n    ads1299_start();\n    ble_2m_phy_enable();\n    scheduler_run();\n    return 0;\n}\n'},
-      'src/ads1299.c':{lang:'c',src:'#include "ads1299.h"\n\nvoid ads1299_start(void) {\n    spi_write(ADS_CONFIG, 0x96);\n}\n'}
-    },
+    files:GATEWAY_FILES,
     commits:[
-      C('3f9a1c2','ble: cap notify rate at 200 Hz','1 天前',DIFFS.emg,'')
+      C('e3f1a7c','feat: add body size limit','昨天',DIFFS.gateway,''),
+      C('f60c2b4','fix: return 429 with retry hint','4 天前',[],'')
+    ],
+    issues:[
+      {num:7,state:'open',title:'限流响应缺少 Retry-After 头',author:'carol',time:'2 天前',labels:['enhancement'],
+        body:'429 响应没有给出 Retry-After，客户端只能盲目重试。',comments:[]}
+    ],
+    prs:[]
+  },
+
+  'Acme-Design/design-system': {
+    owner:'Acme-Design', name:'design-system',
+    desc:'组件库与设计令牌（TypeScript）', lang:'TypeScript', color:'#3178c6',
+    branch:'main', stars:21, forks:5, updated:'4 天前', starred:true,
+    readme:DESIGN_README, tree:{
+      '':[D('src'),F('README.md'),F('package.json')],
+      'src':[D('components'),D('tokens')],
+      'src/components':[F('Button.tsx')],
+      'src/tokens':[F('color.css')]
+    },
+    files:DESIGN_FILES,
+    commits:[
+      C('5d2c9a1','fix: improve muted text contrast','4 天前',DIFFS.tokens,'提高弱化文本在浅色与深色背景下的对比度。'),
+      C('71e4c08','feat: add danger button variant','6 天前',[],'')
+    ],
+    issues:[
+      {num:9,state:'closed',title:'深色主题下 token 对比度不足',author:'alex',time:'6 天前',labels:['bug','tokens'],
+        body:'深色主题下 --text-muted 与背景对比度不足，阅读吃力。',
+        comments:[{u:'bob',t:'5 天前',x:'已调整 token，对比度达到 4.5:1。'}]}
+    ],
+    prs:[]
+  },
+
+  'Acme-Design/docs-site': {
+    owner:'Acme-Design', name:'docs-site',
+    desc:'产品文档站（静态 Markdown 生成）', lang:'TypeScript', color:'#3178c6',
+    branch:'main', stars:6, forks:1, updated:'2 天前', starred:false,
+    readme:DOCS_README, tree:{
+      '':[D('content'),D('src'),F('README.md'),F('package.json')],
+      'content':[F('index.md')],
+      'src':[F('render.ts')]
+    },
+    files:DOCS_FILES,
+    commits:[
+      C('8ab4d20','docs: add getting started page','2 天前',[],'')
     ],
     issues:[],
     prs:[]
   },
 
-  'S2xx_Series/dactyl-manuform-keyboard': {
-    owner:'S2xx_Series', name:'dactyl-manuform-keyboard',
-    desc:'Dactyl Manuform 分体键盘（OpenSCAD）', lang:'OpenSCAD', color:'#d4a72c',
-    branch:'main', stars:12, forks:3, updated:'3 天前', starred:true,
-    readme:DACTYL_README, tree:{
-      '':[D('fixed'),F('README.md'),F('dactyl.scad')],
-      'fixed':[F('dactyl-fixed.scad'),F('left.scad'),F('right.scad')]
+  'OpenTools/cli-toolkit': {
+    owner:'OpenTools', name:'cli-toolkit',
+    desc:'常用命令行小工具集合（Rust）', lang:'Rust', color:'#dea584',
+    branch:'master', stars:31, forks:8, updated:'1 周前', starred:true,
+    readme:CLI_README, tree:{
+      '':[D('src'),F('README.md'),F('Cargo.toml')],
+      'src':[F('main.rs')]
     },
-    files:{
-      'README.md':{lang:'md',src:DACTYL_README},
-      'dactyl.scad':{lang:'code',src:'include <fixed/dactyl-fixed.scad>\n\nrender_fixed();\n'},
-      'fixed/dactyl-fixed.scad':{lang:'code',src:'// fixed: 手动定稿版本，唯一真相\nthumb_angle = 26;\nthumb_offset = 4;\ncomfort_angle = 14;\n\nmodule render_fixed() {\n    left_half();\n    right_half();\n}\n'},
-      'fixed/left.scad':{lang:'code',src:'// 左半模型（原型占位）\nleft_half();\n'},
-      'fixed/right.scad':{lang:'code',src:'// 右半模型（原型占位）\nright_half();\n'}
-    },
+    files:CLI_FILES,
     commits:[
-      C('7d21b0a','keyboard: lock thumb cluster to fixed SCAD','3 天前',DIFFS.scad,'thumb cluster 角度对齐手动定稿版本。')
-    ],
-    issues:[
-      {num:4,state:'open',title:'thumb cluster 角度偏差',author:'wushuzhilu',time:'2 天前',labels:['scad'],
-        body:'fixed SCAD 的 thumb cluster 角度和手动改的版本差 6°。\n以 SCAD 文本为准逐行对齐。',
-        comments:[{u:'wushuzhilu',t:'1 天前',x:'已对齐 thumb_angle = 26。'}]}
-    ],
-    prs:[]
-  },
-
-  'S2xx_Series/nrf52840-keyboard-pcb': {
-    owner:'S2xx_Series', name:'nrf52840-keyboard-pcb',
-    desc:'分体键盘 PCB · easyeda-agent 布线', lang:'Markdown', color:'#083fa1',
-    branch:'main', stars:5, forks:1, updated:'4 天前', starred:false,
-    readme:PCB_README, tree:{
-      '':[F('README.md'),F('rules.md')]
-    },
-    files:{
-      'README.md':{lang:'md',src:PCB_README},
-      'rules.md':{lang:'md',src:PCB_README}
-    },
-    commits:[
-      C('b8e1d40','pcb: enforce width rules in easyeda-agent','4 天前',DIFFS.pcb,'')
-    ],
-    issues:[],
-    prs:[]
-  },
-
-  'S2xx_Series/oled-mount-3d': {
-    owner:'S2xx_Series', name:'oled-mount-3d',
-    desc:'OLED 安装配置 3D 模型', lang:'OpenSCAD', color:'#d4a72c',
-    branch:'main', stars:3, forks:0, updated:'6 天前', starred:false,
-    readme:OLED_README, tree:{
-      '':[F('README.md'),F('oled-mount.scad')]
-    },
-    files:{
-      'README.md':{lang:'md',src:OLED_README},
-      'oled-mount.scad':{lang:'code',src:'// oled mount: 按列生成\nfor (col = [-1 : 1]) {\n    if (type != "NONE") {\n        translate([col * pitch, 0, 0]) mount(type);\n    }\n}\n'}
-    },
-    commits:[
-      C('e4c7a91','mount: fix -1 column generation for non-NONE types','6 天前',DIFFS.oled,'')
-    ],
-    issues:[
-      {num:9,state:'closed',title:'新增 -1 列后除 NONE 外所有 mount 生成崩坏',author:'wushuzhilu',time:'6 天前',labels:['bug'],
-        body:'增加 -1 列之后，除 NONE 以外的所有 mount 类型生成都崩坏。\n需要检查循环下界与类型判断。',
-        comments:[{u:'wushuzhilu',t:'5 天前',x:'已修复，-1 列纳入循环。'}]}
-    ],
-    prs:[]
-  },
-
-  '701A/nnom': {
-    owner:'701A', name:'nnom',
-    desc:'轻量级嵌入式推理引擎', lang:'C++', color:'#f34b7d',
-    branch:'master', stars:40, forks:12, updated:'2 周前', starred:true,
-    readme:NNOM_README, tree:{
-      '':[D('src'),F('README.md'),F('Makefile')],
-      'src':[F('nnom.c')]
-    },
-    files:{
-      'README.md':{lang:'md',src:NNOM_README},
-      'src/nnom.c':{lang:'c',src:'#include "nnom.h"\n\nint nnom_predict(const void *input) {\n    return 0;\n}\n'},
-      'Makefile':{lang:'code',src:'all:\n\tcc -O2 -c src/nnom.c\n'}
-    },
-    commits:[
-      C('2a6b7c3','layer: add int8 conv1d','2 周前',DIFFS.nnom,'')
+      C('2a6b7c3','feat: add hash-file subcommand','1 周前',DIFFS.cli,''),
+      C('7d21b0a','chore: initialize workspace','2 周前',[],'')
     ],
     issues:[],
     prs:[]
   }
 };
 
+/* ---------------- actions / releases / wiki ---------------- */
+var RUNS = {
+  'Northwind-Labs/noteflow-app': [
+    {id:101, title:'CI', event:'push', branch:'main', status:'completed', conclusion:'failure', time:'3 天前', sha:'c4f8a02',
+      jobs:[
+        {name:'analyze', state:'success', time:'18 秒', runner:'runner-1'},
+        {name:'test', state:'failure', time:'42 秒', runner:'runner-1'},
+        {name:'package', state:'skipped', time:'\u2014', runner:''}
+      ],
+      log:'[analyze] flutter analyze\n[analyze] No issues found!\n[test] flutter test --reporter compact\n[test] test/stats_card_test.dart: 1 failed\n[test] Expected: findsOneWidget\n[test] Actual: found 0 widgets\n[test] Process finished with exit code 1'},
+    {id:102, title:'Release v0.1.0', event:'push tag', branch:'v0.1.0', status:'completed', conclusion:'success', time:'昨天', sha:'d92e7b6',
+      jobs:[
+        {name:'build', state:'success', time:'1 分 40 秒', runner:'runner-1'},
+        {name:'release', state:'success', time:'8 秒', runner:'runner-1'}
+      ],
+      log:'[build] flutter build apk --release\n[build] Built app-release.apk\n[build] sha256sum noteflow-0.1.0.apk > noteflow-0.1.0.apk.sha256\n[release] Upload APK and .sha256 to Release'},
+    {id:103, title:'CI', event:'pull_request', branch:'docs/sync-guide', status:'in_progress', conclusion:'', time:'12 分钟前', sha:'b7d9e21',
+      jobs:[
+        {name:'analyze', state:'success', time:'15 秒', runner:'runner-1'},
+        {name:'test', state:'in_progress', time:'运行中\u2026', runner:'runner-1'}
+      ],
+      log:'[analyze] flutter analyze\n[analyze] No issues found!\n[test] flutter test --reporter compact\n[test] Running tests...'}
+  ]
+};
+function runsFor(repo){
+  if(RUNS[repo]) return RUNS[repo];
+  return [{id:1, title:'CI', event:'push', branch:REPOS[repo].branch, status:'success', conclusion:'success', time:REPOS[repo].updated, sha:REPOS[repo].commits[0].short,
+    jobs:[{name:'analyze', state:'success', time:'18 秒', runner:'runner-1'},{name:'test', state:'success', time:'31 秒', runner:'runner-1'}],
+    log:'[analyze] analyze\n[analyze] No issues found!\n[test] All tests passed!'}];
+}
+
+var RELEASES = {
+  'Northwind-Labs/noteflow-app': {
+    releases:[
+      {tag:'v0.2.0-rc1', name:'v0.2.0 预发布', pre:true, draft:false, author:'alex', time:'2 天前',
+        body:'## 预发布说明\n- 新增标签筛选与归档视图\n- 优化离线同步队列\n- 修复窄屏统计卡片溢出\n\n欢迎在 Issue 里反馈问题',
+        assets:[{name:'noteflow-0.2.0-rc1.apk', size:'23.4 MB', dl:3}]},
+      {tag:'v0.1.0', name:'v0.1.0', pre:false, draft:false, author:'alex', time:'昨天',
+        body:'## 首个版本\n- 笔记列表 / 搜索 / 标签\n- 周统计卡片\n- 导出 Markdown\n\n> APK 未使用正式发布签名，请对照 `.sha256` 文件校验。',
+        assets:[
+          {name:'noteflow-0.1.0.apk', size:'22.8 MB', dl:12},
+          {name:'noteflow-0.1.0.apk.sha256', size:'96 B', dl:4}
+        ]}
+    ],
+    tags:[{name:'v0.2.0-rc1', sha:'a1b2c3d'},{name:'v0.1.0', sha:'d92e7b6'},{name:'v0.0.9', sha:'c4f8a02'}]
+  }
+};
+function releasesFor(repo){
+  if(RELEASES[repo]) return RELEASES[repo];
+  return {releases:[], tags:REPOS[repo].commits.slice(0,1).map(function(c){ return {name:'v0.0.1', sha:c.short}; })};
+}
+
+var WIKI = {
+  'Northwind-Labs/noteflow-app': {
+    pages:[{name:'Home', title:'Home'},{name:'同步 FAQ', title:'同步 FAQ'},{name:'Release Checklist', title:'Release Checklist'}],
+    content:{
+      'Home':'# Wiki 首页\n\nNoteFlow 项目的内部文档与发布说明，只读浏览。\n\n- 同步 FAQ：离线队列与冲突处理\n- Release Checklist：打 tag 与发布步骤\n\n> 相对链接会按当前 Wiki 路径解析；接口不支持的版本会提示并在浏览器打开。',
+      '同步 FAQ':'# 同步 FAQ\n\n## 离线修改会丢吗？\n- 不会，修改先写入本地队列，恢复网络后按顺序合并。\n\n## 冲突怎么处理？\n- 同一笔记以最后修改时间为准，其余保留副本。',
+      'Release Checklist':'# Release Checklist\n\n1. 更新 CHANGELOG.md / CHANGELOG.en.md\n2. 确认 analyze 与 test 全绿\n3. 打 vX.Y.Z tag，触发构建并自动创建 Release\n4. 下载 APK 并用 .sha256 文件校验'
+    }
+  }
+};
+function wikiFor(repo){
+  if(WIKI[repo]) return WIKI[repo];
+  return {pages:[], content:{}};
+}
+
 /* ---------------- notifications ---------------- */
 var NOTIFS = [
-  {id:'n1', unread:true, kind:'issue', state:'open', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk',
-    title:'lin 评论了 Issue #18', sub:'OTA 升级期间 notify 丢包', time:'1 小时前',
-    target:{t:'issue', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk', num:18}},
-  {id:'n2', unread:true, kind:'pr', state:'open', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk',
-    title:'PR #42 已打开', sub:'ble: use indicate instead of notify for OTA status', time:'2 小时前',
-    target:{t:'pr', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk', num:42}},
-  {id:'n3', unread:false, kind:'commit', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk',
-    title:'新提交 a1f3c9e', sub:'ch585: unify CH584/CH585 device model', time:'2 小时前',
-    target:{t:'commit', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk', sha:'a1f3c9e'}},
-  {id:'n4', unread:false, kind:'issue', state:'closed', repo:'S2xx_Series/oled-mount-3d',
-    title:'Issue #9 已关闭', sub:'新增 -1 列后除 NONE 外所有 mount 生成崩坏', time:'5 天前',
-    target:{t:'issue', repo:'S2xx_Series/oled-mount-3d', num:9}},
-  {id:'n5', unread:false, kind:'star', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk',
-    title:'mcu-unified-sdk 新增星标', sub:'来自 lin', time:'昨天',
-    target:{t:'repo', repo:'MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk'}}
+  {id:'n1', unread:true, kind:'issue', state:'open', repo:'Northwind-Labs/noteflow-app',
+    title:'bob 评论了 Issue #18', sub:'窄屏下统计卡片溢出', time:'1 小时前',
+    target:{t:'issue', repo:'Northwind-Labs/noteflow-app', num:18}},
+  {id:'n2', unread:true, kind:'pr', state:'open', repo:'Northwind-Labs/noteflow-app',
+    title:'PR #42 已打开', sub:'feat: add weekly stats card', time:'2 小时前',
+    target:{t:'pr', repo:'Northwind-Labs/noteflow-app', num:42}},
+  {id:'n3', unread:true, kind:'pr', state:'open', repo:'Northwind-Labs/noteflow-app',
+    title:'bob 请求你评审 PR #45', sub:'docs: add sync migration guide', time:'3 小时前',
+    target:{t:'pr', repo:'Northwind-Labs/noteflow-app', num:45}},
+  {id:'n4', unread:false, kind:'commit', repo:'Northwind-Labs/noteflow-app',
+    title:'新提交 a1b2c3d', sub:'feat: add weekly stats card', time:'2 小时前',
+    target:{t:'commit', repo:'Northwind-Labs/noteflow-app', sha:'a1b2c3d'}},
+  {id:'n5', unread:false, kind:'issue', state:'closed', repo:'Acme-Design/design-system',
+    title:'Issue #9 已关闭', sub:'深色主题下 token 对比度不足', time:'5 天前',
+    target:{t:'issue', repo:'Acme-Design/design-system', num:9}},
+  {id:'n6', unread:false, kind:'star', repo:'Northwind-Labs/noteflow-app',
+    title:'noteflow-app 新增星标', sub:'来自 carol', time:'昨天',
+    target:{t:'repo', repo:'Northwind-Labs/noteflow-app'}}
 ];
 
 /* ---------------- state ---------------- */
@@ -613,10 +1036,22 @@ var S = {
   repoTab:'code',
   repoFilter:'all',
   theme:'dark',
+  lang:'system',
   trustSelf:true,
   allowHttp:true,
+  notifOn:true,
+  notifInterval:'30',
+  quiet:true,
+  notifFilter:'all',
+  menu:null,
+  overlay:null,
+  mergeMethod:'merge',
+  mergeDelete:false,
+  diffSplit:false,
+  diffWs:false,
+  issueState:{},
   read:new Set(),
-  recent:['MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk','S2xx_Series/dactyl-manuform-keyboard','701A/emg-band-firmware']
+  recent:['Northwind-Labs/noteflow-app','Acme-Design/design-system','Northwind-Labs/api-gateway']
 };
 
 /* ---------------- markdown / highlight / diff helpers ---------------- */
@@ -714,12 +1149,27 @@ function trow(e, base){
     '<span class="tic">' + ic(iconName,17) + '</span><span class="tname">' + esc(e.n) + '</span>' +
     '<span class="chev">' + ic('chev',15) + '</span></div>';
 }
+function checkLabel(s){
+  if(s === 'success') return '成功';
+  if(s === 'failure' || s === 'error') return '失败';
+  if(s === 'in_progress') return '运行中';
+  if(s === 'pending' || s === 'queued') return '排队中';
+  if(s === 'cancelled') return '已取消';
+  if(s === 'skipped') return '已跳过';
+  return s || '无检查';
+}
+function checkPill(s){
+  var cls = s === 'success' ? 'success' : (s === 'failure' || s === 'error') ? 'failure' : (s === 'in_progress' || s === 'queued') ? 'in_progress' : (s === 'pending' ? 'pending' : 'closed');
+  var dot = s === 'success' ? '\u2713' : (s === 'failure' || s === 'error') ? '\u2715' : '\u25f4';
+  return '<span class="pill ' + cls + '">' + dot + ' ' + checkLabel(s) + '</span>';
+}
 function commitRow(c){
   return '<div class="card commitcard" data-go="commit" data-sha="' + c.short + '">' +
     '<div class="row"><div class="avatar sm">' + c.author[0].toUpperCase() + '</div>' +
     '<div class="flex1"><div class="cmsg">' + esc(c.title) + '</div>' +
     '<div class="small muted">' + esc(c.author) + ' \u00b7 ' + esc(c.time) + '</div></div>' +
-    '<span class="mono muted">' + c.short + '</span></div></div>';
+    '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">' +
+    checkPill(c.checks) + '<span class="mono muted">' + c.short + '</span></div></div></div>';
 }
 
 /* ---------------- root views ---------------- */
@@ -735,30 +1185,51 @@ function vHome(){
   }).join('');
 
   var feeds = [
-    {html:'<b>wushuzhilu</b> 推送 3 个提交到 <b>mcu-unified-sdk</b> \u00b7 main', t:'12 分钟前',
-      go:'data-go="repo" data-repo="MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk"'},
-    {html:'<b>lin</b> 在 <b>mcu-unified-sdk</b> 评论了 Issue <b>#18</b>', t:'1 小时前',
-      go:'data-go="issue" data-repo="MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk" data-num="18"'},
-    {html:'新 PR <b>#42</b>：ble: use indicate instead of notify for OTA status', t:'2 小时前',
-      go:'data-go="pr" data-repo="MCU_UnifiedDevelopmentPlatform/mcu-unified-sdk" data-num="42"'},
-    {html:'<b>wushuzhilu</b> 关闭了 <b>oled-mount-3d</b> 的 Issue <b>#9</b>', t:'5 天前',
-      go:'data-go="issue" data-repo="S2xx_Series/oled-mount-3d" data-num="9"'},
-    {html:'<b>wushuzhilu</b> 推送 <b>7d21b0a</b> 到 <b>dactyl-manuform-keyboard</b>', t:'3 天前',
-      go:'data-go="commit" data-repo="S2xx_Series/dactyl-manuform-keyboard" data-sha="7d21b0a"'}
+    {html:'<b>alex</b> 推送 4 个提交到 <b>noteflow-app</b> \u00b7 main', t:'12 分钟前',
+      go:'data-go="repo" data-repo="Northwind-Labs/noteflow-app"'},
+    {html:'<b>bob</b> 在 <b>noteflow-app</b> 评论了 Issue <b>#18</b>', t:'1 小时前',
+      go:'data-go="issue" data-repo="Northwind-Labs/noteflow-app" data-num="18"'},
+    {html:'新 PR <b>#42</b>：feat: add weekly stats card', t:'2 小时前',
+      go:'data-go="pr" data-repo="Northwind-Labs/noteflow-app" data-num="42"'},
+    {html:'<b>alex</b> 关闭了 <b>design-system</b> 的 Issue <b>#9</b>', t:'5 天前',
+      go:'data-go="issue" data-repo="Acme-Design/design-system" data-num="9"'},
+    {html:'<b>alex</b> 推送 <b>2a6b7c3</b> 到 <b>cli-toolkit</b>', t:'1 周前',
+      go:'data-go="commit" data-repo="OpenTools/cli-toolkit" data-sha="2a6b7c3"'}
   ];
 
+  var app = 'Northwind-Labs/noteflow-app';
   return '<div class="hd"><div class="brand">gitea<i>x</i></div><span class="spacer"></span>' +
-    '<button class="iconbtn" data-toast="搜索：v1 支持仓库与文件搜索">' + ic('search',20) + '</button>' +
-    '<div class="avatar" data-gotab="me">W</div></div>' +
+    '<button class="iconbtn" data-toast="搜索：仓库 / Issue / PR / 文件">' + ic('search',20) + '</button>' +
+    '<div class="avatar" data-gotab="me">A</div></div>' +
     '<div class="scroll">' +
-      '<div class="searchbar" data-toast="搜索仓库、文件与用户">' + ic('search',16) + '<span>搜索仓库 / 用户\u2026</span></div>' +
+      '<div class="sec">待我评审 <small>1 项</small></div>' +
+      '<div class="card commitcard" data-go="pr" data-repo="' + app + '" data-num="45">' +
+        '<div class="row"><span class="iic open" style="margin:0">' + ic('pr',16) + '</span>' +
+        '<div class="flex1"><div class="cmsg">docs: add sync migration guide</div>' +
+        '<div class="small muted">noteflow-app \u00b7 #45 \u00b7 bob \u00b7 3 小时前</div></div>' +
+        '<span class="chev">' + ic('chev',16) + '</span></div></div>' +
+      '<div class="sec">CI 失败 <small>1 项</small></div>' +
+      '<div class="card commitcard" data-go="commit" data-repo="' + app + '" data-sha="c4f8a02">' +
+        '<div class="row"><span class="iic" style="margin:0;color:var(--red)">' + ic('x',16) + '</span>' +
+        '<div class="flex1"><div class="cmsg">refactor: extract note card</div>' +
+        '<div class="small muted">noteflow-app \u00b7 c4f8a02 \u00b7 3 天前</div></div>' +
+        checkPill('failure') + '</div></div>' +
+      '<div class="sec">待处理通知 <small>3 条未读</small></div>' +
+      '<div class="card list">' + NOTIFS.filter(function(n){ return n.unread && !S.read.has(n.id); }).slice(0,2).map(function(n){
+        return '<div class="lrow" style="cursor:pointer" data-notif="' + n.id + '"><span class="ndot" style="margin:0"></span><div class="flex1"><div class="small" style="font-weight:600">' + esc(n.title) + '</div><div class="small muted">' + esc(n.repo.split('/').pop()) + ' \u00b7 ' + esc(n.time) + '</div></div><span class="chev">' + ic('chev',15) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="sec">待办 \u00b7 分配给我 <small>1 项</small></div>' +
+      '<div class="card commitcard" data-go="issue" data-repo="' + app + '" data-num="18">' +
+        '<div class="row"><span class="iic open" style="margin:0">' + ic('issue',16) + '</span>' +
+        '<div class="flex1"><div class="cmsg">窄屏下统计卡片溢出</div>' +
+        '<div class="small muted">noteflow-app \u00b7 #18 \u00b7 2 小时前</div></div>' +
+        '<span class="chev">' + ic('chev',16) + '</span></div></div>' +
       '<div class="sec">最近访问 <small>' + S.recent.length + ' 个</small></div>' +
       '<div class="hscroll">' + recents + '</div>' +
-      '<div class="sec">动态 <small>来自你关注的组织</small></div>' +
+      '<div class="sec">动态 <small>来自你的仓库与组织</small></div>' +
       '<div class="feed">' + feeds.map(function(f){
         return '<div class="fitem" ' + f.go + '><div class="ft">' + f.html + '</div><div class="fmeta">' + f.t + '</div></div>';
       }).join('') + '</div>' +
-      '<div class="readonly" style="margin-top:16px">v1 只读浏览 \u00b7 不发帖、不评论、不合并</div>' +
     '</div>';
 }
 
@@ -797,7 +1268,7 @@ function vRepos(){
   if(!keys.length) body += '<div class="readonly" style="margin-top:20px">没有匹配的仓库</div>';
   return '<div class="hd"><h1>仓库</h1><span class="spacer"></span>' +
     '<button class="iconbtn" data-toast="搜索仓库">' + ic('search',20) + '</button>' +
-    '<div class="avatar" data-gotab="me">W</div></div>' +
+    '<div class="avatar" data-gotab="me">A</div></div>' +
     '<div class="scroll">' +
       '<div class="searchbar" data-toast="搜索仓库">' + ic('search',16) + '<span>搜索仓库\u2026</span></div>' +
       '<div class="chips">' + chips.map(function(c){
@@ -807,7 +1278,7 @@ function vRepos(){
 }
 
 function vNotifs(){
-  var rows = NOTIFS.map(function(n){
+  var all = NOTIFS.map(function(n){
     var read = S.read.has(n.id) || !n.unread;
     var color = n.kind === 'issue'
       ? (n.state === 'closed' ? 'var(--purple)' : 'var(--green)')
@@ -815,17 +1286,25 @@ function vNotifs(){
         ? (n.state === 'merged' ? 'var(--purple)' : 'var(--green)')
         : n.kind === 'star' ? 'var(--yellow)' : 'var(--accent)';
     var iconName = n.kind === 'issue' ? 'issue' : n.kind === 'pr' ? 'pr' : n.kind === 'star' ? 'star' : 'commit';
-    return '<div class="nrow ' + (read ? '' : 'unread') + '" data-notif="' + n.id + '">' +
+    return {n:n, read:read, html:'<div class="nrow ' + (read ? '' : 'unread') + '" data-notif="' + n.id + '">' +
       '<div class="nic" style="color:' + color + ';border-color:' + color + '">' + ic(iconName,16) + '</div>' +
       '<div class="flex1">' +
         '<div class="ntitle">' + esc(n.title) + '</div>' +
         '<div class="nsub">' + esc(n.repo.split('/').pop()) + ' \u00b7 ' + esc(n.sub) + '</div>' +
         '<div class="ntime">' + esc(n.time) + '</div>' +
-      '</div>' + (read ? '' : '<i class="ndot"></i>') + '</div>';
-  }).join('');
+      '</div>' + (read ? '' : '<i class="ndot"></i>') + '</div>'};
+  });
+  var unread = all.filter(function(x){ return !x.read; }).length;
+  var shown = all.filter(function(x){ return S.notifFilter === 'unread' ? !x.read : true; });
+  var rows = shown.length ? shown.map(function(x){ return x.html; }).join('')
+    : '<div class="readonly" style="margin-top:24px">没有未读通知</div>';
   return '<div class="hd"><h1>通知</h1><span class="spacer"></span>' +
     '<button class="txtbtn" data-readall="1">全部已读</button>' +
-    '<div class="avatar" data-gotab="me">W</div></div>' +
+    '<div class="avatar" data-gotab="me">A</div></div>' +
+    '<div class="chips" style="padding:0 14px;margin:0 0 4px">' +
+      '<button class="chip ' + (S.notifFilter === 'all' ? 'on' : '') + '" data-nfilter="all">全部 ' + all.length + '</button>' +
+      '<button class="chip ' + (S.notifFilter === 'unread' ? 'on' : '') + '" data-nfilter="unread">未读 ' + unread + '</button>' +
+    '</div>' +
     '<div class="scroll">' + rows + '</div>';
 }
 
@@ -835,11 +1314,13 @@ function sw(on){
 
 function vMe(){
   var themes = [['auto','跟随系统'],['dark','暗色'],['light','亮色']];
+  var langs = [['system','跟随系统'],['zh','简体中文'],['en','English']];
+  var intervals = [['15','15 分钟'],['30','30 分钟'],['60','60 分钟']];
   return '<div class="hd"><h1>我的</h1></div>' +
     '<div class="scroll">' +
       '<div class="profile">' +
-        '<div class="avatar lg">W</div>' +
-        '<div class="flex1"><div class="nm">wushuzhilu</div>' +
+        '<div class="avatar lg">A</div>' +
+        '<div class="flex1"><div class="nm">alex</div>' +
           '<div class="small muted" style="font-family:var(--mono)">' + SERVER + '</div>' +
           '<div class="small" style="color:var(--green);margin-top:3px">\u25cf 已连接 \u00b7 token 有效</div></div>' +
       '</div>' +
@@ -847,27 +1328,50 @@ function vMe(){
       '<div class="seg">' + themes.map(function(t){
         return '<button class="segbtn ' + (S.theme === t[0] ? 'on' : '') + '" data-theme="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</div>' +
+      '<div class="sec">语言</div>' +
+      '<div class="seg">' + langs.map(function(l){
+        return '<button class="segbtn ' + (S.lang === l[0] ? 'on' : '') + '" data-lang="' + l[0] + '">' + l[1] + '</button>';
+      }).join('') + '</div>' +
       '<div class="sec">连接</div>' +
       '<div class="card list">' +
         '<div class="lrow"><span class="lic">' + ic('repo',18) + '</span><div class="flex1"><div>服务器</div>' +
           '<div class="small muted">' + SERVER + ' \u00b7 自定义端口</div></div></div>' +
         '<div class="lrow" data-toggle="trust"><span class="lic">' + ic('lock',18) + '</span><div class="flex1"><div>信任自签证书</div>' +
-          '<div class="small muted">仅对此实例生效，附指纹确认</div></div>' + sw(S.trustSelf) + '</div>' +
+          '<div class="small muted">仅对此实例生效</div></div>' + sw(S.trustSelf) + '</div>' +
         '<div class="lrow" data-toggle="http"><span class="lic">' + ic('commit',18) + '</span><div class="flex1"><div>允许 HTTP 明文</div>' +
           '<div class="small muted">用于非标端口的内网实例</div></div>' + sw(S.allowHttp) + '</div>' +
-        '<div class="lrow" data-toast="Token 权限：repository \u00b7 issue \u00b7 notification"><div class="flex1"><div>Token 权限</div>' +
+        '<div class="lrow" data-toast="写操作需要 repository / issue 的写权限"><div class="flex1"><div>Token 权限</div>' +
           '<div class="small muted">repository \u00b7 issue \u00b7 notification</div></div><span class="chev">' + ic('chev',16) + '</span></div>' +
+      '</div>' +
+      '<div class="sec">通知</div>' +
+      '<div class="card list">' +
+        '<div class="lrow" data-toggle="notif" style="cursor:pointer"><span class="lic">' + ic('bell',18) + '</span><div class="flex1"><div>后台通知</div>' +
+          '<div class="small muted">定时检查未读通知并发送系统通知（最短约 15 分钟）</div></div>' + sw(S.notifOn) + '</div>' +
+        (S.notifOn
+          ? '<div class="lrow" style="display:block"><div style="margin-bottom:7px">检查间隔</div><div class="seg">' + intervals.map(function(it){
+              return '<button class="segbtn ' + (S.notifInterval === it[0] ? 'on' : '') + '" data-interval="' + it[0] + '">' + it[1] + '</button>';
+            }).join('') + '</div></div>' +
+            '<div class="lrow" data-toggle="quiet" style="cursor:pointer"><span class="lic">' + ic('clock',18) + '</span><div class="flex1"><div>免打扰时段</div>' +
+              '<div class="small muted">该时段内不发送系统通知</div></div>' + sw(S.quiet) + '</div>' +
+            (S.quiet
+              ? '<div class="lrow"><button class="btn sm" style="flex:1" data-toast="选择免打扰开始时间（原型）">开始 22:00</button>' +
+                '<button class="btn sm" style="flex:1" data-toast="选择免打扰结束时间（原型）">结束 07:00</button></div>'
+              : '') +
+            '<div class="lrow"><div class="small muted" style="line-height:1.55">系统可能限制后台任务：若长时间收不到通知，请关闭 giteax 的电池优化；后台检查仍需能访问你的 Gitea 服务器（局域网 / VPN）。</div></div>'
+          : '') +
       '</div>' +
       '<div class="sec">数据</div>' +
       '<div class="card list">' +
-        '<div class="lrow"><div class="flex1"><div>本地缓存</div><div class="small muted">6 个仓库 \u00b7 86 MB</div></div>' +
-          '<button class="txtbtn" data-toast="已清除缓存（原型）">清除</button></div>' +
-        '<div class="lrow"><div class="flex1"><div>只读模式</div><div class="small muted">v1 不写入任何内容</div></div>' +
-          '<span class="small" style="color:var(--green)">开启</span></div>' +
+        '<div class="lrow"><div class="flex1"><div>最近访问</div><div class="small muted">' + S.recent.length + ' 个仓库</div></div>' +
+          '<button class="txtbtn" data-toast="已清除最近访问（原型）">清除</button></div>' +
+        '<div class="lrow"><div class="flex1"><div>搜索历史</div><div class="small muted">本机保存，最多 12 条</div></div>' +
+          '<button class="txtbtn" data-toast="已清除搜索历史（原型）">清除</button></div>' +
+        '<div class="lrow" data-toast="草稿在新建工单 / 评论输入时自动保存"><div class="flex1"><div>本地草稿</div><div class="small muted">按账号与目标隔离保存</div></div>' +
+          '<span class="chev">' + ic('chev',16) + '</span></div>' +
       '</div>' +
       '<div class="sec">关于</div>' +
       '<div class="card list">' +
-        '<div class="lrow"><div class="flex1"><div>giteax</div><div class="small muted">0.1 原型 \u00b7 可点击演示</div></div></div>' +
+        '<div class="lrow"><div class="flex1"><div>giteax</div><div class="small muted">可点击原型 \u00b7 演示数据均为虚构</div></div></div>' +
         '<div class="lrow" data-toast="已退出登录（原型）"><div class="flex1 danger">退出登录</div></div>' +
       '</div>' +
     '</div>';
@@ -878,7 +1382,7 @@ function repoCodeTab(r){
   var last = r.commits[0];
   var entries = r.tree[''] || [];
   return '<div class="brow"><span class="branch">' + ic('commit',13) + ' ' + esc(r.branch) + '</span>' +
-      '<span class="small muted">只读浏览</span></div>' +
+      '<span class="small muted">点击可切换分支 / 标签</span></div>' +
     '<div class="card commitcard" data-go="commit" data-sha="' + last.short + '">' +
       '<div class="row"><div class="avatar sm">' + last.author[0].toUpperCase() + '</div>' +
       '<div class="flex1"><div class="cmsg">' + esc(last.title) + '</div>' +
@@ -941,8 +1445,15 @@ function vRepo(sc){
   else if(tab === 'prs') body = repoPrsTab(r);
   else body = '<div class="card md" style="margin-top:12px">' + md(r.readme || '') + '</div>';
 
+  var menu = S.menu === 'repo'
+    ? '<div class="menu">' +
+        '<button data-go="actions">' + ic('play',16) + 'Actions</button>' +
+        '<button data-go="releases">' + ic('tag',16) + '发布 / 标签</button>' +
+        '<button data-go="wiki">' + ic('book',16) + 'Wiki</button>' +
+      '</div>'
+    : '';
   return subHeader(esc(r.name), esc(r.owner),
-      '<button class="iconbtn" data-toast="星标 ' + r.stars + '（只读）">' + ic('star',20) + '</button>') +
+      '<button class="iconbtn" data-menu="repo">' + ic('more',20) + '</button>') + menu +
     '<div class="scroll">' +
       '<div class="repometa"><div class="repodesc">' + esc(r.desc) + '</div>' +
         '<div class="statline"><span><i class="ldot" style="background:' + r.color + '"></i>' + esc(r.lang) + '</span>' +
@@ -982,13 +1493,18 @@ function vFile(sc){
     content = '<div class="filebox">' +
       '<div class="fhead">' + ic('file',14) + '<span>' + esc(sc.path) + '</span><span class="spacer"></span><span>' + esc(r.branch) + '</span></div>' +
       '<div class="filescroll">' + lines.map(function(l, i){
-        return '<div class="codeline"><span class="ln">' + (i + 1) + '</span><span class="code">' + l + '</span></div>';
+        return '<div class="codeline"><span class="ln" data-copyline="' + (i + 1) + '" style="cursor:pointer" title="点击复制行号链接">' + (i + 1) + '</span><span class="code">' + l + '</span></div>';
       }).join('') + '</div></div>';
   }
+  var actions = '<div class="actionrow">' +
+      '<button class="btn sm" data-go="blame" data-path="' + esc(sc.path) + '">' + ic('eye',14) + '追溯 Blame</button>' +
+      '<button class="btn sm" data-go="history" data-path="' + esc(sc.path) + '">' + ic('history',14) + '文件历史</button>' +
+      '<button class="btn sm" data-toast="复制永久链接：…/src/commit/{sha}/' + esc(sc.path) + '#L1（原型）">复制链接</button>' +
+    '</div>';
   return subHeader(esc(name), esc(r.name + ' / ' + sc.path)) +
     '<div class="scroll">' +
       '<div class="small muted" style="margin:10px 2px 0">' + (f.lang === 'md' ? 'Markdown' : f.lang.toUpperCase()) +
-        ' \u00b7 ' + f.src.split('\n').length + ' 行 \u00b7 只读</div>' + content +
+        ' \u00b7 ' + f.src.split('\n').length + ' 行</div>' + actions + content +
     '</div>';
 }
 
@@ -1005,7 +1521,16 @@ function vCommit(sc){
         esc(c.author) + ' \u00b7 ' + esc(c.time) + ' \u00b7 <span class="mono">' + c.sha + '</span></div>' +
         '<div class="small muted" style="margin-top:6px">' + st.files + ' 个文件变更 \u00b7 ' +
           '<span style="color:var(--green)">+' + st.plus + '</span> <span style="color:var(--red)">\u2212' + st.minus + '</span></div>' +
-      '</div>' + diffHTML(c.diffs) +
+      '</div>' +
+      '<div class="sec">检查状态 ' + checkPill(c.checks) + '</div>' +
+      '<div class="card list checks-card">' +
+        '<div class="lrow"><span style="color:var(--green);display:flex">' + ic('check',15) + '</span><div class="flex1"><div>ci/build</div>' +
+          '<div class="small muted">构建成功</div></div><span class="small muted">1 分 12 秒</span></div>' +
+        '<div class="lrow"><span style="color:' + (c.checks === 'failure' ? 'var(--red)' : 'var(--green)') + ';display:flex">' + ic(c.checks === 'failure' ? 'x' : 'check',15) + '</span>' +
+          '<div class="flex1"><div>ci/test</div><div class="small muted">' + (c.checks === 'failure' ? '测试未通过：stats_card_test 断言失败' : '全部测试通过') + '</div></div>' +
+          '<button class="txtbtn" data-toast="在浏览器查看检查详情（原型）">详情</button></div>' +
+      '</div>' +
+      diffHTML(c.diffs) +
     '</div>';
 }
 
@@ -1013,22 +1538,48 @@ function vIssue(sc){
   var r = REPOS[sc.repo];
   var i = r.issues.filter(function(x){ return x.num === sc.num; })[0];
   if(!i) return subHeader('未找到', '') + '<div class="scroll"><div class="readonly">原型中没有这个 Issue</div></div>';
-  var stLabel = i.state === 'open' ? 'Open' : 'Closed';
+  var key = sc.repo + '#' + i.num;
+  var state = S.issueState[key] || i.state;
+  var stLabel = state === 'open' ? 'Open' : 'Closed';
+  var comments = i.comments.map(function(cm){
+    var mine = cm.u === 'alex';
+    return '<div class="card comment"><div class="chead"><div class="avatar sm">' + cm.u[0].toUpperCase() + '</div>' +
+      '<b>' + esc(cm.u) + '</b><span>' + esc(cm.t) + '</span><span class="spacer"></span>' +
+      (mine ? '<button class="txtbtn" data-toast="编辑评论（原型）">编辑</button><button class="txtbtn danger" data-toast="删除评论（原型）">删除</button>' : '') +
+      '</div><div class="ctext">' + esc(cm.x) + '</div></div>';
+  }).join('');
   return subHeader('#' + i.num, esc(r.name),
-      '<span class="pill ' + i.state + '" style="margin-right:6px">' + ic('issue',12) + ' ' + stLabel + '</span>') +
+      '<button class="iconbtn" data-toast="编辑：标题 / 正文 / 标签 / 指派人 / 里程碑 / 截止日期（原型）">' + ic('edit',19) + '</button>' +
+      '<button class="iconbtn" data-toggle-issue="' + esc(key) + '">' + ic(state === 'open' ? 'check' : 'refresh',20) + '</button>' +
+      '<span class="pill ' + state + '" style="margin:0 6px 0 2px">' + ic('issue',12) + ' ' + stLabel + '</span>') +
     '<div class="scroll">' +
       '<div class="dtitle">' + esc(i.title) + '</div>' +
-      '<div class="dmeta"><span class="pill ' + i.state + '">' + stLabel + '</span>' +
-        '<span>' + esc(i.author) + ' 创建于 ' + esc(i.time) + '</span><span>\u00b7</span><span>' + i.comments.length + ' 条评论</span></div>' +
-      (i.labels.length ? '<div>' + i.labels.map(function(l){ return '<span class="pill lbl" style="margin-right:5px">' + esc(l) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="dmeta"><span class="pill ' + state + '">' + stLabel + '</span>' +
+        '<span>' + esc(i.author) + ' 创建于 ' + esc(i.time) + '</span><span>\u00b7</span><span>' + i.comments.length + ' 条评论</span>' +
+        (i.assignees && i.assignees.length ? '<span class="pill accent">' + ic('user',12) + ' ' + esc(i.assignees.join(', ')) + '</span>' : '') +
+        (i.milestone ? '<span class="pill lbl">' + ic('flag',12) + ' ' + esc(i.milestone) + '</span>' : '') +
+        (i.due ? '<span class="pill pending">' + ic('clock',12) + ' 截止 ' + esc(i.due) + '</span>' : '') +
+      '</div>' +
+      (i.labels.length ? '<div style="margin-bottom:2px">' + i.labels.map(function(l){ return '<span class="pill lbl" style="margin-right:5px">' + esc(l) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="actionrow">' +
+        (state === 'open'
+          ? '<button class="btn sm" data-toast="带评论关闭：先发评论再关闭（原型）">带评论关闭</button>'
+          : '<button class="btn sm primary" data-toggle-issue="' + esc(key) + '">重新打开</button>') +
+        '<button class="btn sm" data-toast="添加标签 / 指派人 / 里程碑 / 截止日期（原型）">修改标签与指派</button>' +
+      '</div>' +
       '<div class="card" style="margin-top:10px"><div class="bodytext">' + esc(i.body) + '</div></div>' +
-      i.comments.map(function(cm){
-        return '<div class="card comment"><div class="chead"><div class="avatar sm">' + cm.u[0].toUpperCase() + '</div>' +
-          '<b>' + esc(cm.u) + '</b><span>' + esc(cm.t) + '</span></div>' +
-          '<div class="ctext">' + esc(cm.x) + '</div></div>';
-      }).join('') +
-      '<div class="readonly">只读模式 \u00b7 v1 不支持发表评论</div>' +
+      comments +
+      '<div class="composer"><input placeholder="写下评论…" aria-label="评论"><button class="sendbtn" data-toast="评论已发表（原型）">' + ic('send',17) + '</button></div>' +
     '</div>';
+}
+
+function reviewCard(rv){
+  var label = rv.state === 'APPROVED' ? '已批准' : rv.state === 'REQUEST_CHANGES' ? '请求修改' : '已评论';
+  var cls = rv.state === 'APPROVED' ? 'success' : rv.state === 'REQUEST_CHANGES' ? 'failure' : 'accent';
+  return '<div class="card comment"><div class="chead"><div class="avatar sm">' + rv.u[0].toUpperCase() + '</div>' +
+    '<b>' + esc(rv.u) + '</b><span>' + esc(rv.t) + '</span><span class="spacer"></span>' +
+    '<span class="pill ' + cls + '">' + label + '</span></div>' +
+    '<div class="ctext">' + esc(rv.x) + '</div></div>';
 }
 
 function vPR(sc){
@@ -1041,34 +1592,251 @@ function vPR(sc){
     return r.commits.filter(function(c){ return c.short === s; })[0];
   }).filter(Boolean);
   var st = diffStats(p.diffs);
+  var pending = (p.inline || []).filter(function(n){ return n.pending; }).length;
   var body = '';
   if(ptab === 'conv'){
     body = '<div class="card" style="margin-top:10px"><div class="bodytext">' + esc(p.body) + '</div></div>' +
+      (p.reviews || []).map(reviewCard).join('') +
       p.comments.map(function(cm){
         return '<div class="card comment"><div class="chead"><div class="avatar sm">' + cm.u[0].toUpperCase() + '</div>' +
           '<b>' + esc(cm.u) + '</b><span>' + esc(cm.t) + '</span></div>' +
           '<div class="ctext">' + esc(cm.x) + '</div></div>';
       }).join('') +
-      '<div class="readonly">只读模式 \u00b7 v1 不支持评论与合并</div>';
+      '<div class="composer"><input placeholder="写下评论…" aria-label="评论"><button class="sendbtn" data-toast="评论已发表（原型）">' + ic('send',17) + '</button></div>';
   } else if(ptab === 'commits'){
     body = '<div style="margin-top:10px">' + pcommits.map(commitRow).join('') + '</div>';
   } else {
+    var inlineHTML = (p.inline || []).map(function(n){
+      return '<div class="inline-note"><b>' + esc(n.u) + '</b> <span class="pill lbl">' + esc(n.file) + '</span> ' + esc(n.x) +
+        (n.pending ? ' <span class="pill pending">待提交</span>' : '') + '</div>';
+    }).join('');
     body = '<div class="small muted" style="margin:12px 2px 0">' + st.files + ' 个文件变更 \u00b7 ' +
-      '<span style="color:var(--green)">+' + st.plus + '</span> <span style="color:var(--red)">\u2212' + st.minus + '</span></div>' +
-      diffHTML(p.diffs);
+      '<span style="color:var(--green)">+' + st.plus + '</span> <span style="color:var(--red)">\u2212' + st.minus + '</span>' +
+      (p.state === 'open' ? ' \u00b7 已读 1 / ' + st.files : '') + '</div>' +
+      '<div class="chips" style="margin-top:8px">' +
+        '<button class="chip ' + (S.diffSplit ? 'on' : '') + '" data-toggle="split">并排视图</button>' +
+        '<button class="chip ' + (S.diffWs ? 'on' : '') + '" data-toggle="ws">忽略空白变更</button>' +
+        '<button class="chip" data-toast="跳转到文件：lib/widgets/stats_card.dart（原型）">跳转到文件</button>' +
+      '</div>' +
+      (S.diffSplit ? '<div class="small muted" style="margin:6px 2px 0">并排视图：左右分栏对照新旧行（原型示意）</div>' : '') +
+      diffHTML(p.diffs) +
+      (inlineHTML ? '<div class="sec">行内评论</div>' + inlineHTML : '') +
+      (p.state === 'open' ? '<div class="readonly" style="border-style:solid">每行右侧可添加行内评论，提交评审时一并发送</div>' : '');
   }
-  return subHeader('#' + p.num, esc(r.name),
+
+  var actions = p.state === 'open'
+    ? '<div class="actionrow">' +
+        '<button class="btn sm" data-toast="编辑：标题 / 正文 / 标签 / 指派人 / 里程碑（原型）">' + ic('edit',14) + '编辑</button>' +
+        '<button class="btn sm" data-overlay="review">' + ic('eye',14) + '评审' + (pending ? ' \u00b7 ' + pending : '') + '</button>' +
+        '<button class="btn sm primary" data-overlay="merge">' + ic('pr',14) + '合并</button>' +
+        '<button class="btn sm" data-toast="请求评审人：选择仓库成员（原型）">请求评审人</button>' +
+      '</div>'
+    : '';
+  var overlay = '';
+  if(S.overlay === 'merge' && p.state === 'open'){
+    var methods = [['merge','创建合并提交'],['squash','压缩为单个提交'],['rebase','变基合并']];
+    overlay = '<div class="sheet-mask" data-close-overlay="1"><div class="sheet">' +
+      '<h3>合并合并请求</h3>' +
+      '<div class="small muted" style="margin-bottom:8px">检查状态 ' + checkPill(p.checks) + '</div>' +
+      methods.map(function(m){
+        return '<label class="radio"><input type="radio" name="mm" ' + (S.mergeMethod === m[0] ? 'checked' : '') + ' data-merge-method="' + m[0] + '"> ' + m[1] + '</label>';
+      }).join('') +
+      '<label>合并标题</label><input type="text" value="' + esc(p.title) + ' (#' + p.num + ')">' +
+      '<label>合并说明（可选）</label><textarea placeholder="补充合并说明…"></textarea>' +
+      '<label class="check"><input type="checkbox" ' + (S.mergeDelete ? 'checked' : '') + ' data-toggle="mergeDelete"> 合并后删除分支 ' + esc(p.from) + '</label>' +
+      '<div class="srow"><button class="btn" data-close-overlay="1">取消</button><button class="btn primary" data-merge-confirm="1">合并合并请求</button></div>' +
+    '</div></div>';
+  } else if(S.overlay === 'review' && p.state === 'open'){
+    overlay = '<div class="sheet-mask" data-close-overlay="1"><div class="sheet">' +
+      '<h3>提交评审</h3>' +
+      (pending ? '<div class="small muted" style="margin-bottom:6px">待提交的行内评论：' + pending + ' 条</div>' : '') +
+      '<textarea id="review-body" placeholder="评审说明（可选）…"></textarea>' +
+      '<div class="srow">' +
+        '<button class="btn" data-review-event="COMMENT">评论</button>' +
+        '<button class="btn" data-review-event="REQUEST_CHANGES">请求修改</button>' +
+        '<button class="btn primary" data-review-event="APPROVED">批准</button>' +
+      '</div>' +
+      '<div class="srow"><button class="btn sm" data-close-overlay="1">取消</button></div>' +
+    '</div></div>';
+  }
+
+  return '<div style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column">' +
+    subHeader('#' + p.num, esc(r.name),
       '<span class="pill ' + p.state + '" style="margin-right:6px">' + ic('pr',12) + ' ' + stLabel + '</span>') +
     '<div class="scroll">' +
       '<div class="dtitle">' + esc(p.title) + '</div>' +
       '<div class="prflow"><span class="codebox">' + esc(p.from) + '</span><span>\u2192</span>' +
-        '<span class="codebox">' + esc(p.to) + '</span><span class="small muted" style="margin-left:auto">' + esc(p.time) + '</span></div>' +
-      '<div class="dmeta">' + esc(p.author) + ' 希望合并 ' + pcommits.length + ' 个提交</div>' +
-      '<div class="rtabs" style="margin-top:4px">' +
+        '<span class="codebox">' + esc(p.to) + '</span>' + checkPill(p.checks) +
+        '<span class="small muted" style="margin-left:auto">' + esc(p.time) + '</span></div>' +
+      '<div class="dmeta">' + esc(p.author) + ' 希望合并 ' + pcommits.length + ' 个提交' +
+        (p.reviewRequested ? ' \u00b7 <span class="pill accent">请求你评审</span>' : '') + '</div>' + actions +
+      '<div class="rtabs" style="margin-top:10px">' +
         [['conv','对话'],['commits','提交 ' + pcommits.length],['files','文件 ' + st.files]].map(function(t){
           return '<button class="rtab ' + (ptab === t[0] ? 'on' : '') + '" data-ptab="' + t[0] + '">' + t[1] + '</button>';
         }).join('') +
       '</div>' + body +
+    '</div>' + overlay + '</div>';
+}
+
+/* ---------------- actions / releases / wiki / blame ---------------- */
+function runState(run){ return run.status === 'completed' ? run.conclusion : run.status; }
+
+function vActions(sc){
+  var r = REPOS[sc.repo];
+  var runs = runsFor(sc.repo);
+  return subHeader('Actions', esc(r.name),
+      '<button class="iconbtn" data-toast="在浏览器打开 Actions（原型）">' + ic('eye',19) + '</button>') +
+    '<div class="scroll">' +
+      '<div class="small muted" style="margin:10px 2px 0">工作流运行记录 \u00b7 点击查看任务、日志、重跑与取消</div>' +
+      runs.map(function(run){
+        var rs = runState(run);
+        return '<div class="card commitcard" style="margin-top:10px" data-go="actionRun" data-run="' + run.id + '">' +
+          '<div class="row">' + checkPill(rs) +
+          '<div class="flex1" style="margin-left:8px"><div class="cmsg">' + esc(run.title) + '</div>' +
+          '<div class="small muted">' + esc(run.event) + ' \u00b7 ' + esc(run.branch) + ' \u00b7 ' + esc(run.time) + '</div></div>' +
+          '<span class="chev">' + ic('chev',16) + '</span></div></div>';
+      }).join('') +
+    '</div>';
+}
+
+function vActionRun(sc){
+  var r = REPOS[sc.repo];
+  var run = runsFor(sc.repo).filter(function(x){ return String(x.id) === String(sc.run); })[0];
+  if(!run) return subHeader('未找到', '') + '<div class="scroll"><div class="readonly">原型中没有这次运行</div></div>';
+  var rs = runState(run);
+  var active = rs === 'in_progress' || rs === 'queued';
+  return subHeader('运行 #' + run.id, esc(r.name)) +
+    '<div class="scroll">' +
+      '<div class="card" style="margin-top:10px">' +
+        '<div class="dtitle" style="font-size:15px;margin:0 0 8px">' + esc(run.title) + '</div>' +
+        '<div class="dmeta" style="margin:0 0 8px">' + checkPill(rs) +
+          '<span class="codebox">' + esc(run.event) + '</span><span class="codebox">' + esc(run.branch) + '</span>' +
+          '<span>' + esc(run.time) + '</span></div>' +
+        '<div class="actionrow">' +
+          (active ? '<button class="btn sm danger" data-toast="已取消运行（原型）">取消运行</button>' : '') +
+          (!active ? '<button class="btn sm" data-toast="已触发重跑（原型）">重跑</button>' : '') +
+          '<button class="btn sm" data-toast="在浏览器打开运行详情（原型）">在浏览器打开</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sec">任务 <small>' + run.jobs.length + ' 个</small></div>' +
+      '<div class="card list">' + run.jobs.map(function(j){
+        return '<div class="lrow">' + checkPill(j.state) +
+          '<div class="flex1"><div>' + esc(j.name) + '</div><div class="small muted">' + esc(j.runner || '\u2014') + ' \u00b7 ' + esc(j.time) + '</div></div>' +
+          '<button class="txtbtn" data-go="actionLog" data-run="' + run.id + '" data-job="' + esc(j.name) + '">查看日志</button></div>';
+      }).join('') + '</div>' +
+    '</div>';
+}
+
+function vActionLog(sc){
+  var r = REPOS[sc.repo];
+  var run = runsFor(sc.repo).filter(function(x){ return String(x.id) === String(sc.run); })[0];
+  var job = run ? run.jobs.filter(function(j){ return j.name === sc.job; })[0] : null;
+  if(!run || !job) return subHeader('日志', '') + '<div class="scroll"><div class="readonly">没有找到任务日志</div></div>';
+  return subHeader('日志', esc(r.name) + ' \u00b7 ' + esc(job.name),
+      '<button class="iconbtn" data-toast="已复制日志（原型）">' + ic('file',18) + '</button>') +
+    '<div class="scroll">' +
+      '<div class="card" style="margin-top:10px">' +
+        '<div class="row">' + checkPill(job.state) + '<div class="flex1 small muted">' + esc(run.title) + ' \u00b7 ' + esc(job.time) + '</div></div>' +
+        '<div class="logbox">' + esc(run.log) + '</div>' +
+        '<div class="actionrow">' +
+          '<button class="btn sm" data-toast="已复制日志（原型）">复制日志</button>' +
+          '<button class="btn sm" data-toast="在浏览器打开完整日志（原型）">在浏览器打开</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+function vReleases(sc){
+  var r = REPOS[sc.repo];
+  var data = releasesFor(sc.repo);
+  var rels = data.releases;
+  return subHeader('发布', esc(r.name),
+      '<button class="iconbtn" data-toast="在浏览器打开 Releases（原型）">' + ic('eye',19) + '</button>') +
+    '<div class="scroll">' +
+      (rels.length ? rels.map(function(rel){
+        return '<div class="card" style="margin-top:10px">' +
+          '<div class="row" style="flex-wrap:wrap;gap:6px"><div class="cmsg" style="font-size:15px;margin:0">' + esc(rel.name) + '</div>' +
+            (rel.pre ? '<span class="pill prerelease">预发布</span>' : '') + (rel.draft ? '<span class="pill lbl">草稿</span>' : '') + '</div>' +
+          '<div class="row" style="gap:7px;margin:6px 0 8px;flex-wrap:wrap"><span class="codebox">' + esc(rel.tag) + '</span>' +
+            '<span class="small muted">' + esc(rel.author) + ' \u00b7 ' + esc(rel.time) + '</span></div>' +
+          '<div class="md">' + md(rel.body) + '</div>' +
+          (rel.assets.length
+            ? '<div class="sec" style="margin:10px 0 2px">附件 <small>' + rel.assets.length + ' 个</small></div>' + rel.assets.map(function(a){
+                return '<div class="assetrow" data-toast="用浏览器打开下载 ' + esc(a.name) + '（原型）">' + ic('file',15) +
+                  '<div class="flex1"><div style="font-size:12.5px;font-weight:600">' + esc(a.name) + '</div>' +
+                  '<div class="small muted">' + esc(a.size) + ' \u00b7 ' + a.dl + ' 次下载</div></div>' + ic('download',16) + '</div>';
+              }).join('')
+            : '') +
+        '</div>';
+      }).join('') : '<div class="readonly" style="margin-top:16px">还没有发布</div>') +
+      '<div class="sec">标签 <small>' + data.tags.length + ' 个</small></div>' +
+      '<div class="card list">' + data.tags.map(function(tg){
+        return '<div class="lrow" style="cursor:pointer" data-go="commit" data-sha="' + tg.sha + '"><span class="lic">' + ic('tag',16) + '</span>' +
+          '<div class="flex1"><div class="mono">' + esc(tg.name) + '</div><div class="small muted mono">' + esc(tg.sha) + '</div></div>' +
+          '<span class="chev">' + ic('chev',15) + '</span></div>';
+      }).join('') + '</div>' +
+    '</div>';
+}
+
+function vWiki(sc){
+  var r = REPOS[sc.repo];
+  var wiki = wikiFor(sc.repo);
+  return subHeader('Wiki', esc(r.name),
+      '<button class="iconbtn" data-toast="在浏览器打开 Wiki（原型）">' + ic('eye',19) + '</button>') +
+    '<div class="scroll">' +
+      (wiki.pages.length
+        ? '<div class="card list" style="margin-top:10px">' + wiki.pages.map(function(pg){
+            return '<div class="lrow" style="cursor:pointer" data-wiki-page="' + esc(pg.name) + '"><span class="lic">' + ic('book',16) + '</span>' +
+              '<div class="flex1">' + esc(pg.title) + '</div><span class="chev">' + ic('chev',15) + '</span></div>';
+          }).join('') + '</div>'
+        : '<div class="readonly" style="margin-top:16px">还没有 Wiki 页面</div>') +
+    '</div>';
+}
+
+function vWikiPage(sc){
+  var r = REPOS[sc.repo];
+  var wiki = wikiFor(sc.repo);
+  var text = wiki.content[sc.page] || '（该页面没有内容）';
+  return subHeader(esc(sc.page), esc(r.name) + ' / Wiki',
+      '<button class="iconbtn" data-toast="在浏览器打开该 Wiki 页面（原型）">' + ic('eye',19) + '</button>') +
+    '<div class="scroll">' +
+      '<div class="card md" style="margin-top:10px">' + md(text) + '</div>' +
+      '<div class="readonly" style="border-style:solid">Wiki 为只读浏览；接口不支持的版本会提示并在浏览器打开</div>' +
+    '</div>';
+}
+
+function vBlame(sc){
+  var r = REPOS[sc.repo];
+  var f = (r.files && r.files[sc.path]) || {lang:'code', src:'// ' + sc.path + '\n'};
+  var srcLines = f.src.replace(/\n$/, '').split('\n');
+  var half = Math.max(2, Math.floor(srcLines.length / 2));
+  var a = r.commits[0];
+  var b = r.commits[1] || r.commits[0];
+  var html = '';
+  srcLines.forEach(function(line, i){
+    var block = i < half ? 0 : 1;
+    if(i === 0 || i === half){
+      var c = block === 0 ? a : b;
+      html += '<div class="blamehead" style="cursor:pointer" data-go="commit" data-sha="' + c.short + '">' +
+        '<div class="avatar">' + c.author[0].toUpperCase() + '</div><b style="color:var(--text)">' + esc(c.author) + '</b>' +
+        '<span>' + esc(c.time) + '</span><span class="spacer"></span><span class="mono" style="color:var(--accent)">' + c.short + '</span></div>';
+    }
+    html += '<div class="codeline" style="width:max-content;min-width:100%"><span class="ln">' + (i + 1) + '</span><span class="code">' + esc(line || ' ') + '</span></div>';
+  });
+  return subHeader('追溯（Blame）', esc(r.name + ' / ' + sc.path)) +
+    '<div class="scroll">' +
+      '<div class="small muted" style="margin:10px 2px 0">按提交分段展示 \u00b7 点击提交头进入提交详情</div>' +
+      '<div class="filebox"><div class="filescroll">' + html + '</div></div>' +
+    '</div>';
+}
+
+function vHistory(sc){
+  var r = REPOS[sc.repo];
+  var list = r.commits.slice(0, 3);
+  return subHeader('文件历史', esc(r.name) + ' \u00b7 ' + esc(sc.path)) +
+    '<div class="scroll">' +
+      '<div class="small muted" style="margin:10px 2px 0">按路径过滤的提交历史 \u00b7 ' + list.length + ' 个提交</div>' +
+      list.map(commitRow).join('') +
     '</div>';
 }
 
@@ -1086,6 +1854,14 @@ function renderScreen(sc){
   if(sc.t === 'commit') return vCommit(sc);
   if(sc.t === 'issue') return vIssue(sc);
   if(sc.t === 'pr') return vPR(sc);
+  if(sc.t === 'actions') return vActions(sc);
+  if(sc.t === 'actionRun') return vActionRun(sc);
+  if(sc.t === 'actionLog') return vActionLog(sc);
+  if(sc.t === 'releases') return vReleases(sc);
+  if(sc.t === 'wiki') return vWiki(sc);
+  if(sc.t === 'wikiPage') return vWikiPage(sc);
+  if(sc.t === 'blame') return vBlame(sc);
+  if(sc.t === 'history') return vHistory(sc);
   return vHome();
 }
 function renderTabs(){
@@ -1109,11 +1885,15 @@ function scrollTop(){
   if(s) s.scrollTop = 0;
 }
 function push(sc){
+  S.menu = null;
+  S.overlay = null;
   S.stack.push(sc);
   render();
   scrollTop();
 }
 function back(){
+  S.menu = null;
+  S.overlay = null;
   S.stack.pop();
   render();
   scrollTop();
@@ -1139,6 +1919,20 @@ function handleGo(kind, d){
     push({t:'issue', repo:repo, num:+d.num});
   } else if(kind === 'pr'){
     push({t:'pr', repo:repo, num:+d.num, ptab:'conv'});
+  } else if(kind === 'actions'){
+    push({t:'actions', repo:repo});
+  } else if(kind === 'releases'){
+    push({t:'releases', repo:repo});
+  } else if(kind === 'wiki'){
+    push({t:'wiki', repo:repo});
+  } else if(kind === 'blame'){
+    push({t:'blame', repo:repo, path:d.path});
+  } else if(kind === 'history'){
+    push({t:'history', repo:repo, path:d.path});
+  } else if(kind === 'actionRun'){
+    push({t:'actionRun', repo:repo, run:d.run});
+  } else if(kind === 'actionLog'){
+    push({t:'actionLog', repo:repo, run:d.run, job:d.job});
   }
 }
 function openNotif(id){
@@ -1169,9 +1963,56 @@ function toast(msg){
 }
 
 appEl.addEventListener('click', function(e){
-  var el = e.target.closest('[data-toast],[data-go],[data-back],[data-rtab],[data-ptab],[data-chip],[data-theme],[data-toggle],[data-notif],[data-gotab],[data-readall]');
+  var el = e.target.closest('[data-toast],[data-go],[data-back],[data-rtab],[data-ptab],[data-chip],[data-theme],[data-lang],[data-toggle],[data-toggle-issue],[data-notif],[data-gotab],[data-readall],[data-menu],[data-overlay],[data-close-overlay],[data-merge-method],[data-merge-confirm],[data-review-event],[data-wiki-page],[data-interval],[data-nfilter],[data-copyline]');
   if(!el) return;
   var d = el.dataset;
+  if(d.copyline){ toast('已复制第 ' + d.copyline + ' 行永久链接（原型）'); return; }
+  if(d.wikiPage){
+    var wcur = S.stack[S.stack.length - 1];
+    push({t:'wikiPage', repo:(wcur && wcur.repo) || '', page:d.wikiPage});
+    return;
+  }
+  if(d.closeOverlay){
+    if(el.classList.contains('sheet-mask') && e.target !== el) return;
+    S.overlay = null; render(); return;
+  }
+  if(d.overlay){ S.overlay = d.overlay; render(); return; }
+  if(d.mergeMethod){ S.mergeMethod = d.mergeMethod; render(); return; }
+  if(d.mergeConfirm){
+    var cur = S.stack[S.stack.length - 1];
+    if(cur && cur.t === 'pr'){
+      var rr = REPOS[cur.repo];
+      var pp = rr && rr.prs.filter(function(x){ return x.num === cur.num; })[0];
+      if(pp){
+        var methodLabel = S.mergeMethod === 'squash' ? '压缩' : (S.mergeMethod === 'rebase' ? '变基' : '合并提交');
+        pp.state = 'merged';
+        pp.time = '刚刚';
+        toast('已合并（' + methodLabel + (S.mergeDelete ? '，并删除分支 ' + pp.from : '') + '）（原型）');
+      }
+    }
+    S.overlay = null; render(); return;
+  }
+  if(d.reviewEvent){
+    var cur2 = S.stack[S.stack.length - 1];
+    var bodyEl = document.getElementById('review-body');
+    var txt = bodyEl ? bodyEl.value.trim() : '';
+    if(cur2 && cur2.t === 'pr'){
+      var rr2 = REPOS[cur2.repo];
+      var pp2 = rr2 && rr2.prs.filter(function(x){ return x.num === cur2.num; })[0];
+      if(pp2){
+        var pendingN = (pp2.inline || []).filter(function(n){ return n.pending; }).length;
+        if(d.reviewEvent === 'COMMENT' && !txt && !pendingN){ toast('请填写评审说明或添加行内评论'); return; }
+        pp2.reviews = pp2.reviews || [];
+        var labels = {APPROVED:'已批准', REQUEST_CHANGES:'请求修改', COMMENT:'已评论'};
+        pp2.reviews.push({u:'alex', state:d.reviewEvent, t:'刚刚', x: txt || (d.reviewEvent === 'COMMENT' ? '（随行内评论一并提交）' : '')});
+        if(d.reviewEvent === 'APPROVED') pp2.checks = 'success';
+        (pp2.inline || []).forEach(function(n){ if(n.pending){ n.pending = false; n.u = 'alex'; } });
+        toast('评审已提交：' + labels[d.reviewEvent] + '（原型）');
+      }
+    }
+    S.overlay = null; render(); return;
+  }
+  if(d.menu){ S.menu = S.menu === d.menu ? null : d.menu; render(); return; }
   if(d.toast){ toast(d.toast); return; }
   if(d.notif){ openNotif(d.notif); return; }
   if(d.gotab){ goTab(d.gotab); return; }
@@ -1184,8 +2025,25 @@ appEl.addEventListener('click', function(e){
   }
   if(d.chip){ S.repoFilter = d.chip; render(); scrollTop(); return; }
   if(d.theme){ S.theme = d.theme; render(); return; }
+  if(d.lang){ S.lang = d.lang; render(); return; }
+  if(d.interval){ S.notifInterval = d.interval; render(); return; }
+  if(d.nfilter){ S.notifFilter = d.nfilter; render(); return; }
+  if(d.toggleIssue){
+    var cur3 = S.stack[S.stack.length - 1];
+    var repo = cur3 && cur3.repo;
+    var issueDef = repo && REPOS[repo] ? REPOS[repo].issues.filter(function(x){ return repo + '#' + x.num === d.toggleIssue; })[0] : null;
+    var now = S.issueState[d.toggleIssue] || (issueDef ? issueDef.state : 'open');
+    S.issueState[d.toggleIssue] = now === 'open' ? 'closed' : 'open';
+    toast(S.issueState[d.toggleIssue] === 'open' ? '已重新打开（原型）' : '已关闭并发表评论（原型）');
+    render(); return;
+  }
   if(d.toggle === 'trust'){ S.trustSelf = !S.trustSelf; render(); return; }
   if(d.toggle === 'http'){ S.allowHttp = !S.allowHttp; render(); return; }
+  if(d.toggle === 'notif'){ S.notifOn = !S.notifOn; toast(S.notifOn ? '后台通知已开启（间隔 ' + S.notifInterval + ' 分钟）' : '后台通知已关闭'); render(); return; }
+  if(d.toggle === 'quiet'){ S.quiet = !S.quiet; render(); return; }
+  if(d.toggle === 'split'){ S.diffSplit = !S.diffSplit; render(); return; }
+  if(d.toggle === 'ws'){ S.diffWs = !S.diffWs; toast(S.diffWs ? '已忽略纯空白变更（原型）' : '已显示全部变更'); render(); return; }
+  if(d.toggle === 'mergeDelete'){ S.mergeDelete = !S.mergeDelete; render(); return; }
   if(d.readall){
     NOTIFS.forEach(function(n){ S.read.add(n.id); });
     render();
