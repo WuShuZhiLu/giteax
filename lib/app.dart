@@ -206,7 +206,7 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
     }
     return MaterialApp.router(
       key: ValueKey('app-$lang'),
-      title: 'giteax',
+      title: 'Giteax',
       debugShowCheckedModeBanner: false,
       theme: buildGiteaxTheme(Brightness.light),
       darkTheme: buildGiteaxTheme(Brightness.dark),

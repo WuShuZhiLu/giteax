@@ -213,17 +213,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('账号'), findsOneWidget);
-    expect(find.text('Alice'), findsWidgets);
-    expect(find.text('Bob'), findsOneWidget);
+    expect(find.text('用户信息'), findsOneWidget);
+    expect(find.text('Alice'), findsNothing);
+    expect(find.text('切换账号'), findsOneWidget);
 
-    // 点击 Bob 切换账号
+    // 打开切换账号弹层，再点击 Bob 切换账号
+    await tester.tap(find.text('切换账号'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
     await tester.tap(find.text('Bob'));
     await tester.pumpAndSettle();
     expect(s.user?.login, 'bob');
     expect(s.activeAccountId, _b.id);
+    expect(find.text('Bob'), findsNothing);
 
     // 添加账号进入登录页（不清回首页）
+    await tester.tap(find.text('切换账号'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('添加账号'));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
@@ -263,6 +270,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('切换账号'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bob'));
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('正在验证并切换…'), findsOneWidget);
@@ -309,6 +318,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('切换账号'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bob'));
     await tester.pumpAndSettle();
     expect(find.text('Token 已失效'), findsOneWidget);

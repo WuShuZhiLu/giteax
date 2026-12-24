@@ -222,8 +222,8 @@ void main() {
     expect(find.text('后台通知'), findsOneWidget);
     expect(find.text('检查间隔'), findsNothing);
 
-    // 第三个 Switch 是后台通知开关（前两个是信任自签证书 / 允许 HTTP 明文）
-    await tester.tap(find.byType(Switch).at(2));
+    // 「我的」页只有后台通知这一个开关
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(s.notifEnabled, isTrue);
     expect(calls, greaterThanOrEqualTo(1));

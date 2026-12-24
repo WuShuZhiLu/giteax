@@ -90,7 +90,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     text: TextSpan(
                       children: [
                         TextSpan(
-                          text: 'gitea',
+                          text: 'Gitea',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,

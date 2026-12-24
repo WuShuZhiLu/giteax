@@ -359,7 +359,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        'gitea',
+                        'Gitea',
                         style: TextStyle(
                           fontSize: 36,
                           fontWeight: FontWeight.w800,
