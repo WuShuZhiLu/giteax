@@ -150,6 +150,13 @@ Format:
 - Own comments can now be edited or deleted (both timeline comments and fallback comment list); closing an issue with a comment posts the comment before updating state; issue detail shows assignees, milestone and due date (`5e597e5`)
 - Added `edit_triage_test` covering capabilities, drafts, edit / comment / label milestone assignee APIs, edit page save, edit-from-menu refresh, comment edit/delete, close with comment, new issue draft and MarkdownEditor (`5e597e5`)
 
+**PR merge, branches & reviews**
+
+- Merge dialog supports merge / squash / rebase, merge title and message, and deleting the source branch after merge; non-mergeable PRs show a conflict notice and disable confirmation; the branch picker can create branches from the current ref and delete non-default branches, hiding entries when the endpoints are unsupported (`2835eae`)
+- PR review loop: submit comment / approve / request-changes reviews (summary autosaved as draft, cleared on success); the conversation tab shows review cards; inline comments can be added on diff lines and are submitted with the review, existing inline comments are attached below their lines and outdated ones appear at the end of the file block (`2835eae`)
+- Added a request-reviewers entry (shown when the server supports it); the PR files tab gained a path filter, split view and ignore-whitespace toggle (`2835eae`)
+- Added `pr_merge_review_test` covering branch / review / reviewer-request / merge API payloads, the merge dialog, conflict disablement, approval review, inline comments, reviewer requests and branch creation / deletion (`2835eae`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
