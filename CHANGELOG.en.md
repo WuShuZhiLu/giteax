@@ -124,6 +124,7 @@ Format:
 - Repos tab gained an organizations section; the organization page shows the org profile and its repositories with refresh and error states (`030f0ee`)
 - Removed "read-only mode / v1 read-only" copy and the star placeholder across UI and docs; fixed branch row overflow on long branch names in Code / Commits tabs (`030f0ee`)
 - Home notification section now shows loading errors with retry; added `orgs_test` and updated login, filter and file page tests (`030f0ee`)
+- Organization page now lists members: paged `GET /orgs/{org}/members` rendered as avatar + name chips; failures in the members endpoint do not affect org profile or repositories (`3b1dfee`)
 
 **Internationalization**
 
