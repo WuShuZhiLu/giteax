@@ -13,6 +13,7 @@ import '../core/providers.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
+import '../widgets/ci_status.dart';
 import '../widgets/common.dart';
 import '../widgets/issue_filter_sheet.dart';
 import '../widgets/markdown_view.dart';
@@ -426,6 +427,29 @@ class _RepoPageState extends ConsumerState<RepoPage> {
             ),
           ],
         ),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('repo-more'),
+            tooltip: t('common.more'),
+            onSelected: (v) {
+              if (v == 'actions') {
+                context.push('/repo/${widget.owner}/${widget.name}/actions');
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'actions',
+                child: Row(
+                  children: [
+                    Icon(Icons.play_circle_outline, size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Text(t('actions.title')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: repo == null
           ? (_loading
@@ -816,7 +840,7 @@ class CommitsTab extends ConsumerWidget {
       emptyIcon: Icons.commit,
       emptyText: t('repo.noCommits'),
       itemBuilder: (context, commit) =>
-          CommitRow(commit: commit, owner: owner, name: name),
+          CommitRowWithStatus(commit: commit, owner: owner, name: name),
     );
   }
 }

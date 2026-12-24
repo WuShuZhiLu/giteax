@@ -7,6 +7,7 @@ import 'core/providers.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'pages/commit_page.dart';
+import 'pages/actions_page.dart';
 import 'pages/file_page.dart';
 import 'pages/file_search_page.dart';
 import 'pages/issue_page.dart';
@@ -68,6 +69,13 @@ GoRouter buildRouter(Session s) {
           owner: st.pathParameters['owner']!,
           name: st.pathParameters['name']!,
           ref: st.uri.queryParameters['ref'],
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/actions',
+        builder: (c, st) => ActionsPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
         ),
       ),
       GoRoute(

@@ -843,6 +843,206 @@ class ReviewDraftComment {
       };
 }
 
+/// 单个提交状态（`/commits/{ref}/status` 的 statuses 或 `/statuses`）。
+class CommitStatus {
+  const CommitStatus({
+    required this.id,
+    required this.context,
+    required this.state,
+    required this.description,
+    required this.targetUrl,
+    required this.createdAt,
+    required this.creator,
+  });
+  final int id;
+  final String context;
+  final String state;
+  final String description;
+  final String targetUrl;
+  final DateTime? createdAt;
+  final String creator;
+
+  bool get isSuccess => isStatusSuccess(state);
+  bool get isFailure => isStatusFailure(state);
+
+  static bool isStatusSuccess(String s) =>
+      s == 'success' || s == 'passed' || s == 'passing';
+  static bool isStatusFailure(String s) =>
+      s == 'failure' || s == 'failed' || s == 'error' || s == 'failing';
+
+  factory CommitStatus.fromJson(Map<String, dynamic> j) {
+    final creator = asMap(j['creator']);
+    final ctx = _s(j['context']);
+    final desc = _s(j['description']);
+    return CommitStatus(
+      id: _i(j['id']),
+      context: ctx.isNotEmpty ? ctx : (desc.isNotEmpty ? desc : 'status'),
+      state: _s(j['status'] ?? j['state']).toLowerCase(),
+      description: desc,
+      targetUrl: _s(j['target_url']),
+      createdAt: _dt(j['created_at']) ?? _dt(j['updated_at']),
+      creator: _s(creator['login']),
+    );
+  }
+}
+
+/// 提交的合并状态（`GET /repos/{o}/{r}/commits/{ref}/status`）。
+class CombinedStatus {
+  const CombinedStatus({
+    required this.state,
+    required this.sha,
+    required this.statuses,
+  });
+  final String state;
+  final String sha;
+  final List<CommitStatus> statuses;
+
+  bool get hasAny => statuses.isNotEmpty;
+
+  /// 合并状态；服务端未给出时按各状态推导：失败 > 进行中 > 成功。
+  String get effectiveState {
+    if (statuses.isEmpty) return '';
+    if (state.isNotEmpty) return state.toLowerCase();
+    if (statuses.any((s) => CommitStatus.isStatusFailure(s.state))) return 'failure';
+    if (statuses.any((s) => s.state == 'pending' || s.state == 'expected')) {
+      return 'pending';
+    }
+    if (statuses.every((s) => CommitStatus.isStatusSuccess(s.state))) return 'success';
+    return statuses.first.state;
+  }
+
+  factory CombinedStatus.fromJson(Map<String, dynamic> j) {
+    final raw = j['statuses'];
+    final list = raw is List
+        ? raw.map((e) => CommitStatus.fromJson(asMap(e))).toList()
+        : <CommitStatus>[];
+    var state = _s(j['state']).toLowerCase();
+    if (state.isEmpty && list.isNotEmpty) {
+      if (list.any((s) => CommitStatus.isStatusFailure(s.state))) {
+        state = 'failure';
+      } else if (list.any((s) => s.state == 'pending')) {
+        state = 'pending';
+      } else if (list.every((s) => CommitStatus.isStatusSuccess(s.state))) {
+        state = 'success';
+      }
+    }
+    return CombinedStatus(
+      state: state,
+      sha: _s(j['sha']),
+      statuses: list,
+    );
+  }
+}
+
+/// Actions 运行记录（Gitea / Forgejo Actions API，版本差异较大）。
+class ActionRun {
+  const ActionRun({
+    required this.id,
+    required this.title,
+    required this.event,
+    required this.status,
+    required this.conclusion,
+    required this.headBranch,
+    required this.headSha,
+    required this.htmlUrl,
+    required this.startedAt,
+    required this.completedAt,
+    required this.runNumber,
+  });
+  final int id;
+  final String title;
+  final String event;
+  final String status;
+  final String conclusion;
+  final String headBranch;
+  final String headSha;
+  final String htmlUrl;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
+  final int runNumber;
+
+  bool get isDone {
+    final s = status.toLowerCase();
+    if (s == 'completed' || s == 'success' || s == 'failure' || s == 'cancelled' || s == 'skipped') {
+      return true;
+    }
+    return conclusion.isNotEmpty;
+  }
+
+  bool get isActive {
+    final s = status.toLowerCase();
+    return s == 'in_progress' || s == 'queued' || s == 'waiting' || s == 'running' || s == 'pending';
+  }
+
+  /// 展示用状态：完成后优先 conclusion。
+  String get displayState {
+    final s = status.toLowerCase();
+    final c = conclusion.toLowerCase();
+    if (s == 'completed' || s == 'success' || s == 'failure' || s == 'cancelled' || s == 'skipped') {
+      return c.isNotEmpty ? c : s;
+    }
+    return s;
+  }
+
+  factory ActionRun.fromJson(Map<String, dynamic> j) {
+    final t = _s(j['display_title'] ?? j['title'] ?? j['name']);
+    return ActionRun(
+      id: _i(j['id']),
+      title: t.isNotEmpty ? t : 'Run #${_i(j['id'])}',
+      event: _s(j['event']),
+      status: _s(j['status']).toLowerCase(),
+      conclusion: _s(j['conclusion']).toLowerCase(),
+      headBranch: _s(j['head_branch'] ?? asMap(j['head_branch'])['ref']),
+      headSha: _s(j['head_sha']),
+      htmlUrl: _s(j['html_url']),
+      startedAt: _dt(j['started_at']) ?? _dt(j['run_started_at']) ?? _dt(j['created_at']),
+      completedAt: _dt(j['completed_at']),
+      runNumber: _i(j['index'] ?? j['run_number'] ?? j['run_attempt']),
+    );
+  }
+}
+
+class ActionJob {
+  const ActionJob({
+    required this.id,
+    required this.runId,
+    required this.name,
+    required this.status,
+    required this.conclusion,
+    required this.startedAt,
+    required this.completedAt,
+    required this.runnerName,
+  });
+  final int id;
+  final int runId;
+  final String name;
+  final String status;
+  final String conclusion;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
+  final String runnerName;
+
+  String get displayState {
+    final s = status.toLowerCase();
+    final c = conclusion.toLowerCase();
+    if (s == 'completed' || s == 'success' || s == 'failure' || s == 'cancelled' || s == 'skipped') {
+      return c.isNotEmpty ? c : s;
+    }
+    return s;
+  }
+
+  factory ActionJob.fromJson(Map<String, dynamic> j) => ActionJob(
+        id: _i(j['id']),
+        runId: _i(j['run_id']),
+        name: _s(j['name']),
+        status: _s(j['status']).toLowerCase(),
+        conclusion: _s(j['conclusion']).toLowerCase(),
+        startedAt: _dt(j['started_at']) ?? _dt(j['created_at']),
+        completedAt: _dt(j['completed_at']),
+        runnerName: _s(j['runner_name'] ?? asMap(j['runner'])['name']),
+      );
+}
+
 class AppNotification {
   const AppNotification({
     required this.id,

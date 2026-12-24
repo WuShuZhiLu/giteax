@@ -12,6 +12,7 @@ import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
+import '../widgets/ci_status.dart';
 import '../widgets/comment_card.dart';
 import '../widgets/common.dart';
 import '../widgets/diff_view.dart';
@@ -50,6 +51,7 @@ class _PrPageState extends ConsumerState<PrPage> {
   List<TimelineEvent>? _timeline;
   List<PullReview> _reviews = [];
   List<ReviewComment> _reviewComments = [];
+  CombinedStatus? _ciStatus;
   final List<ReviewDraftComment> _pendingComments = [];
   bool _loading = true;
   bool _busy = false;
@@ -246,6 +248,19 @@ class _PrPageState extends ConsumerState<PrPage> {
                       child: Text(
                         t('merge.conflict'),
                         style: TextStyle(fontSize: 12.5, color: c.red),
+                      ),
+                    ),
+                  if (_ciStatus != null && _ciStatus!.hasAny)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            '${t('ci.checks')}: ',
+                            style: TextStyle(fontSize: 12.5, color: c.muted),
+                          ),
+                          CiStatusPill(state: _ciStatus!.effectiveState),
+                        ],
                       ),
                     ),
                   Text(t('merge.method'), style: TextStyle(fontSize: 12, color: c.muted)),
@@ -666,6 +681,7 @@ class _PrPageState extends ConsumerState<PrPage> {
           : const <Comment>[];
       var reviews = <PullReview>[];
       final reviewComments = <ReviewComment>[];
+      CombinedStatus? ci;
       if (s.capabilities.supports(Cap.review)) {
         try {
           reviews = await api.pullReviews(widget.owner, widget.name, widget.number);
@@ -692,6 +708,13 @@ class _PrPageState extends ConsumerState<PrPage> {
           if (e.unsupported) s.capabilities.markUnsupported(Cap.review);
         } catch (_) {}
       }
+      if (pull.headSha.isNotEmpty && s.capabilities.supports(Cap.commitStatus)) {
+        try {
+          ci = await api.commitStatus(widget.owner, widget.name, pull.headSha);
+        } on ApiException catch (e) {
+          if (e.unsupported) s.capabilities.markUnsupported(Cap.commitStatus);
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
         _pull = pull;
@@ -699,6 +722,7 @@ class _PrPageState extends ConsumerState<PrPage> {
         _comments = comments;
         _reviews = reviews;
         _reviewComments = reviewComments;
+        _ciStatus = ci;
         _loading = false;
       });
     } catch (e) {
@@ -898,7 +922,7 @@ class _PrPageState extends ConsumerState<PrPage> {
                           header: _header(context, p),
                           emptyIcon: Icons.commit,
                           emptyText: t('detail.noCommits'),
-                          itemBuilder: (context, commit) => CommitRow(
+                          itemBuilder: (context, commit) => CommitRowWithStatus(
                             commit: commit,
                             owner: widget.owner,
                             name: widget.name,
@@ -1069,6 +1093,8 @@ class _PrPageState extends ConsumerState<PrPage> {
                   color: c.red,
                   icon: Icons.warning_amber_outlined,
                 ),
+              if (_ciStatus != null && _ciStatus!.hasAny)
+                CiStatusPill(state: _ciStatus!.effectiveState),
               Text(
                 timeAgo(p.createdAt),
                 style: TextStyle(fontSize: 11.5, color: c.muted),

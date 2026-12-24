@@ -8,6 +8,7 @@ import '../core/nav.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
+import 'ci_status.dart';
 
 void showToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -690,11 +691,20 @@ class RepoRow extends StatelessWidget {
 }
 
 class CommitRow extends StatelessWidget {
-  const CommitRow({super.key, required this.commit, required this.owner, required this.name});
+  const CommitRow({
+    super.key,
+    required this.commit,
+    required this.owner,
+    required this.name,
+    this.status,
+  });
 
   final Commit commit;
   final String owner;
   final String name;
+
+  /// 合并提交状态（如 success / failure / pending）；为空时不显示。
+  final String? status;
 
   @override
   Widget build(BuildContext context) {
@@ -732,6 +742,10 @@ class CommitRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
+          if (status != null && status!.isNotEmpty) ...[
+            CiStatusPill(state: status!, dense: true),
+            const SizedBox(width: 8),
+          ],
           Text(
             commit.shortSha,
             style: TextStyle(

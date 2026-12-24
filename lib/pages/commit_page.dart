@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
+import '../core/browser.dart';
+import '../core/capabilities.dart';
 import '../core/diff.dart';
 import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
+import '../widgets/ci_status.dart';
 import '../widgets/common.dart';
 import '../widgets/diff_view.dart';
 
@@ -35,6 +40,7 @@ class _CommitPageState extends ConsumerState<CommitPage> {
   bool _diffUnsupported = false;
   String? _diffError;
   String? _error;
+  CombinedStatus? _status;
 
   @override
   void initState() {
@@ -57,6 +63,7 @@ class _CommitPageState extends ConsumerState<CommitPage> {
         _commit = commit;
         _loading = false;
       });
+      unawaited(_loadStatus(api));
       await _loadDiff(api);
     } catch (e) {
       if (!mounted) return;
@@ -69,6 +76,18 @@ class _CommitPageState extends ConsumerState<CommitPage> {
 
   /// 差异单独加载：失败不影响提交信息展示，并区分「服务器不支持该接口」与
   /// 「网络等其他错误」。
+  /// 合并状态单独加载：接口缺失时静默隐藏，不影响提交与差异展示。
+  Future<void> _loadStatus(GiteaApi api) async {
+    final s = ref.read(sessionProvider);
+    if (!s.capabilities.supports(Cap.commitStatus)) return;
+    try {
+      final st = await api.commitStatus(widget.owner, widget.name, widget.sha);
+      if (mounted) setState(() => _status = st);
+    } on ApiException catch (e) {
+      if (e.unsupported) s.capabilities.markUnsupported(Cap.commitStatus);
+    } catch (_) {}
+  }
+
   Future<void> _loadDiff(GiteaApi api) async {
     setState(() {
       _diffLoading = true;
@@ -213,6 +232,64 @@ class _CommitPageState extends ConsumerState<CommitPage> {
               ],
             ),
           ),
+          if (_status != null && _status!.hasAny) ...[
+            SectionHeader(
+              t('ci.checks'),
+              trailing: CiStatusPill(state: _status!.effectiveState),
+            ),
+            CardBox(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < _status!.statuses.length; i++) ...[
+                    if (i > 0) Divider(height: 1, color: c.border),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          CiStatusPill(state: _status!.statuses[i].state, dense: true),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _status!.statuses[i].context,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (_status!.statuses[i].description.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      _status!.statuses[i].description,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 11.5, color: c.muted),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (_status!.statuses[i].targetUrl.isNotEmpty)
+                            IconButton(
+                              tooltip: t('ci.viewTarget'),
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(Icons.open_in_new, size: 16, color: c.muted),
+                              onPressed: () =>
+                                  openInBrowser(_status!.statuses[i].targetUrl),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (_diffLoading)
             const LoadingView()
           else if (_diffError != null) ...[

@@ -897,6 +897,77 @@ class GiteaApi {
         ));
   }
 
+  /// 提交合并状态（`GET /repos/{o}/{r}/commits/{ref}/status`）。
+  Future<CombinedStatus?> commitStatus(String o, String r, String ref) async {
+    final d = await _get('${_repo(o, r)}/commits/${_seg(ref)}/status');
+    if (d is! Map) return null;
+    final cs = CombinedStatus.fromJson(asMap(d));
+    if (cs.state.isEmpty && cs.statuses.isEmpty) return null;
+    return cs;
+  }
+
+  /// 提交的全部状态列表（`GET /repos/{o}/{r}/commits/{ref}/statuses`）。
+  Future<List<CommitStatus>> commitStatuses(String o, String r, String ref) async {
+    final d = await _get('${_repo(o, r)}/commits/${_seg(ref)}/statuses');
+    if (d is! List) return const [];
+    return d.map((e) => CommitStatus.fromJson(asMap(e))).toList();
+  }
+
+  static List<dynamic> _runsList(dynamic d) {
+    if (d is List) return d;
+    if (d is Map) {
+      for (final k in const ['workflow_runs', 'runs', 'jobs', 'data']) {
+        if (d[k] is List) return d[k] as List;
+      }
+    }
+    return const [];
+  }
+
+  /// Actions 运行列表（`GET /repos/{o}/{r}/actions/runs`）。
+  Future<List<ActionRun>> actionRuns(
+    String o,
+    String r, {
+    int page = 1,
+    int limit = 20,
+  }) async {
+    final d = await _get(
+      '${_repo(o, r)}/actions/runs',
+      query: {'page': page, 'limit': limit},
+    );
+    return _runsList(d)
+        .map((e) => ActionRun.fromJson(asMap(e)))
+        .where((e) => e.id > 0)
+        .toList();
+  }
+
+  /// 某次运行的任务列表（`GET /repos/{o}/{r}/actions/runs/{runId}/jobs`）。
+  Future<List<ActionJob>> actionJobs(String o, String r, int runId) async {
+    final d = await _get('${_repo(o, r)}/actions/runs/$runId/jobs');
+    return _runsList(d)
+        .map((e) => ActionJob.fromJson(asMap(e)))
+        .where((e) => e.id > 0)
+        .toList();
+  }
+
+  /// 任务日志（`GET /repos/{o}/{r}/actions/runs/{runId}/jobs/{jobId}/logs`），纯文本。
+  Future<String> actionJobLogs(String o, String r, int runId, int jobId) async {
+    final d = await _get(
+      '${_repo(o, r)}/actions/runs/$runId/jobs/$jobId/logs',
+      rt: ResponseType.plain,
+    );
+    return d == null ? '' : d.toString();
+  }
+
+  /// 重跑运行（`POST /repos/{o}/{r}/actions/runs/{runId}/rerun`）。
+  Future<void> rerunActionRun(String o, String r, int runId) async {
+    await _request(() => _d.post('${_repo(o, r)}/actions/runs/$runId/rerun'));
+  }
+
+  /// 取消运行（`POST /repos/{o}/{r}/actions/runs/{runId}/cancel`）。
+  Future<void> cancelActionRun(String o, String r, int runId) async {
+    await _request(() => _d.post('${_repo(o, r)}/actions/runs/$runId/cancel'));
+  }
+
   Future<List<AppNotification>> notifications() async {
     dynamic d;
     try {
