@@ -20,8 +20,9 @@ GoRouter buildRouter(Session s) {
     refreshListenable: s,
     redirect: (context, state) {
       final atLogin = state.matchedLocation == '/login';
+      final adding = state.uri.queryParameters['add'] == '1';
       if (!s.loggedIn) return atLogin ? null : '/login';
-      if (atLogin) return '/';
+      if (atLogin && !adding) return '/';
       return null;
     },
     routes: [

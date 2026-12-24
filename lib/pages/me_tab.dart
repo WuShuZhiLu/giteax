@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../core/accounts.dart';
+import '../core/api.dart';
 import '../core/providers.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
@@ -76,6 +79,46 @@ class MeTab extends ConsumerWidget {
                 ),
               ],
             ),
+            const SectionHeader('账号'),
+            CardBox(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  ...withDividers(
+                    s.accounts
+                        .map((a) => _accountRow(context, s, a))
+                        .toList(),
+                    c.border,
+                  ),
+                  if (s.accounts.isNotEmpty) Divider(height: 1, color: c.border),
+                  InkWell(
+                    onTap: () => context.push('/login?add=1'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.add_circle_outline, size: 18, color: c.accent),
+                          const SizedBox(width: 12),
+                          Text(
+                            '添加账号',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.accent,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${s.accounts.length} 个已保存',
+                            style: TextStyle(fontSize: 11.5, color: c.faint),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SectionHeader('外观'),
             _Seg(
               opts: const [
@@ -96,7 +139,7 @@ class MeTab extends ConsumerWidget {
                     icon: Icons.dns_outlined,
                     title: '服务器',
                     subtitle: '${s.server} · 自定义端口',
-                    onTap: () => showToast(context, '如需更换服务器，请先退出登录'),
+                    onTap: () => showToast(context, '可在上方账号列表切换或添加账号'),
                   ),
                   Divider(height: 1, color: c.border),
                   _switchRow(
@@ -195,6 +238,98 @@ class MeTab extends ConsumerWidget {
     );
   }
 
+  Future<void> _switch(BuildContext context, Session s, SavedAccount a) async {
+    if (a.id == s.activeAccountId) return;
+    try {
+      await s.switchAccount(a.id);
+      if (context.mounted) context.go('/');
+    } on ApiException catch (e) {
+      if (context.mounted) showToast(context, e.message);
+    } catch (e) {
+      if (context.mounted) showToast(context, '切换失败：$e');
+    }
+  }
+
+  Future<void> _remove(BuildContext context, Session s, SavedAccount a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('移除账号'),
+        content: Text('将从本机移除 ${a.login}（${a.server}）的登录信息。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('移除'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await s.removeAccount(a.id);
+      if (context.mounted) showToast(context, '已移除 ${a.login}');
+    }
+  }
+
+  Widget _accountRow(BuildContext context, Session s, SavedAccount a) {
+    final c = context.gc;
+    final current = a.id == s.activeAccountId;
+    return InkWell(
+      onTap: current ? null : () => _switch(context, s, a),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        child: Row(
+          children: [
+            NetAvatar(login: a.login, url: a.avatarUrl, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    a.name.isNotEmpty ? a.name : a.login,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${a.login} · ${a.server}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: c.muted),
+                  ),
+                ],
+              ),
+            ),
+            if (current)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  '当前',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: c.green,
+                  ),
+                ),
+              )
+            else
+              IconButton(
+                tooltip: '移除账号',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.close, size: 16, color: c.faint),
+                onPressed: () => _remove(context, s, a),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _row(
     BuildContext context, {
     required IconData icon,
@@ -284,7 +419,7 @@ class MeTab extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('退出登录'),
-        content: const Text('将清除本机保存的 Token、最近访问记录与本地已读标记。'),
+        content: const Text('将清除当前账号在本机保存的 Token、最近访问记录与本地已读标记，并从已保存账号中移除当前账号；其他已保存账号保留。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

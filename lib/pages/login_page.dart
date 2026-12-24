@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../core/accounts.dart';
 import '../core/api.dart';
 import '../core/providers.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 
@@ -17,6 +20,7 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage> {
   late final TextEditingController _server;
   final TextEditingController _token = TextEditingController();
+  late final Session _session;
   bool _trust = true;
   bool _allowHttp = true;
   bool _obscure = true;
@@ -27,13 +31,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void initState() {
     super.initState();
     final s = ref.read(sessionProvider);
+    _session = s;
+    s.addListener(_onSession);
     _server = TextEditingController(text: s.server);
     _trust = s.trustSelf;
     _allowHttp = s.allowHttp;
   }
 
+  void _onSession() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    _session.removeListener(_onSession);
     _server.dispose();
     _token.dispose();
     super.dispose();
@@ -61,6 +72,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             trust: _trust,
             allow: _allowHttp,
           );
+      if (mounted && context.mounted) context.go('/');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -68,6 +80,67 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _switchTo(SavedAccount acc) async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionProvider).switchAccount(acc.id);
+      if (mounted && context.mounted) context.go('/');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = '切换账号失败：$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Widget _savedAccountRow(BuildContext context, SavedAccount acc, bool current) {
+    final c = context.gc;
+    return InkWell(
+      onTap: _loading ? null : () => _switchTo(acc),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            NetAvatar(login: acc.login, url: acc.avatarUrl, size: 30),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    acc.name.isNotEmpty ? acc.name : acc.login,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${acc.login} · ${acc.server}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: c.muted),
+                  ),
+                ],
+              ),
+            ),
+            if (current)
+              Text(
+                '当前',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.green),
+              )
+            else
+              Icon(Icons.chevron_right, size: 17, color: c.faint),
+          ],
+        ),
+      ),
+    );
   }
 
   InputDecoration _dec(BuildContext context, {String? hint, Widget? suffix}) {
@@ -140,6 +213,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.gc;
+    final s = _session;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -150,6 +224,51 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (s.loggedIn)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: () => context.go('/'),
+                        icon: Icon(Icons.arrow_back, size: 18, color: c.muted),
+                        label: Text('返回', style: TextStyle(fontSize: 13, color: c.muted)),
+                      ),
+                    ),
+                  if (s.accounts.isNotEmpty) ...[
+                    Text(
+                      '已保存的账号',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: c.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    CardBox(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: withDividers(
+                          s.accounts
+                              .map((a) => _savedAccountRow(
+                                    context,
+                                    a,
+                                    a.id == s.activeAccountId,
+                                  ))
+                              .toList(),
+                          c.border,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '或添加新账号',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: c.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [

@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'accounts.dart';
 import 'api.dart';
 import 'cache.dart';
 import 'models.dart';
@@ -31,6 +32,10 @@ class Session extends ChangeNotifier {
   bool ready = false;
   bool loggedIn = false;
   GiteaUser? user;
+
+  /// 已保存的账号列表（多实例 / 多账号）；`activeAccountId` 为当前账号的 id。
+  List<SavedAccount> accounts = [];
+  String? activeAccountId;
 
   List<Repo> recentRepos = [];
   Set<int> localReadNotifs = {};
@@ -115,6 +120,11 @@ class Session extends ChangeNotifier {
     } catch (_) {
       token = '';
     }
+    try {
+      accounts = _parseAccounts(await _secure.read(key: 'accounts'));
+    } catch (_) {
+      accounts = [];
+    }
     _dio = _makeDio(server, token, trustSelf);
     if (token.isNotEmpty) {
       loggedIn = true;
@@ -139,6 +149,9 @@ class Session extends ChangeNotifier {
         }
         // Other errors (offline, timeout) keep the cached login for offline use.
       } catch (_) {}
+    }
+    if (loggedIn && token.isNotEmpty && user != null) {
+      await _rememberCurrentAccount();
     }
     ready = true;
     notifyListeners();
@@ -241,6 +254,7 @@ class Session extends ChangeNotifier {
       await p.remove('localRead');
       await p.remove('prViewed');
     }
+    await _rememberCurrentAccount();
     notifyListeners();
     unawaited(refreshRepos(silent: true));
     unawaited(refreshNotifications());
@@ -248,6 +262,12 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    final currentId = activeAccountId;
+    if (currentId != null) {
+      accounts = accounts.where((a) => a.id != currentId).toList();
+      await _saveAccounts();
+    }
+    activeAccountId = null;
     loggedIn = false;
     cache.clear();
     user = null;
@@ -277,6 +297,128 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 切换到已保存的另一个账号（多实例 / 多账号）：先验证 Token，再切换状态。
+  Future<void> switchAccount(String id) async {
+    SavedAccount? acc;
+    for (final a in accounts) {
+      if (a.id == id) {
+        acc = a;
+        break;
+      }
+    }
+    if (acc == null) throw ApiException('账号不存在');
+    final d = _makeDio(acc.server, acc.token, acc.trustSelf);
+    GiteaUser u;
+    try {
+      final r = await d.get('/user');
+      u = GiteaUser.fromJson(asMap(r.data));
+    } on DioException catch (e) {
+      throw mapDioError(e);
+    } catch (e) {
+      throw ApiException('切换账号失败：$e');
+    }
+
+    server = acc.server;
+    token = acc.token;
+    trustSelf = acc.trustSelf;
+    allowHttp = acc.allowHttp;
+    _dio = d;
+    cache.clear();
+    user = u;
+    activeAccountId = acc.id;
+    loggedIn = true;
+    repos = null;
+    reposError = null;
+    notifications = null;
+    notifsError = null;
+    todos = null;
+    todosError = null;
+    recentRepos = [];
+    localReadNotifs = {};
+    prViewedFiles = {};
+    try {
+      serverVersion = await api.version();
+    } catch (_) {
+      serverVersion = '';
+    }
+    try {
+      await _secure.write(key: 'token', value: token);
+    } catch (_) {}
+    final p = _prefs;
+    if (p != null) {
+      await p.setString('server', server);
+      await p.setBool('trustSelf', trustSelf);
+      await p.setBool('allowHttp', allowHttp);
+      await p.setString('user', jsonEncode(u.toJson()));
+      await p.setString('serverVersion', serverVersion);
+      await p.remove('recentRepos');
+      await p.remove('localRead');
+      await p.remove('prViewed');
+    }
+    accounts = [
+      for (final a in accounts)
+        a.id == acc.id
+            ? a.copyWith(token: token, name: u.fullName, avatarUrl: u.avatarUrl)
+            : a,
+    ];
+    await _saveAccounts();
+    notifyListeners();
+    unawaited(refreshRepos(silent: true));
+    unawaited(refreshNotifications());
+    unawaited(refreshTodos());
+  }
+
+  /// 移除已保存的账号；若移除的是当前账号则同时登出。
+  Future<void> removeAccount(String id) async {
+    accounts = accounts.where((a) => a.id != id).toList();
+    await _saveAccounts();
+    if (activeAccountId == id) {
+      await logout();
+      return;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _rememberCurrentAccount() async {
+    final u = user;
+    if (u == null || token.isEmpty || server.isEmpty) return;
+    final acc = SavedAccount(
+      server: server,
+      token: token,
+      login: u.login,
+      name: u.fullName,
+      avatarUrl: u.avatarUrl,
+      trustSelf: trustSelf,
+      allowHttp: allowHttp,
+    );
+    accounts = [...accounts.where((a) => a.id != acc.id), acc];
+    activeAccountId = acc.id;
+    await _saveAccounts();
+  }
+
+  Future<void> _saveAccounts() async {
+    try {
+      await _secure.write(
+        key: 'accounts',
+        value: jsonEncode(accounts.map((a) => a.toJson()).toList()),
+      );
+    } catch (_) {}
+  }
+
+  List<SavedAccount> _parseAccounts(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        return list
+            .map((e) => SavedAccount.fromJson(asMap(e)))
+            .where((a) => a.server.isNotEmpty && a.token.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await _prefs?.setString('themeMode', mode);
@@ -286,6 +428,7 @@ class Session extends ChangeNotifier {
   Future<void> setTrustSelf(bool v) async {
     trustSelf = v;
     await _prefs?.setBool('trustSelf', v);
+    await _syncCurrentAccount();
     _dio = _makeDio(server, token, trustSelf);
     notifyListeners();
   }
@@ -293,7 +436,21 @@ class Session extends ChangeNotifier {
   Future<void> setAllowHttp(bool v) async {
     allowHttp = v;
     await _prefs?.setBool('allowHttp', v);
+    await _syncCurrentAccount();
     notifyListeners();
+  }
+
+  /// 把当前会话的证书 / 明文开关回写到已保存账号条目，避免切换账号后丢设置。
+  Future<void> _syncCurrentAccount() async {
+    final id = activeAccountId;
+    if (id == null) return;
+    accounts = [
+      for (final a in accounts)
+        a.id == id
+            ? a.copyWith(trustSelf: trustSelf, allowHttp: allowHttp)
+            : a,
+    ];
+    await _saveAccounts();
   }
 
   Future<void> recordRecent(Repo r) async {

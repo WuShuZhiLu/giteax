@@ -71,6 +71,12 @@ Format:
 - Scope changes use a `scope + query` race key so stale responses cannot overwrite newer results; empty queries keep the repository "All / Recent" filters (`e74cf2d`)
 - Added `global_search_test` (`e74cf2d`)
 
+**Issue / PR multi-dimension filters**
+
+- `Issue` and `Pull` gained `labels` / `assignees` (falling back to the legacy single `assignee`); added `api.issuesAll` / `api.pullsAll` to fetch every page (`ace65e3`)
+- Gitea 28.5.0 ignores the `labels` / `assignee` query parameters in practice, so filtering is done client-side after fetching all pages: added `core/filters.dart` (state, AND-combined labels, author, assignee) and the `issue_filter_sheet.dart` panel (`ace65e3`)
+- The Issues / Prs tabs now have a filter button and result counter, and switching state no longer refetches; added `issue_filter_test` (`ace65e3`)
+
 **Event timeline**
 
 - Added the `TimelineEvent` model and `api.timeline` (`GET /repos/{o}/{r}/issues/{n}/timeline`), covering comments, close/reopen/merge, labels, assignments, title changes, milestones and references (`f6a3ee8`)

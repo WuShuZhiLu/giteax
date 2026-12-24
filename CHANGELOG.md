@@ -71,6 +71,12 @@
 - 切换范围时用 `scope + query` 作为防竞态键，避免旧请求覆盖新结果；空查询保留仓库的「全部 / 最近访问」筛选（`e74cf2d`）
 - 新增 `global_search_test`（`e74cf2d`）
 
+**Issue / PR 多维筛选**
+
+- `Issue` 与 `Pull` 模型补充 `labels` / `assignees` 字段（旧版只有单个 `assignee` 时自动回退）；新增 `api.issuesAll` / `api.pullsAll` 循环拉全量（`ace65e3`）
+- 实测 Gitea 28.5.0 会忽略 `labels` / `assignee` 查询参数，因此改为全量拉取后客户端筛选：新增 `core/filters.dart`（状态、标签 AND 多选、作者、指派人）与筛选面板 `issue_filter_sheet.dart`（`ace65e3`）
+- Issues / Prs tab 头部增加筛选按钮与结果计数，状态切换无需重新请求；新增 `issue_filter_test`（`ace65e3`）
+
 **事件时间线**
 
 - 新增 `TimelineEvent` 模型与 `api.timeline`（`GET /repos/{o}/{r}/issues/{n}/timeline`），覆盖评论、关闭/重开/合并、标签、指派、标题变更、里程碑与引用事件（`f6a3ee8`）

@@ -5,6 +5,7 @@
 ## 功能（v1）
 
 - 登录：服务器地址（支持自定义端口 / HTTP 明文 / 自签证书）+ Personal Access Token 校验；Token 存于 `flutter_secure_storage`
+- 多实例 / 多账号：已保存账号列表（`core/accounts.dart`，按 `server#login` 区分）持久化于安全存储，可在「我的」页或登录页一键切换（切换前校验 Token，失败不改变当前会话），支持添加账号与移除账号；退出登录会移除当前账号并清空本机 Token 与本地记录，其他已保存账号保留
 - 首页：未读通知摘要、最近访问、按更新时间排序的「我的仓库」
 - 仓库：我的仓库（按组织分组）、服务端搜索、全部 / 最近访问过滤
 - 仓库详情 5 个 tab：代码 / 提交 / Issues / PR / 关于
@@ -35,6 +36,7 @@ lib/
   core/
     api.dart                   Gitea API 封装（分页、错误映射、通知重试）
     session.dart               会话与缓存（SharedPreferences + 安全存储 + Dio）
+    accounts.dart              已保存账号模型（多实例 / 多账号）
     models.dart                数据模型
     diff.dart                  unified diff 解析
     highlighter.dart           轻量语法高亮

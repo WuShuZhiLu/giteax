@@ -46,3 +46,11 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# 构建产物与安装包
+/dist/
+*.apk
+
+# Android 本地缓存
+/android/.kotlin/
+/android/app/build/
