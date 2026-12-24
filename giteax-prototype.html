@@ -266,6 +266,46 @@ body{min-height:100vh;background:radial-gradient(900px 600px at 18% 8%,#0f1c2e 0
 .tagline{font-size:11.5px;color:var(--muted);line-height:1.5}
 details.release-more{margin-top:8px}
 details.release-more summary{cursor:pointer;font-size:12px;color:var(--accent);font-weight:600}
+
+/* ---------- about popup ---------- */
+.about-mask{position:absolute;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.58)}
+.about-pop{position:relative;width:100%;max-width:318px;padding:20px 16px 12px;border-radius:18px;border:1px solid var(--border);background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.about-close{position:absolute;top:10px;right:10px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.about-close:hover{background:rgba(110,118,129,.18)}
+.about-head{display:flex;align-items:center;gap:12px;padding-right:26px}
+.appic{width:54px;height:54px;flex:none;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;letter-spacing:-.03em;color:#fff;background:linear-gradient(135deg,#2f81f7,#8250df 55%,#f78166);box-shadow:0 10px 24px rgba(47,129,247,.28)}
+.appic i{font-style:normal;color:#ffd66b}
+.about-name{font-size:19px;font-weight:800;letter-spacing:-.02em}
+.about-sub{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.45}
+.about-ver{display:flex;align-items:center;gap:6px;margin:14px 0 8px;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--inset);font-size:12px;color:var(--muted)}
+.about-ver b{color:var(--text);font-weight:700}
+.about-link{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--border);text-decoration:none;color:var(--text);cursor:pointer}
+.about-link:hover .about-lt{color:var(--accent)}
+.about-link .lic{color:var(--muted);display:flex;flex:none}
+.about-lt{font-size:13px;font-weight:600}
+.about-ls{font-size:11px;color:var(--muted);margin-top:2px;word-break:break-all;line-height:1.4}
+.about-link .chev{margin-left:auto}
+button.about-link{width:100%;border:0;border-top:1px solid var(--border);background:transparent;font-family:inherit;text-align:left;color:var(--text);padding:11px 2px;cursor:pointer}
+button.about-link:hover .about-lt{color:var(--accent)}
+.about-link:hover{color:var(--text)}
+.starbtn{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid rgba(210,153,34,.45);background:rgba(210,153,34,.12);color:#d29922;font-size:11.5px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap;margin-left:auto}
+.phone.light .starbtn{color:#9a6700}
+
+/* ---------- me page layout ---------- */
+.user-card{display:flex;align-items:center;gap:12px}
+.user-meta{flex:1;min-width:0}
+.user-name{font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.user-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5;word-break:break-all}
+.kv{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--border);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv .lic{color:var(--muted);display:flex;flex:none}
+.kv .k{color:var(--muted);flex:none}
+.kv .v{margin-left:auto;text-align:right;font-weight:600;line-height:1.45}
+.kv .v.mono{font-family:var(--mono);font-weight:500;font-size:11.5px}
+.kv .v.ok{color:var(--green)}
+.grp{font-size:10.5px;font-weight:700;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;padding:12px 13px 2px}
+.card.list > .grp:first-child{padding-top:9px}
+.seg.mini .segbtn{padding:6px 0;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -282,7 +322,8 @@ details.release-more summary{cursor:pointer;font-size:12px;color:var(--accent);f
     <li>Issue / PR：编辑入口、评论、关闭并评论、评审（批准 / 请求修改 / 评论）、行内评论、合并选项与删除分支</li>
     <li>PR 文件：diff 折叠、并排 / 忽略空白 / 跳转文件、已读进度、行内评审评论</li>
     <li>文件：Blame 分段、文件历史、行号永久链接提示</li>
-    <li>我的：主题 / 语言 / 后台通知 / 检查间隔 / 免打扰时段</li>
+    <li>我的：用户信息 / 服务器信息 / 应用设置（主题、语言、通知、数据）/ 关于（版本、仓库、检查更新）</li>
+    <li>我的 → giteax：悬浮弹窗（版本 / Git 仓库 / Star 支持 / 问题反馈）</li>
   </ul>
   <div class="side-foot">演示数据 · gitea.example.com · alex</div>
 </aside>
@@ -342,7 +383,9 @@ var IC = {
   send:'<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none"/>',
+  logout:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4"/><path d="M19 12H9"/>'
 };
 function ic(name, size){
   size = size || 20;
@@ -1037,8 +1080,6 @@ var S = {
   repoFilter:'all',
   theme:'dark',
   lang:'system',
-  trustSelf:true,
-  allowHttp:true,
   notifOn:true,
   notifInterval:'30',
   quiet:true,
@@ -1312,43 +1353,53 @@ function sw(on){
   return '<span class="sw ' + (on ? 'on' : '') + '"></span>';
 }
 
+function kvRow(iconName, key, value, cls){
+  return '<div class="kv"><span class="lic">' + ic(iconName,16) + '</span><span class="k">' + key + '</span>' +
+    '<span class="v ' + (cls || '') + '">' + value + '</span></div>';
+}
+
 function vMe(){
   var themes = [['auto','跟随系统'],['dark','暗色'],['light','亮色']];
   var langs = [['system','跟随系统'],['zh','简体中文'],['en','English']];
   var intervals = [['15','15 分钟'],['30','30 分钟'],['60','60 分钟']];
   return '<div class="hd"><h1>我的</h1></div>' +
     '<div class="scroll">' +
-      '<div class="profile">' +
-        '<div class="avatar lg">A</div>' +
-        '<div class="flex1"><div class="nm">alex</div>' +
-          '<div class="small muted" style="font-family:var(--mono)">' + SERVER + '</div>' +
-          '<div class="small" style="color:var(--green);margin-top:3px">\u25cf 已连接 \u00b7 token 有效</div></div>' +
-      '</div>' +
-      '<div class="sec">外观</div>' +
-      '<div class="seg">' + themes.map(function(t){
-        return '<button class="segbtn ' + (S.theme === t[0] ? 'on' : '') + '" data-theme="' + t[0] + '">' + t[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="sec">语言</div>' +
-      '<div class="seg">' + langs.map(function(l){
-        return '<button class="segbtn ' + (S.lang === l[0] ? 'on' : '') + '" data-lang="' + l[0] + '">' + l[1] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="sec">连接</div>' +
+      '<div class="sec">用户信息</div>' +
       '<div class="card list">' +
-        '<div class="lrow"><span class="lic">' + ic('repo',18) + '</span><div class="flex1"><div>服务器</div>' +
-          '<div class="small muted">' + SERVER + ' \u00b7 自定义端口</div></div></div>' +
-        '<div class="lrow" data-toggle="trust"><span class="lic">' + ic('lock',18) + '</span><div class="flex1"><div>信任自签证书</div>' +
-          '<div class="small muted">仅对此实例生效</div></div>' + sw(S.trustSelf) + '</div>' +
-        '<div class="lrow" data-toggle="http"><span class="lic">' + ic('commit',18) + '</span><div class="flex1"><div>允许 HTTP 明文</div>' +
-          '<div class="small muted">用于非标端口的内网实例</div></div>' + sw(S.allowHttp) + '</div>' +
-        '<div class="lrow" data-toast="写操作需要 repository / issue 的写权限"><div class="flex1"><div>Token 权限</div>' +
-          '<div class="small muted">repository \u00b7 issue \u00b7 notification</div></div><span class="chev">' + ic('chev',16) + '</span></div>' +
+        '<div class="user-card" style="padding:12px 13px 4px">' +
+          '<div class="avatar lg">A</div>' +
+          '<div class="user-meta">' +
+            '<div class="user-name">Alex <span class="pill accent">管理员</span></div>' +
+            '<div class="user-sub">@alex \u00b7 alex@example.com</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lrow" style="cursor:pointer" data-toast="切换已保存账号 / 添加账号（原型）"><span class="lic">' + ic('refresh',18) + '</span>' +
+          '<div class="flex1"><div>切换账号</div><div class="small muted">已保存 1 个账号 \u00b7 切换或添加账号</div></div>' +
+          '<span class="chev">' + ic('chev',16) + '</span></div>' +
+        '<div class="lrow" style="cursor:pointer" data-toast="退出登录：将清除本机 Token 与本地记录（原型）"><span class="lic" style="color:var(--red)">' + ic('logout',18) + '</span>' +
+          '<div class="flex1 danger" style="font-weight:600">退出登录</div></div>' +
       '</div>' +
-      '<div class="sec">通知</div>' +
+      '<div class="sec">服务器信息</div>' +
       '<div class="card list">' +
+        kvRow('repo', '服务器地址', 'gitea.example.com', 'mono') +
+        kvRow('tag', 'Gitea 版本', '1.23.4') +
+        kvRow('check', '连接状态', '已连接 \u00b7 Token 有效', 'ok') +
+        kvRow('lock', 'Token 权限', '读写 \u00b7 repository / issue / notification') +
+      '</div>' +
+      '<div class="sec">应用设置</div>' +
+      '<div class="card list">' +
+        '<div class="grp">外观与语言</div>' +
+        '<div class="lrow" style="display:block"><div style="margin-bottom:7px">主题</div><div class="seg mini">' + themes.map(function(t){
+          return '<button class="segbtn ' + (S.theme === t[0] ? 'on' : '') + '" data-theme="' + t[0] + '">' + t[1] + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="lrow" style="display:block"><div style="margin-bottom:7px">语言</div><div class="seg mini">' + langs.map(function(l){
+          return '<button class="segbtn ' + (S.lang === l[0] ? 'on' : '') + '" data-lang="' + l[0] + '">' + l[1] + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="grp">通知</div>' +
         '<div class="lrow" data-toggle="notif" style="cursor:pointer"><span class="lic">' + ic('bell',18) + '</span><div class="flex1"><div>后台通知</div>' +
           '<div class="small muted">定时检查未读通知并发送系统通知（最短约 15 分钟）</div></div>' + sw(S.notifOn) + '</div>' +
         (S.notifOn
-          ? '<div class="lrow" style="display:block"><div style="margin-bottom:7px">检查间隔</div><div class="seg">' + intervals.map(function(it){
+          ? '<div class="lrow" style="display:block"><div style="margin-bottom:7px">检查间隔</div><div class="seg mini">' + intervals.map(function(it){
               return '<button class="segbtn ' + (S.notifInterval === it[0] ? 'on' : '') + '" data-interval="' + it[0] + '">' + it[1] + '</button>';
             }).join('') + '</div></div>' +
             '<div class="lrow" data-toggle="quiet" style="cursor:pointer"><span class="lic">' + ic('clock',18) + '</span><div class="flex1"><div>免打扰时段</div>' +
@@ -1359,20 +1410,18 @@ function vMe(){
               : '') +
             '<div class="lrow"><div class="small muted" style="line-height:1.55">系统可能限制后台任务：若长时间收不到通知，请关闭 giteax 的电池优化；后台检查仍需能访问你的 Gitea 服务器（局域网 / VPN）。</div></div>'
           : '') +
-      '</div>' +
-      '<div class="sec">数据</div>' +
-      '<div class="card list">' +
-        '<div class="lrow"><div class="flex1"><div>最近访问</div><div class="small muted">' + S.recent.length + ' 个仓库</div></div>' +
+        '<div class="grp">数据</div>' +
+        '<div class="lrow"><span class="lic">' + ic('history',18) + '</span><div class="flex1"><div>最近访问</div><div class="small muted">' + S.recent.length + ' 个仓库</div></div>' +
           '<button class="txtbtn" data-toast="已清除最近访问（原型）">清除</button></div>' +
-        '<div class="lrow"><div class="flex1"><div>搜索历史</div><div class="small muted">本机保存，最多 12 条</div></div>' +
+        '<div class="lrow"><span class="lic">' + ic('search',18) + '</span><div class="flex1"><div>搜索历史</div><div class="small muted">本机保存，最多 12 条</div></div>' +
           '<button class="txtbtn" data-toast="已清除搜索历史（原型）">清除</button></div>' +
-        '<div class="lrow" data-toast="草稿在新建工单 / 评论输入时自动保存"><div class="flex1"><div>本地草稿</div><div class="small muted">按账号与目标隔离保存</div></div>' +
-          '<span class="chev">' + ic('chev',16) + '</span></div>' +
+        '<div class="lrow" style="cursor:pointer" data-toast="本地草稿：新建工单 / 评论输入时自动保存"><span class="lic">' + ic('edit',18) + '</span><div class="flex1"><div>本地草稿</div>' +
+          '<div class="small muted">按账号与目标隔离保存</div></div><span class="chev">' + ic('chev',16) + '</span></div>' +
       '</div>' +
       '<div class="sec">关于</div>' +
       '<div class="card list">' +
-        '<div class="lrow"><div class="flex1"><div>giteax</div><div class="small muted">可点击原型 \u00b7 演示数据均为虚构</div></div></div>' +
-        '<div class="lrow" data-toast="已退出登录（原型）"><div class="flex1 danger">退出登录</div></div>' +
+        '<div class="lrow" style="cursor:pointer" data-overlay="about"><span class="lic">' + ic('info',18) + '</span><div class="flex1"><div>giteax</div>' +
+          '<div class="small muted">应用信息、检查更新与仓库链接</div></div><span class="chev">' + ic('chev',16) + '</span></div>' +
       '</div>' +
     '</div>';
 }
@@ -1840,6 +1889,30 @@ function vHistory(sc){
     '</div>';
 }
 
+/* ---------------- about popup ---------------- */
+var REPO_URL = 'https://github.com/WuShuZhiLu/giteax';
+
+function aboutPopup(){
+  return '<div class="about-mask" data-close-overlay="1"><div class="about-pop">' +
+    '<button class="about-close" data-close-overlay="1" aria-label="关闭">' + ic('x',16) + '</button>' +
+    '<div class="about-head"><div class="appic">gite<i>x</i></div><div class="flex1"><div class="about-name">giteax</div>' +
+      '<div class="about-sub">面向自托管 Gitea 的移动客户端</div></div></div>' +
+    '<div class="about-ver">' + ic('tag',14) + '<span>当前版本</span><b>开发版</b><span style="margin-left:auto">不绑定发布版本</span></div>' +
+    '<button class="about-link" data-toast="已是最新版本（原型）">' +
+      '<span class="lic">' + ic('refresh',17) + '</span><div class="flex1"><div class="about-lt">检查更新</div>' +
+      '<div class="about-ls">当前已是最新版本</div></div><span class="chev">' + ic('chev',15) + '</span></button>' +
+    '<a class="about-link" href="' + REPO_URL + '" target="_blank" rel="noopener">' +
+      '<span class="lic">' + ic('book',17) + '</span><div class="flex1"><div class="about-lt">Git 仓库</div>' +
+      '<div class="about-ls">github.com/WuShuZhiLu/giteax</div></div></a>' +
+    '<a class="about-link" href="' + REPO_URL + '/issues" target="_blank" rel="noopener">' +
+      '<span class="lic">' + ic('issue',17) + '</span><div class="flex1"><div class="about-lt">问题反馈</div>' +
+      '<div class="about-ls">github.com/WuShuZhiLu/giteax/issues</div></div></a>' +
+    '<a class="about-link" href="' + REPO_URL + '" target="_blank" rel="noopener">' +
+      '<span class="lic" style="color:var(--yellow)">' + ic('star',17) + '</span><div class="flex1"><div class="about-lt">Star 支持</div>' +
+      '<div class="about-ls">去 GitHub 点个 Star 支持开发</div></div><span class="starbtn">' + ic('star',12) + 'Star</span></a>' +
+  '</div></div>';
+}
+
 /* ---------------- render ---------------- */
 function renderRoot(){
   if(S.tab === 'home') return vHome();
@@ -1876,7 +1949,7 @@ function renderTabs(){
 }
 function render(){
   var top = S.stack[S.stack.length - 1];
-  appEl.innerHTML = top ? renderScreen(top) : renderRoot();
+  appEl.innerHTML = (top ? renderScreen(top) : renderRoot()) + (S.overlay === 'about' ? aboutPopup() : '');
   phoneEl.classList.toggle('light', S.theme === 'light');
   renderTabs();
 }
@@ -1973,7 +2046,7 @@ appEl.addEventListener('click', function(e){
     return;
   }
   if(d.closeOverlay){
-    if(el.classList.contains('sheet-mask') && e.target !== el) return;
+    if((el.classList.contains('sheet-mask') || el.classList.contains('about-mask')) && e.target !== el) return;
     S.overlay = null; render(); return;
   }
   if(d.overlay){ S.overlay = d.overlay; render(); return; }
@@ -2037,8 +2110,6 @@ appEl.addEventListener('click', function(e){
     toast(S.issueState[d.toggleIssue] === 'open' ? '已重新打开（原型）' : '已关闭并发表评论（原型）');
     render(); return;
   }
-  if(d.toggle === 'trust'){ S.trustSelf = !S.trustSelf; render(); return; }
-  if(d.toggle === 'http'){ S.allowHttp = !S.allowHttp; render(); return; }
   if(d.toggle === 'notif'){ S.notifOn = !S.notifOn; toast(S.notifOn ? '后台通知已开启（间隔 ' + S.notifInterval + ' 分钟）' : '后台通知已关闭'); render(); return; }
   if(d.toggle === 'quiet'){ S.quiet = !S.quiet; render(); return; }
   if(d.toggle === 'split'){ S.diffSplit = !S.diffSplit; render(); return; }
