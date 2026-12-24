@@ -157,6 +157,13 @@ Format:
 - Added a request-reviewers entry (shown when the server supports it); the PR files tab gained a path filter, split view and ignore-whitespace toggle (`2835eae`)
 - Added `pr_merge_review_test` covering branch / review / reviewer-request / merge API payloads, the merge dialog, conflict disablement, approval review, inline comments, reviewer requests and branch creation / deletion (`2835eae`)
 
+**Commit status & Actions**
+
+- Added commit status / Actions models and API methods: combined status, status list, run list, job list, job logs, re-run and cancel run (`83eca58`)
+- Commit detail, PR header and merge dialog show check status; commit rows lazily load a combined status pill; unsupported endpoints are hidden silently and recorded as capabilities (`83eca58`)
+- Added Actions page and entry: run list (status / event / branch / time), run detail and jobs, job log viewer (copy, long-log truncation), re-run and cancel; unsupported APIs show a notice and a browser fallback (`83eca58`)
+- Added `ci_actions_test` covering model parsing, status / Actions APIs, commit page checks and fallback, PR header and merge dialog status, commit row pill, Actions list / logs / re-run / cancel and unsupported fallback (`83eca58`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
