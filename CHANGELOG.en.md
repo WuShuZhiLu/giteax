@@ -187,6 +187,11 @@ Format:
 - `Session` now persists notification preferences, exposes a change callback and `loadForBackground`; the Android manifest adds `POST_NOTIFICATIONS` and core library desugaring is enabled (`9392e24`)
 - Added `background_notify_test` covering poll baseline / dedupe / cap / quiet hours / routes, `processBackgroundPoll`, preference persistence and callback, and Me tab settings interactions; Android native plugins and desugaring were verified with a debug APK build (`9392e24`)
 
+**Continuous integration**
+
+- Added the GitHub Actions workflow `.github/workflows/ci.yml`: `analyze-test` runs `flutter pub get`, `flutter analyze` and `flutter test`; `build-apk` builds a debug APK with JDK 17 and Gradle caching and uploads the artifact (`2ed534f`)
+- Added the Gitea Actions workflow `.gitea/workflows/ci.yml`: uses domestic mirrors (`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` environment variables and runs `tool/flutter-mirror.sh` in a step to switch the Gradle wrapper and Maven repositories) for dependency install, analysis and tests; Flutter SDK caching is off by default because `actions/cache` support varies across Gitea runners (`2ed534f`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

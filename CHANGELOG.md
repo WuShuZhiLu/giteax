@@ -187,6 +187,11 @@
 - `Session` 新增通知偏好持久化、变化回调与后台会话加载 `loadForBackground`；Android 清单添加 `POST_NOTIFICATIONS` 权限，启用 core library desugaring（`9392e24`）
 - 新增 `background_notify_test` 覆盖轮询基线 / 去重 / 上限 / 免打扰 / 路由、`processBackgroundPoll`、通知偏好读写与回调、「我的」页设置交互；并使用 debug APK 构建验证 Android 原生插件与 desugaring 配置（`9392e24`）
 
+**持续集成**
+
+- 新增 GitHub Actions 工作流 `.github/workflows/ci.yml`：`analyze-test` 执行 `flutter pub get`、`flutter analyze`、`flutter test`；`build-apk` 在 JDK 17 + Gradle 缓存下构建 debug APK 并上传产物（`2ed534f`）
+- 新增 Gitea Actions 工作流 `.gitea/workflows/ci.yml`：使用国内镜像源（`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` 环境变量，并在步骤内执行 `tool/flutter-mirror.sh` 切换 Gradle wrapper 与 Maven 仓库镜像）完成依赖安装、静态检查与测试；Gitea 侧的 `actions/cache` 兼容性因 runner 而异，默认关闭 Flutter SDK 缓存（`2ed534f`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）
