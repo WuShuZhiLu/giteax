@@ -30,6 +30,13 @@ Format:
 
 ### Fixed
 
+**Pagination & multi-version compatibility**
+
+- List pagination now decides the end by accumulating raw item counts against the `X-Total-Count` response header, fixing premature stop after client-side PR filtering and missing data when the server caps `limit`; falls back to the raw page size when the header is absent (`882211a`)
+- Added `PageResult` (items / rawCount / total); `issues` / `pulls` / `commits` gained paged variants, with `PagedListView`, the Issues / PR / Commits tabs and the PR commits tab updated; `userRepos` / `branches` / `issueComments` now page until the total is reached or a page is empty (`882211a`)
+- README discovery now lists the root entries and picks by `^readme(\.[a-z0-9]+)?$` (case-insensitive), supporting `README.rst` / `README.txt` / `Readme.md` instead of probing three fixed filenames; the Code tab and About tab share `api.readme()` (`882211a`)
+- Added `api_compat_test`, `paged_list_test` and the `fake_gitea` test adapter: cover `X-Total-Count` paging, capped `limit`, PR filtering, README discovery and `userRepos` org merging (`882211a`)
+
 **Repository README**
 
 - The README preview on the repository Code tab is now fully tappable, and the static label on the section header is replaced by a real "View all" button; previously the Markdown text-selection gesture swallowed outer taps, so tapping the body did nothing (`0a5fe16`)

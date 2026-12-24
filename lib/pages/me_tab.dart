@@ -62,7 +62,9 @@ class MeTab extends ConsumerWidget {
                       const SizedBox(height: 3),
                       Text(
                         s.loggedIn
-                            ? '${user?.login ?? ''} · 已连接 · token 有效'
+                            ? '${user?.login ?? ''} · 已连接'
+                                '${s.serverVersion.isEmpty ? '' : ' · Gitea ${s.serverVersion}'}'
+                                ' · token 有效'
                             : '未连接',
                         style: TextStyle(
                           fontSize: 11.5,

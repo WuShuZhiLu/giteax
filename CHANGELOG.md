@@ -30,6 +30,13 @@
 
 ### 修复
 
+**分页与多版本兼容**
+
+- 列表分页改用响应头 `X-Total-Count` 累计原始条数判定结束，修复客户端过滤 PR 后条数变少导致提前停止翻页、以及服务端压缩 `limit` 时漏数据的问题；没有该响应头时按本页原始条数兜底（`882211a`）
+- 新增 `PageResult`（items / rawCount / total），`issues` / `pulls` / `commits` 提供分页版本，`PagedListView`、Issues / PR / 提交列表与 PR 提交页同步改造；`userRepos` / `branches` / `issueComments` 改为达到总数或翻到空页为止（`882211a`）
+- README 改为先列根目录条目、按 `^readme(\.扩展名)?$`（忽略大小写）挑选，支持 `README.rst` / `README.txt` / `Readme.md` 等命名，不再只探测三个固定文件名；代码页与「关于」tab 共用 `api.readme()`（`882211a`）
+- 新增 `api_compat_test`、`paged_list_test` 与 `fake_gitea` 测试适配器：覆盖 `X-Total-Count` 分页、服务端压缩 `limit`、PR 过滤、README 发现与 `userRepos` 合并组织仓库（`882211a`）
+
 **仓库 README**
 
 - 仓库代码页 README 预览改为整卡可点，并把标题右侧的静态文案换成可点击的「查看全文」按钮；此前 Markdown 的文字选择手势会吞掉外层点击，点正文没有任何反应（`0a5fe16`）

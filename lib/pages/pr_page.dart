@@ -267,6 +267,7 @@ class _PrFilesTab extends ConsumerStatefulWidget {
 class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
   DiffDoc? _doc;
   bool _loading = true;
+  bool _unsupported = false;
   String? _error;
 
   @override
@@ -279,6 +280,7 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
     setState(() {
       _loading = true;
       _error = null;
+      _unsupported = false;
     });
     try {
       final diff = await ref
@@ -293,8 +295,9 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e is ApiException ? e.message : '$e';
         _loading = false;
+        _unsupported = e is ApiException && e.unsupported;
+        _error = e is ApiException ? e.message : '$e';
       });
     }
   }
@@ -315,7 +318,11 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
           if (_loading)
             const LoadingView()
           else if (_error != null)
-            ErrorView(message: _error!, onRetry: _load)
+            _unsupported
+                ? ReadOnlyNote(
+                    '当前服务器版本不支持在线查看 PR 差异，可升级 Gitea 或在网页端查看。\n$_error',
+                  )
+                : ErrorView(message: _error!, onRetry: _load)
           else if (doc != null) ...[
             if (sum != null && doc.files.isNotEmpty)
               Padding(

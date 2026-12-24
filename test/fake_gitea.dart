@@ -38,8 +38,11 @@ class FakeGiteaAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Dio fakeDio(FakeGiteaAdapter adapter) {
-  final d = Dio(BaseOptions(baseUrl: 'https://gitea.example.com/api/v1'));
+Dio fakeDio(
+  FakeGiteaAdapter adapter, {
+  String baseUrl = 'https://gitea.example.com/api/v1',
+}) {
+  final d = Dio(BaseOptions(baseUrl: baseUrl));
   d.httpClientAdapter = adapter;
   return d;
 }

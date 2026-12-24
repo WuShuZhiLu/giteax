@@ -4,9 +4,12 @@ import 'models.dart';
 import 'session.dart';
 
 class ApiException implements Exception {
-  ApiException(this.message, {this.status});
+  ApiException(this.message, {this.status, this.unsupported = false});
   final String message;
   final int? status;
+
+  /// 服务端不支持该接口（404/405/501 一类端点缺失，常见于旧版本 Gitea）。
+  final bool unsupported;
 
   @override
   String toString() => message;
@@ -43,7 +46,20 @@ ApiException mapDioError(DioException e) {
   }
   if (st == 401) return ApiException('认证失败：token 无效或已过期（$msg）', status: st);
   if (st == 403) return ApiException('没有权限：$msg', status: st);
-  if (st == 404) return ApiException('资源不存在或接口不可用：$msg', status: st);
+  if (st == 404) {
+    return ApiException(
+      '资源不存在或该服务器版本不支持此接口：$msg',
+      status: st,
+      unsupported: true,
+    );
+  }
+  if (st == 405 || st == 501) {
+    return ApiException(
+      '该服务器版本不支持此接口（HTTP $st）：$msg',
+      status: st,
+      unsupported: true,
+    );
+  }
   if (st == 409) return ApiException('仓库为空或状态冲突：$msg', status: st);
   if (st == 422) return ApiException('请求参数不被服务器接受：$msg', status: st);
   if (st == 429) return ApiException('请求过于频繁，请稍后再试', status: st);
@@ -147,6 +163,15 @@ class GiteaApi {
       if (total != null && rawSeen >= total) break;
     }
     return out;
+  }
+
+  /// 服务端版本号（`GET /version`，1.21 与 28.x 都返回 `{version}`）；失败返回空串。
+  Future<String> version() async {
+    try {
+      final d = await _get('/version');
+      if (d is Map) return '${d['version'] ?? ''}'.trim();
+    } catch (_) {}
+    return '';
   }
 
   Future<GiteaUser> me() async {

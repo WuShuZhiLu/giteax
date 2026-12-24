@@ -25,6 +25,7 @@ class Session extends ChangeNotifier {
   bool trustSelf = true;
   bool allowHttp = true;
   String themeMode = 'system';
+  String serverVersion = '';
   bool ready = false;
   bool loggedIn = false;
   GiteaUser? user;
@@ -54,7 +55,12 @@ class Session extends ChangeNotifier {
   int get unreadCount =>
       (notifications ?? const <AppNotification>[]).where((n) => n.unread).length;
 
+  @visibleForTesting
+  Dio Function(String srv, String tok, bool trust)? debugMakeDio;
+
   Dio _makeDio(String srv, String tok, bool trust) {
+    final f = debugMakeDio;
+    if (f != null) return f(srv, tok, trust);
     final d = Dio(BaseOptions(
       baseUrl: '$srv/api/v1',
       connectTimeout: const Duration(seconds: 15),
@@ -83,6 +89,7 @@ class Session extends ChangeNotifier {
     trustSelf = p.getBool('trustSelf') ?? true;
     allowHttp = p.getBool('allowHttp') ?? true;
     themeMode = p.getString('themeMode') ?? 'system';
+    serverVersion = p.getString('serverVersion') ?? '';
     recentRepos = _parseRecents(p.getString('recentRepos'));
     localReadNotifs = _parseIntSet(p.getString('localRead'));
     final cachedUser = p.getString('user');
@@ -102,12 +109,17 @@ class Session extends ChangeNotifier {
       try {
         final u = await api.me();
         user = u;
+        serverVersion = await api.version();
         await p.setString('user', jsonEncode(u.toJson()));
+        if (serverVersion.isNotEmpty) {
+          await p.setString('serverVersion', serverVersion);
+        }
       } on ApiException catch (e) {
         if (e.status == 401 || e.status == 403) {
           loggedIn = false;
           user = null;
           token = '';
+          serverVersion = '';
           try {
             await _secure.delete(key: 'token');
           } catch (_) {}
@@ -185,6 +197,11 @@ class Session extends ChangeNotifier {
     allowHttp = allow;
     _dio = testDio;
     user = u;
+    try {
+      serverVersion = await api.version();
+    } catch (_) {
+      serverVersion = '';
+    }
     loggedIn = true;
     repos = null;
     reposError = null;
@@ -202,6 +219,7 @@ class Session extends ChangeNotifier {
       await p.setBool('trustSelf', trustSelf);
       await p.setBool('allowHttp', allowHttp);
       await p.setString('user', jsonEncode(u.toJson()));
+      await p.setString('serverVersion', serverVersion);
       await p.remove('recentRepos');
       await p.remove('localRead');
     }
@@ -214,6 +232,7 @@ class Session extends ChangeNotifier {
     loggedIn = false;
     user = null;
     token = '';
+    serverVersion = '';
     repos = null;
     reposError = null;
     notifications = null;
@@ -226,6 +245,7 @@ class Session extends ChangeNotifier {
     final p = _prefs;
     if (p != null) {
       await p.remove('user');
+      await p.remove('serverVersion');
       await p.remove('localRead');
       await p.remove('recentRepos');
     }

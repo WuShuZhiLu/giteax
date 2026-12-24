@@ -30,20 +30,15 @@ class _CommitPageState extends ConsumerState<CommitPage> {
   Commit? _commit;
   DiffDoc? _doc;
   bool _loading = true;
+  bool _diffLoading = false;
+  bool _diffUnsupported = false;
+  String? _diffError;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _load();
-  }
-
-  Future<String> _safeDiff(GiteaApi api) async {
-    try {
-      return await api.commitDiff(widget.owner, widget.name, widget.sha);
-    } catch (_) {
-      return '';
-    }
   }
 
   Future<void> _load() async {
@@ -53,23 +48,44 @@ class _CommitPageState extends ConsumerState<CommitPage> {
     });
     final api = ref.read(sessionProvider).api;
     try {
-      final res = await Future.wait<dynamic>([
-        api.commit(widget.owner, widget.name, widget.sha),
-        _safeDiff(api),
-      ]);
+      final commit = await api.commit(widget.owner, widget.name, widget.sha);
       if (!mounted) return;
-      final commit = res[0] as Commit;
-      final diff = res[1] as String;
       setState(() {
         _commit = commit;
-        _doc = parseUnifiedDiff(diff);
         _loading = false;
       });
+      await _loadDiff(api);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e is ApiException ? e.message : '$e';
         _loading = false;
+      });
+    }
+  }
+
+  /// 差异单独加载：失败不影响提交信息展示，并区分「服务器不支持该接口」与
+  /// 「网络等其他错误」。
+  Future<void> _loadDiff(GiteaApi api) async {
+    setState(() {
+      _diffLoading = true;
+      _diffError = null;
+      _diffUnsupported = false;
+      _doc = null;
+    });
+    try {
+      final diff = await api.commitDiff(widget.owner, widget.name, widget.sha);
+      if (!mounted) return;
+      setState(() {
+        _doc = parseUnifiedDiff(diff);
+        _diffLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _diffLoading = false;
+        _diffUnsupported = e is ApiException && e.unsupported;
+        _diffError = e is ApiException ? e.message : '$e';
       });
     }
   }
@@ -111,11 +127,12 @@ class _CommitPageState extends ConsumerState<CommitPage> {
   }
 
   Widget _body(BuildContext context, GiteaxColors c, Commit commit) {
-    final doc = _doc ?? DiffDoc(files: const [], truncated: false);
-    final sum = summarizeDiff(doc.files);
-    final files = doc.files.isNotEmpty ? sum.files : commit.fileCount;
-    final additions = doc.files.isNotEmpty ? sum.additions : commit.additions;
-    final deletions = doc.files.isNotEmpty ? sum.deletions : commit.deletions;
+    final doc = _doc;
+    final sum = doc == null ? null : summarizeDiff(doc.files);
+    final hasDiff = doc != null && doc.files.isNotEmpty;
+    final files = hasDiff ? sum!.files : commit.fileCount;
+    final additions = hasDiff ? sum!.additions : commit.additions;
+    final deletions = hasDiff ? sum!.deletions : commit.deletions;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -191,7 +208,25 @@ class _CommitPageState extends ConsumerState<CommitPage> {
               ],
             ),
           ),
-          if (doc.files.isNotEmpty) ...[
+          if (_diffLoading)
+            const LoadingView()
+          else if (_diffError != null) ...[
+            const SizedBox(height: 10),
+            if (_diffUnsupported)
+              ReadOnlyNote(
+                '当前服务器版本不支持在线查看差异，可升级 Gitea 或在网页端查看该提交。\n$_diffError',
+              )
+            else ...[
+              ReadOnlyNote('差异加载失败：$_diffError'),
+              Center(
+                child: TextButton(
+                  onPressed: () =>
+                      _loadDiff(ref.read(sessionProvider).api),
+                  child: const Text('重试'),
+                ),
+              ),
+            ],
+          ] else if (hasDiff) ...[
             const SectionHeader('文件变更'),
             DiffView(doc: doc),
           ] else
