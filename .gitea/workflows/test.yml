@@ -1,8 +1,9 @@
-name: CI
+name: Test
 
+# 测试与静态检查（Gitea，国内镜像源）：
+# - 合并前（PR）自动执行；
+# - 其余时候在 Actions 页面手动触发（workflow_dispatch）。
 on:
-  push:
-    branches: [develop, master]
   pull_request:
     branches: [develop, master]
   workflow_dispatch:
