@@ -206,6 +206,10 @@ Format:
 
 ### Fixed
 
+**Markdown links & images**
+
+- Fixed `object does not exist` when tapping a relative hyperlink in a Markdown document: `Uri.path` preserves percent escapes, so Chinese/space file names (e.g. `00-AI%E4%B8%8E...md`) were placed into routes and re-encoded into `%25E4...`, requesting a non-existent repository path; relative/root-relative links and image sources now use the decoded `pathSegments` so encoding happens only once, with tests for percent-encoded links/images and an encoded relative link tap (`1e510e7`)
+
 **Startup & login**
 
 - Fixed the splash screen hanging on a fresh install: with an empty `server`, `_makeDio` built Dio with a relative `baseUrl` and threw before `init()` could set `ready`; an empty server now falls back to a placeholder address (`8e91379`)
