@@ -117,6 +117,14 @@ Format:
 - Added the `FileSearchPage` file search page (route `/repo/:owner/:name/files`): filters by multiple space-separated keywords against the path / filename (AND, case-insensitive) and opens the file page on tap, with an explicit message when the endpoint is unsupported (`ebe350f`)
 - Added "Search files" entries to the Code tab branch row and the tree page AppBar; added `search_enhance_test` covering history persistence/cap/clear, the tree API, file search filtering/navigation/unsupported handling and both entry points (`ebe350f`)
 
+**UI, filters & organizations**
+
+- Login page gained an HTTPS/HTTP scheme selector sharing the same address placeholder, prefills the last server address and shows auto-login errors with retry (`030f0ee`)
+- Repos tab search scope and list filters (all / recent) are collapsed behind a filter button by default to keep the list unobstructed (`030f0ee`)
+- Repos tab gained an organizations section; the organization page shows the org profile and its repositories with refresh and error states (`030f0ee`)
+- Removed "read-only mode / v1 read-only" copy and the star placeholder across UI and docs; fixed branch row overflow on long branch names in Code / Commits tabs (`030f0ee`)
+- Home notification section now shows loading errors with retry; added `orgs_test` and updated login, filter and file page tests (`030f0ee`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

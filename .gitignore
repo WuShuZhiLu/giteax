@@ -51,6 +51,9 @@ app.*.map.json
 /dist/
 *.apk
 
+# 本地镜像切换标记
+/.giteax-mirror
+
 # Android 本地缓存
 /android/.kotlin/
 /android/app/build/
