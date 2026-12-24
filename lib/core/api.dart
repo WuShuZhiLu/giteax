@@ -600,11 +600,131 @@ class GiteaApi {
     return Issue.fromJson(asMap(resp.data));
   }
 
+  /// 编辑工单 / PR（`PATCH /repos/{o}/{r}/issues/{num}`）。
+  /// 只发送显式传入的字段；[milestoneId] 为 0 表示清除里程碑。
+  Future<Issue> editIssue(
+    String o,
+    String r,
+    int num, {
+    String? title,
+    String? body,
+    String? state,
+    List<int>? labelIds,
+    List<String>? assignees,
+    int? milestoneId,
+    String? dueDate,
+    bool clearDueDate = false,
+  }) async {
+    final data = <String, dynamic>{
+      'title': ?title,
+      'body': ?body,
+      'state': ?state,
+      'labels': ?labelIds,
+      'assignees': ?assignees,
+      'milestone': ?milestoneId,
+      'due_date': ?dueDate,
+      if (clearDueDate) 'due_date': null,
+    };
+    final resp = await _request(() => _d.patch(
+          '${_repo(o, r)}/issues/$num',
+          data: data,
+        ));
+    final d = resp.data;
+    if (d is Map && d['number'] != null) return Issue.fromJson(asMap(d));
+    return issue(o, r, num);
+  }
+
+  /// 修改自己的评论（`PATCH /repos/{o}/{r}/issues/comments/{id}`）。
+  Future<Comment> editComment(
+    String o,
+    String r,
+    int id,
+    String body,
+  ) async {
+    final resp = await _request(() => _d.patch(
+          '${_repo(o, r)}/issues/comments/$id',
+          data: {'body': body},
+        ));
+    final d = resp.data;
+    if (d is Map && (d['id'] != null || d['body'] != null)) {
+      return Comment.fromJson(asMap(d));
+    }
+    return Comment(
+      id: id,
+      userLogin: '',
+      userAvatar: '',
+      body: body,
+      createdAt: null,
+    );
+  }
+
+  /// 删除自己的评论（`DELETE /repos/{o}/{r}/issues/comments/{id}`）。
+  Future<void> deleteComment(String o, String r, int id) async {
+    await _request(() => _d.delete('${_repo(o, r)}/issues/comments/$id'));
+  }
+
+  /// 仓库标签（`GET /repos/{o}/{r}/labels`）。
+  Future<List<IssueLabel>> repoLabels(String o, String r) async {
+    final raw = await _collect('${_repo(o, r)}/labels', limit: 50, maxPages: 4);
+    return raw
+        .map((e) => IssueLabel.fromJson(asMap(e)))
+        .where((l) => l.id > 0 && l.name.isNotEmpty)
+        .toList();
+  }
+
+  /// 仓库里程碑（`GET /repos/{o}/{r}/milestones`）。
+  Future<List<Milestone>> repoMilestones(String o, String r) async {
+    final raw = await _collect(
+      '${_repo(o, r)}/milestones',
+      query: {'state': 'open'},
+      limit: 50,
+      maxPages: 4,
+    );
+    return raw
+        .map((e) => Milestone.fromJson(asMap(e)))
+        .where((m) => m.id > 0)
+        .toList();
+  }
+
+  /// 可指派用户（优先 `/assignees`，旧版不支持时回退 `/collaborators`）。
+  Future<List<GiteaUser>> repoAssignees(String o, String r) async {
+    List<dynamic> raw;
+    try {
+      raw = await _collect('${_repo(o, r)}/assignees', limit: 50, maxPages: 4);
+    } on ApiException catch (e) {
+      if (!e.unsupported) rethrow;
+      raw = await _collect('${_repo(o, r)}/collaborators', limit: 50, maxPages: 4);
+    }
+    final seen = <String>{};
+    final out = <GiteaUser>[];
+    for (final e in raw) {
+      final u = GiteaUser.fromJson(asMap(e));
+      if (u.login.isNotEmpty && seen.add(u.login)) out.add(u);
+    }
+    return out;
+  }
+
   /// 合并合并请求（`PUT /repos/{o}/{r}/pulls/{num}/merge`）。
-  Future<void> mergePull(String o, String r, int num) async {
+  Future<void> mergePull(
+    String o,
+    String r,
+    int num, {
+    String method = 'merge',
+    String? title,
+    String? message,
+    bool deleteBranch = false,
+  }) async {
+    final data = <String, dynamic>{'Do': method};
+    if (title != null && title.isNotEmpty) {
+      data['merge_title_field'] = title;
+    }
+    if (message != null && message.isNotEmpty) {
+      data['merge_message_field'] = message;
+    }
+    if (deleteBranch) data['delete_branch_after_merge'] = true;
     await _request(() => _d.put(
           '${_repo(o, r)}/pulls/$num/merge',
-          data: {'Do': 'merge'},
+          data: data,
         ));
   }
 

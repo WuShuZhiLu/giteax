@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'accounts.dart';
 import 'api.dart';
 import 'cache.dart';
+import 'capabilities.dart';
 import 'l10n.dart';
 import 'models.dart';
 
@@ -21,6 +22,13 @@ class Session extends ChangeNotifier {
 
   final FlutterSecureStorage _secure = const FlutterSecureStorage();
   final ResponseCache cache = ResponseCache();
+
+  /// 服务端能力探测结果（会话级负缓存，登录 / 切换账号时重置）。
+  final Capabilities capabilities = Capabilities();
+
+  /// 本地草稿：key 为 `server|scope|target`，value 为文本正文。
+  Map<String, String> drafts = {};
+  static const int maxDrafts = 60;
   late final GiteaApi api = GiteaApi(this);
   SharedPreferences? _prefs;
   Dio? _dio;
@@ -166,6 +174,7 @@ class Session extends ChangeNotifier {
         );
         localReadNotifs = _parseIntSet(p.getString('localRead'));
         prViewedFiles = _parsePrViewed(p.getString('prViewed'));
+        drafts = _parseDrafts(p.getString('drafts'));
       }
 
       // Token 只存在系统加密存储（flutter_secure_storage，Android 上由 Keystore 保护）。
@@ -357,6 +366,7 @@ class Session extends ChangeNotifier {
       serverVersion = '';
     }
     loggedIn = true;
+    capabilities.reset();
     repos = null;
     orgs = null;
     reposError = null;
@@ -368,6 +378,7 @@ class Session extends ChangeNotifier {
     recentRepos = [];
     localReadNotifs = {};
     prViewedFiles = {};
+    await _clearDrafts();
 
     await _secureWrite('token', token);
     final p = _prefs;
@@ -399,6 +410,7 @@ class Session extends ChangeNotifier {
     activeAccountId = null;
     loggedIn = false;
     cache.clear();
+    capabilities.reset();
     user = null;
     token = '';
     serverVersion = '';
@@ -413,6 +425,7 @@ class Session extends ChangeNotifier {
     localReadNotifs = {};
     prViewedFiles = {};
     recentRepos = [];
+    await _clearDrafts();
     await _secureDelete('token');
     final p = _prefs;
     if (p != null) {
@@ -455,6 +468,7 @@ class Session extends ChangeNotifier {
     allowHttp = acc.allowHttp;
     _dio = d;
     cache.clear();
+    capabilities.reset();
     user = u;
     activeAccountId = acc.id;
     loggedIn = true;
@@ -469,6 +483,7 @@ class Session extends ChangeNotifier {
     recentRepos = [];
     localReadNotifs = {};
     prViewedFiles = {};
+    await _clearDrafts();
     try {
       serverVersion = await api.version();
     } catch (_) {
@@ -831,6 +846,56 @@ class Session extends ChangeNotifier {
       final list = jsonDecode(raw);
       if (list is List) {
         return list.map((e) => e is int ? e : int.tryParse('$e') ?? -1).where((e) => e >= 0).toSet();
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  /// 草稿 key：按服务器 + 作用域 + 目标隔离，避免多账号 / 多仓库串稿。
+  String draftKey(String scope, {String target = ''}) =>
+      '$server|$scope|$target';
+
+  String draft(String key) => drafts[key] ?? '';
+
+  /// 保存草稿；空文本等价于清除。超过 [maxDrafts] 时丢弃最早写入的条目。
+  Future<void> saveDraft(String key, String text) async {
+    if (text.trim().isEmpty) {
+      await clearDraft(key);
+      return;
+    }
+    final next = <String, String>{...drafts, key: text};
+    while (next.length > maxDrafts) {
+      next.remove(next.keys.first);
+    }
+    drafts = next;
+    await _prefs?.setString('drafts', jsonEncode(drafts));
+  }
+
+  Future<void> clearDraft(String key) async {
+    if (!drafts.containsKey(key)) return;
+    final next = <String, String>{...drafts}..remove(key);
+    drafts = next;
+    await _prefs?.setString('drafts', jsonEncode(drafts));
+  }
+
+  Future<void> _clearDrafts() async {
+    drafts = {};
+    await _prefs?.remove('drafts');
+  }
+
+  Map<String, String> _parseDrafts(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final m = jsonDecode(raw);
+      if (m is Map) {
+        final out = <String, String>{};
+        for (final e in m.entries) {
+          final v = '${e.value}';
+          if (v.trim().isEmpty) continue;
+          out['${e.key}'] = v;
+          if (out.length >= maxDrafts) break;
+        }
+        return out;
       }
     } catch (_) {}
     return {};

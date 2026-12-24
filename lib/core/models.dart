@@ -347,7 +347,8 @@ class FileData {
 }
 
 class IssueLabel {
-  const IssueLabel({required this.name, required this.color});
+  const IssueLabel({this.id = 0, required this.name, required this.color});
+  final int id;
   final String name;
   final int color;
 
@@ -356,10 +357,34 @@ class IssueLabel {
     if (hex.length == 6) hex = 'FF$hex';
     final v = int.tryParse(hex, radix: 16);
     return IssueLabel(
+      id: _i(j['id']),
       name: _s(j['name']),
       color: v ?? 0xFF8B949E,
     );
   }
+}
+
+/// 仓库里程碑（`/repos/{o}/{r}/milestones`）。
+class Milestone {
+  const Milestone({
+    required this.id,
+    required this.title,
+    required this.state,
+    required this.dueDate,
+  });
+  final int id;
+  final String title;
+  final String state;
+  final DateTime? dueDate;
+
+  bool get isOpen => state != 'closed';
+
+  factory Milestone.fromJson(Map<String, dynamic> j) => Milestone(
+        id: _i(j['id']),
+        title: _s(j['title']),
+        state: _s(j['state']).isEmpty ? 'open' : _s(j['state']),
+        dueDate: _dt(j['due_date']),
+      );
 }
 
 class Comment {
@@ -465,6 +490,9 @@ class Issue {
     required this.isPull,
     this.repoFullName = '',
     this.assignees = const [],
+    this.milestoneId = 0,
+    this.milestoneTitle = '',
+    this.dueDate,
   });
   final int number;
   final String title;
@@ -485,10 +513,18 @@ class Issue {
   /// 指派人登录名列表（来自 `assignees`，旧版无该字段时回退 `assignee`）。
   final List<String> assignees;
 
+  /// 里程碑 id / 标题（无里程碑时 id 为 0）。
+  final int milestoneId;
+  final String milestoneTitle;
+
+  /// 截止日期（`due_date`）。
+  final DateTime? dueDate;
+
   bool get isOpen => state == 'open';
 
   factory Issue.fromJson(Map<String, dynamic> j) {
     final u = asMap(j['user']);
+    final ms = asMap(j['milestone']);
     return Issue(
       number: _i(j['number']),
       title: _s(j['title']),
@@ -508,6 +544,9 @@ class Issue {
       isPull: j['pull_request'] != null,
       repoFullName: _s(asMap(j['repository'])['full_name']),
       assignees: _logins(j),
+      milestoneId: _i(ms['id']),
+      milestoneTitle: _s(ms['title']),
+      dueDate: _dt(j['due_date']),
     );
   }
 }
@@ -549,6 +588,12 @@ class Pull {
     required this.isDraft,
     this.labels = const [],
     this.assignees = const [],
+    this.milestoneId = 0,
+    this.milestoneTitle = '',
+    this.dueDate,
+    this.mergeable = true,
+    this.headSha = '',
+    this.baseSha = '',
   });
   final int number;
   final String title;
@@ -571,11 +616,20 @@ class Pull {
   /// PR 列表项在 Gitea 28.x 也带 `labels` 与 `assignees`（旧版可能为空）。
   final List<IssueLabel> labels;
   final List<String> assignees;
+  final int milestoneId;
+  final String milestoneTitle;
+  final DateTime? dueDate;
+
+  /// 是否可合并（`mergeable`）；合并框与冲突提示使用。
+  final bool mergeable;
+  final String headSha;
+  final String baseSha;
 
   factory Pull.fromJson(Map<String, dynamic> j) {
     final u = asMap(j['user']);
     final head = asMap(j['head']);
     final base = asMap(j['base']);
+    final ms = asMap(j['milestone']);
     var headLabel = _s(head['label']);
     if (headLabel.isEmpty) {
       headLabel = _s(head['ref']).replaceFirst('refs/heads/', '');
@@ -606,6 +660,12 @@ class Pull {
               .toList()
           : const [],
       assignees: _logins(j),
+      milestoneId: _i(ms['id']),
+      milestoneTitle: _s(ms['title']),
+      dueDate: _dt(j['due_date']),
+      mergeable: j['mergeable'] == null ? true : _b(j['mergeable']),
+      headSha: _s(head['sha']),
+      baseSha: _s(base['sha']),
     );
   }
 }

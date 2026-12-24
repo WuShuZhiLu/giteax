@@ -14,10 +14,21 @@ class TimelineView extends StatelessWidget {
     super.key,
     required this.events,
     this.linkContext,
+    this.currentUser = '',
+    this.onEditComment,
+    this.onDeleteComment,
   });
 
   final List<TimelineEvent> events;
   final LinkContext? linkContext;
+
+  /// 当前登录用户 login；与评论作者一致时显示编辑 / 删除菜单。
+  final String currentUser;
+  final void Function(Comment comment)? onEditComment;
+  final void Function(Comment comment)? onDeleteComment;
+
+  bool _mine(String login) =>
+      currentUser.isNotEmpty && login.toLowerCase() == currentUser.toLowerCase();
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +38,20 @@ class TimelineView extends StatelessWidget {
         for (final e in events) ...[
           const SizedBox(height: 10),
           if (e.type == 'comment')
-            CommentCard(comment: e.toComment(), linkContext: linkContext)
+            Builder(builder: (_) {
+              final cm = e.toComment();
+              final mine = _mine(cm.userLogin) && cm.id > 0;
+              return CommentCard(
+                comment: cm,
+                linkContext: linkContext,
+                onEdit: mine && onEditComment != null
+                    ? () => onEditComment!(cm)
+                    : null,
+                onDelete: mine && onDeleteComment != null
+                    ? () => onDeleteComment!(cm)
+                    : null,
+              );
+            })
           else
             _EventRow(event: e),
         ],
@@ -63,6 +87,12 @@ class _EventRow extends StatelessWidget {
         return Icons.flag_outlined;
       case 'referenced':
         return Icons.link;
+      case 'reviewed':
+        return Icons.rate_review_outlined;
+      case 'review_requested':
+        return Icons.person_add_alt;
+      case 'review_request_removed':
+        return Icons.person_off_outlined;
       default:
         return Icons.bolt_outlined;
     }
@@ -123,6 +153,12 @@ class _EventRow extends StatelessWidget {
               {'who': who, 'sha': short});
         }
         return t('widgets.timeline.referencedThis', {'who': who});
+      case 'reviewed':
+        return t('widgets.timeline.reviewed', {'who': who});
+      case 'review_requested':
+        return t('widgets.timeline.reviewRequested', {'who': who});
+      case 'review_request_removed':
+        return t('widgets.timeline.reviewRequestRemoved', {'who': who});
       default:
         return t('widgets.timeline.triggered', {'who': who, 'type': event.type});
     }

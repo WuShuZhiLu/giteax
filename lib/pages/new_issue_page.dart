@@ -6,6 +6,7 @@ import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import '../widgets/markdown_editor.dart';
 
 class NewIssuePage extends ConsumerStatefulWidget {
   const NewIssuePage({super.key, required this.owner, required this.name});
@@ -22,6 +23,21 @@ class _NewIssuePageState extends ConsumerState<NewIssuePage> {
   final TextEditingController _body = TextEditingController();
   bool _busy = false;
   String? _error;
+  late String _titleKey;
+  late String _bodyKey;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = ref.read(sessionProvider);
+    final target = '${widget.owner}/${widget.name}';
+    _titleKey = s.draftKey('issue:new:title', target: target);
+    _bodyKey = s.draftKey('issue:new:body', target: target);
+    _title.text = s.draft(_titleKey);
+    _body.text = s.draft(_bodyKey);
+    _title.addListener(() => ref.read(sessionProvider).saveDraft(_titleKey, _title.text));
+    _body.addListener(() => ref.read(sessionProvider).saveDraft(_bodyKey, _body.text));
+  }
 
   @override
   void dispose() {
@@ -40,13 +56,17 @@ class _NewIssuePageState extends ConsumerState<NewIssuePage> {
       _busy = true;
       _error = null;
     });
+    final s = ref.read(sessionProvider);
     try {
-      await ref.read(sessionProvider).api.createIssue(
+      await s.api.createIssue(
             widget.owner,
             widget.name,
             title: title,
             body: _body.text.trim(),
           );
+      await s.clearDraft(_titleKey);
+      await s.clearDraft(_bodyKey);
+      s.cache.clear();
       if (mounted) {
         showToast(context, t('detail.issueCreated'));
         Navigator.of(context).pop(true);
@@ -87,16 +107,12 @@ class _NewIssuePageState extends ConsumerState<NewIssuePage> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            MarkdownEditor(
               controller: _body,
+              labelText: t('detail.issueBody'),
+              hintText: t('detail.issueBody'),
               minLines: 5,
               maxLines: 12,
-              style: const TextStyle(fontSize: 13.5),
-              decoration: InputDecoration(
-                labelText: t('detail.issueBody'),
-                alignLabelWithHint: true,
-                border: const OutlineInputBorder(),
-              ),
             ),
             if (_error != null)
               Padding(

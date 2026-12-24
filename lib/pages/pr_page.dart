@@ -15,6 +15,7 @@ import '../widgets/diff_view.dart';
 import '../widgets/markdown_view.dart';
 import '../widgets/paged_list.dart';
 import '../widgets/timeline_view.dart';
+import 'edit_issue_page.dart';
 
 class PrPage extends ConsumerStatefulWidget {
   const PrPage({
@@ -81,6 +82,19 @@ class _PrPageState extends ConsumerState<PrPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openEdit() async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditIssuePage(
+          owner: widget.owner,
+          name: widget.name,
+          number: widget.number,
+        ),
+      ),
+    );
+    if (changed == true && mounted) await _load();
   }
 
   Future<void> _merge() async {
@@ -245,6 +259,12 @@ class _PrPageState extends ConsumerState<PrPage> {
           ],
         ),
         actions: [
+          if (p != null)
+            IconButton(
+              tooltip: t('common.edit'),
+              onPressed: _busy ? null : _openEdit,
+              icon: Icon(Icons.edit_outlined, color: c.muted),
+            ),
           if (p != null && !p.merged && p.state == 'open')
             IconButton(
               tooltip: t('detail.mergePull'),
