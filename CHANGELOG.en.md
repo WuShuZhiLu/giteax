@@ -30,6 +30,13 @@ Format:
 
 ### Fixed
 
+**Diff viewing & server version**
+
+- `ApiException` gained an `unsupported` flag (404/405/501); error mapping now distinguishes "endpoint not supported" from "resource not found" (`2bbbcda`)
+- Diff loading on the commit page and PR files tab is now independent: unsupported servers get an explicit message and network errors can be retried, instead of silently showing "no differences" (`2bbbcda`)
+- Sign-in and startup record and persist the server version via `GET /version`; the Me tab shows the Gitea version (`2bbbcda`)
+- Added tests for HTTPS-first sign-in with HTTP fallback when plaintext is allowed (`Session.debugMakeDio` injection) plus `version_compat_test` and `diff_degrade_test` (`2bbbcda`)
+
 **Pagination & multi-version compatibility**
 
 - List pagination now decides the end by accumulating raw item counts against the `X-Total-Count` response header, fixing premature stop after client-side PR filtering and missing data when the server caps `limit`; falls back to the raw page size when the header is absent (`882211a`)

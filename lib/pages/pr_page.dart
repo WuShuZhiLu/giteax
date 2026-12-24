@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/diff.dart';
+import '../core/links.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -169,6 +170,11 @@ class _PrPageState extends ConsumerState<PrPage> {
 
   Widget _convTab(BuildContext context, GiteaxColors c, Pull p) {
     final comments = _comments ?? const <Comment>[];
+    final linkCtx = LinkContext(
+      server: ref.read(sessionProvider).server,
+      owner: widget.owner,
+      repo: widget.name,
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -179,11 +185,11 @@ class _PrPageState extends ConsumerState<PrPage> {
           if (p.body.trim().isNotEmpty)
             CardBox(
               margin: const EdgeInsets.only(top: 10),
-              child: MarkdownView(data: p.body),
+              child: MarkdownView(data: p.body, linkContext: linkCtx),
             ),
           ...comments.map((cm) => Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: CommentCard(comment: cm),
+                child: CommentCard(comment: cm, linkContext: linkCtx),
               )),
           const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
         ],

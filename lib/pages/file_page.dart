@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
+import '../core/links.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -174,7 +175,16 @@ class _FilePageState extends ConsumerState<FilePage> {
           const SizedBox(height: 10),
           CardBox(
             padding: const EdgeInsets.all(12),
-            child: MarkdownView(data: f.text),
+            child: MarkdownView(
+              data: f.text,
+              linkContext: LinkContext(
+                server: ref.read(sessionProvider).server,
+                owner: widget.owner,
+                repo: widget.name,
+                ref: widget.ref,
+                basePath: widget.path,
+              ),
+            ),
           ),
         ],
       );

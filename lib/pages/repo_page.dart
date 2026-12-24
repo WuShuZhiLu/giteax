@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/links.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -910,6 +911,13 @@ class _AboutTabState extends ConsumerState<AboutTab> {
   Widget build(BuildContext context) {
     final c = context.gc;
     final repo = widget.repo;
+    final linkCtx = LinkContext(
+      server: ref.read(sessionProvider).server,
+      owner: widget.owner,
+      repo: widget.name,
+      ref: widget.branch,
+      basePath: _readmePath ?? 'README.md',
+    );
     final rows = <Widget>[
       _infoRow(context, '描述', repo.description.isEmpty ? '—' : repo.description, c),
       _infoRow(context, '默认分支', repo.defaultBranch, c),
@@ -952,7 +960,7 @@ class _AboutTabState extends ConsumerState<AboutTab> {
               ),
             CardBox(
               padding: const EdgeInsets.all(12),
-              child: MarkdownView(data: _readme!.text),
+              child: MarkdownView(data: _readme!.text, linkContext: linkCtx),
             ),
           ],
         ],

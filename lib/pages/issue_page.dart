@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
+import '../core/links.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -105,6 +106,11 @@ class _IssuePageState extends ConsumerState<IssuePage> {
 
   Widget _body(BuildContext context, GiteaxColors c, Issue issue) {
     final comments = _comments ?? const <Comment>[];
+    final linkCtx = LinkContext(
+      server: ref.read(sessionProvider).server,
+      owner: widget.owner,
+      repo: widget.name,
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -141,11 +147,11 @@ class _IssuePageState extends ConsumerState<IssuePage> {
           CardBox(
             child: issue.body.trim().isEmpty
                 ? Text('（没有描述）', style: TextStyle(fontSize: 12, color: c.faint))
-                : MarkdownView(data: issue.body),
+                : MarkdownView(data: issue.body, linkContext: linkCtx),
           ),
           ...comments.map((cm) => Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: CommentCard(comment: cm),
+                child: CommentCard(comment: cm, linkContext: linkCtx),
               )),
           const ReadOnlyNote('只读模式 · v1 不支持发表评论'),
         ],

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../core/links.dart';
 import '../core/theme.dart';
 
 class MarkdownView extends StatelessWidget {
@@ -9,10 +12,54 @@ class MarkdownView extends StatelessWidget {
     super.key,
     required this.data,
     this.shrinkWrap = true,
+    this.linkContext,
   });
 
   final String data;
   final bool shrinkWrap;
+
+  /// 链接上下文：为空时保持旧行为（点击仅复制链接）。
+  final LinkContext? linkContext;
+
+  void _copy(BuildContext context, String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('链接已复制：$text'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _onTapLink(BuildContext context, String? href) async {
+    if (href == null || href.isEmpty) return;
+    final ctx = linkContext;
+    if (ctx == null) {
+      _copy(context, href);
+      return;
+    }
+    final target = resolveMarkdownLink(href, ctx);
+    switch (target) {
+      case InternalLink(:final route):
+        try {
+          context.push(route);
+        } catch (_) {
+          _copy(context, href);
+        }
+      case ExternalLink(:final uri):
+        var ok = false;
+        try {
+          ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } catch (_) {
+          ok = false;
+        }
+        if (!ok && context.mounted) _copy(context, uri.toString());
+      case AnchorLink(:final fragment):
+        _copy(context, '#$fragment');
+      case UnknownLink():
+        _copy(context, href);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,17 +129,7 @@ class MarkdownView extends StatelessWidget {
       selectable: true,
       shrinkWrap: shrinkWrap,
       styleSheet: sheet,
-      onTapLink: (text, href, title) {
-        if (href != null && href.isNotEmpty) {
-          Clipboard.setData(ClipboardData(text: href));
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('链接已复制：$href'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        }
-      },
+      onTapLink: (text, href, title) => _onTapLink(context, href),
     );
   }
 }

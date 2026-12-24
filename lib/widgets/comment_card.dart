@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/links.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
@@ -7,9 +8,10 @@ import 'common.dart';
 import 'markdown_view.dart';
 
 class CommentCard extends StatelessWidget {
-  const CommentCard({super.key, required this.comment});
+  const CommentCard({super.key, required this.comment, this.linkContext});
 
   final Comment comment;
+  final LinkContext? linkContext;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +51,7 @@ class CommentCard extends StatelessWidget {
           if (comment.body.trim().isEmpty)
             Text('（空评论）', style: TextStyle(fontSize: 12, color: c.faint))
           else
-            MarkdownView(data: comment.body),
+            MarkdownView(data: comment.body, linkContext: linkContext),
         ],
       ),
     );

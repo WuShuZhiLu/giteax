@@ -51,6 +51,15 @@ class _TreePageState extends ConsumerState<TreePage> {
             ref: widget.ref,
           );
       if (!mounted) return;
+      if (list.length == 1 &&
+          list.first.path == widget.path &&
+          !list.first.isDir) {
+        // 链接解析无法预知目标是不是文件：进入目录页后若发现是文件则转到文件页
+        context.pushReplacement(
+          fileRoute(widget.owner, widget.name, list.first.path, widget.ref),
+        );
+        return;
+      }
       setState(() {
         _entries = list;
         _loading = false;
