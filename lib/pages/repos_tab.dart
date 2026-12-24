@@ -30,6 +30,17 @@ class _ReposTabState extends ConsumerState<ReposTab> {
   bool _searching = false;
   String? _searchError;
   String _lastSearch = '';
+  // 搜索范围 / 列表筛选默认折叠，只保留一个筛选按钮，避免长期占用屏幕。
+  bool _filtersExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final s = ref.read(sessionProvider);
+      if (s.orgs == null && !s.orgsLoading) s.refreshOrgs();
+    });
+  }
 
   @override
   void dispose() {
@@ -271,7 +282,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
 
     Future<void> refresh() => _filter == 'recent'
         ? s.refreshRepos(silent: true)
-        : s.refreshRepos();
+        : Future.wait([s.refreshRepos(), s.refreshOrgs()]);
 
     if (_filter == 'recent') {
       final recents = s.recentRepos;
@@ -287,17 +298,27 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     }
 
     final repos = s.repos;
+    if (repos == null && s.reposError != null && !s.reposLoading) {
+      return _scrollBody(context, [
+        ..._orgSection(context, s),
+        ErrorView(message: s.reposError!, onRetry: () => s.refreshRepos()),
+      ], refresh);
+    }
     if (repos == null) {
       if (s.reposLoading) return const LoadingView();
-      if (s.reposError != null) {
-        return ErrorView(message: s.reposError!, onRetry: () => s.refreshRepos());
-      }
-      return _scrollBody(context, const [EmptyView(text: '下拉刷新仓库列表')], refresh);
+      return _scrollBody(context, [
+        ..._orgSection(context, s),
+        const EmptyView(text: '下拉刷新仓库列表'),
+      ], refresh);
     }
     if (repos.isEmpty) {
-      return _scrollBody(context, const [EmptyView(text: '这个账号下还没有仓库')], refresh);
+      return _scrollBody(context, [
+        ..._orgSection(context, s),
+        const EmptyView(text: '这个账号下还没有仓库'),
+      ], refresh);
     }
     return _scrollBody(context, [
+      ..._orgSection(context, s),
       if (s.reposError != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -308,6 +329,101 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         ),
       ..._grouped(repos),
     ], refresh);
+  }
+
+  List<Widget> _orgSection(BuildContext context, Session s) {
+    final c = context.gc;
+    final orgs = s.orgs;
+    if (orgs == null && !s.orgsLoading && s.orgsError == null) {
+      return const [];
+    }
+    final out = <Widget>[
+      SectionHeader(
+        '组织',
+        trailing: orgs == null
+            ? null
+            : Text(
+                '${orgs.length} 个',
+                style: TextStyle(fontSize: 11, color: c.faint),
+              ),
+      ),
+    ];
+    if (orgs == null && s.orgsLoading) {
+      out.add(const Padding(
+        padding: EdgeInsets.only(bottom: 8),
+        child: SkeletonView(rows: 1),
+      ));
+      return out;
+    }
+    if (orgs == null && s.orgsError != null) {
+      out.add(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '加载组织失败：${s.orgsError}',
+                style: TextStyle(fontSize: 12, color: c.muted),
+              ),
+            ),
+            TextButton(
+              onPressed: s.refreshOrgs,
+              child: const Text('重试'),
+            ),
+          ],
+        ),
+      ));
+      return out;
+    }
+    if (orgs == null || orgs.isEmpty) {
+      return const [];
+    }
+    out.add(Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: SizedBox(
+        height: 46,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          itemCount: orgs.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (context, i) {
+            final o = orgs[i];
+            return InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => context.push(orgRoute(o.login)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: c.panel,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: c.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    NetAvatar(login: o.login, url: o.avatarUrl, size: 24),
+                    const SizedBox(width: 7),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: Text(
+                        o.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    ));
+    return out;
   }
 
   @override
@@ -347,40 +463,96 @@ class _ReposTabState extends ConsumerState<ReposTab> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-              child: TextField(
-                controller: _query,
-                onChanged: _onChanged,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _submit,
-                style: const TextStyle(fontSize: 13),
-                decoration: _searchDec(context).copyWith(
-                  hintText: _scope == 'repos'
-                      ? '搜索仓库…'
-                      : (_scope == 'issues' ? '搜索 Issue…' : '搜索 PR…'),
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: Icon(Icons.cancel, size: 17, color: c.faint),
-                          onPressed: () {
-                            _query.clear();
-                            _search('');
-                          },
-                        ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
               child: Row(
                 children: [
-                  _scopeChip(context, 'repos', '仓库'),
-                  const SizedBox(width: 7),
-                  _scopeChip(context, 'issues', 'Issue'),
-                  const SizedBox(width: 7),
-                  _scopeChip(context, 'pulls', 'PR'),
+                  Expanded(
+                    child: TextField(
+                      controller: _query,
+                      onChanged: _onChanged,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: _submit,
+                      style: const TextStyle(fontSize: 13),
+                      decoration: _searchDec(context).copyWith(
+                        hintText: _scope == 'repos'
+                            ? '搜索仓库…'
+                            : (_scope == 'issues' ? '搜索 Issue…' : '搜索 PR…'),
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                icon: Icon(Icons.cancel, size: 17, color: c.faint),
+                                onPressed: () {
+                                  _query.clear();
+                                  _search('');
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    tooltip: '筛选',
+                    onPressed: () => setState(
+                      () => _filtersExpanded = !_filtersExpanded,
+                    ),
+                    style: IconButton.styleFrom(
+                      backgroundColor: _filtersExpanded ||
+                              _scope != 'repos' ||
+                              _filter != 'all'
+                          ? c.accent.withValues(alpha: 0.14)
+                          : c.inset,
+                      side: BorderSide(
+                        color: _filtersExpanded ||
+                                _scope != 'repos' ||
+                                _filter != 'all'
+                            ? c.accent.withValues(alpha: 0.5)
+                            : c.border,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: Icon(
+                      _filtersExpanded
+                          ? Icons.filter_list_off
+                          : Icons.filter_list,
+                      size: 20,
+                      color: _scope != 'repos' || _filter != 'all'
+                          ? c.accent
+                          : c.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
+            if (_filtersExpanded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _scopeChip(context, 'repos', '仓库'),
+                        const SizedBox(width: 7),
+                        _scopeChip(context, 'issues', 'Issue'),
+                        const SizedBox(width: 7),
+                        _scopeChip(context, 'pulls', 'PR'),
+                      ],
+                    ),
+                    if (_scope == 'repos' && query.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          children: [
+                            _chip(context, 'all', '全部'),
+                            const SizedBox(width: 7),
+                            _chip(context, 'recent', '最近访问'),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             if (query.isEmpty && s.searchHistory.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
@@ -430,17 +602,6 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                           ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            if (_scope == 'repos' && query.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-                child: Row(
-                  children: [
-                    _chip(context, 'all', '全部'),
-                    const SizedBox(width: 7),
-                    _chip(context, 'recent', '最近访问'),
                   ],
                 ),
               ),

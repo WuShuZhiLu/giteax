@@ -479,8 +479,8 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-class ReadOnlyNote extends StatelessWidget {
-  const ReadOnlyNote(this.text, {super.key});
+class InfoNote extends StatelessWidget {
+  const InfoNote(this.text, {super.key});
   final String text;
 
   @override
@@ -528,13 +528,17 @@ class BranchChip extends StatelessWidget {
             children: [
               Icon(Icons.commit, size: 14, color: c.muted),
               const SizedBox(width: 5),
-              Text(
-                name,
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: c.text,
+              Flexible(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.text,
+                  ),
                 ),
               ),
               if (onTap != null) ...[

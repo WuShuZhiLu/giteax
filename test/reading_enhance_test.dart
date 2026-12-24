@@ -200,7 +200,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('PNG · 123 B · 只读'), findsOneWidget);
+    expect(find.text('PNG · 123 B'), findsOneWidget);
 
     await tester.tap(find.byType(Image).first);
     await tester.pump();

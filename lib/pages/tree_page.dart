@@ -135,7 +135,7 @@ class _TreePageState extends ConsumerState<TreePage> {
                         ),
                       ),
                       if (entries.isEmpty)
-                        const ReadOnlyNote('空目录')
+                        const InfoNote('空目录')
                       else
                         CardBox(
                           padding: EdgeInsets.zero,

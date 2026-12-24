@@ -55,6 +55,10 @@ void main() {
     await tester.pumpWidget(_wrap(s));
     await tester.pumpAndSettle();
 
+    // 筛选面板默认折叠，点击筛选按钮后再选择搜索范围
+    expect(find.text('Issue'), findsNothing);
+    await tester.tap(find.byTooltip('筛选'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Issue'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'keyword');
@@ -84,6 +88,8 @@ void main() {
     await tester.pumpWidget(_wrap(s));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('筛选'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('PR'));
     await tester.pumpAndSettle();
     expect(find.text('搜索 PR…'), findsOneWidget);

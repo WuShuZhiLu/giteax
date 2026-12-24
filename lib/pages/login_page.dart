@@ -22,11 +22,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final TextEditingController _token = TextEditingController();
   late final Session _session;
   bool _trust = true;
-  bool _allowHttp = true;
   bool _obscure = true;
   bool _loading = false;
   String? _switchingId;
   String? _error;
+  String _scheme = 'https';
+  bool _serverTouched = false;
+
+  static String _stripScheme(String raw) {
+    final s = raw.trim();
+    final lower = s.toLowerCase();
+    if (lower.startsWith('https://')) return s.substring(8);
+    if (lower.startsWith('http://')) return s.substring(7);
+    return s;
+  }
 
   @override
   void initState() {
@@ -34,13 +43,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final s = ref.read(sessionProvider);
     _session = s;
     s.addListener(_onSession);
-    _server = TextEditingController(text: s.server);
+    if (s.server.trim().toLowerCase().startsWith('http://')) {
+      _scheme = 'http';
+    }
+    _server = TextEditingController(text: _stripScheme(s.server));
     _trust = s.trustSelf;
-    _allowHttp = s.allowHttp;
   }
 
   void _onSession() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    // 本地偏好异步加载完成后，若用户还没动过输入框，回填上次服务器地址与协议。
+    if (!_serverTouched &&
+        _server.text.trim().isEmpty &&
+        _session.server.isNotEmpty) {
+      final raw = _session.server.trim();
+      _scheme = raw.toLowerCase().startsWith('http://') ? 'http' : 'https';
+      _server.text = _stripScheme(raw);
+      _trust = _session.trustSelf;
+    }
+    setState(() {});
   }
 
   @override
@@ -66,12 +87,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _loading = true;
       _error = null;
     });
+    final host = _stripScheme(_server.text);
     try {
       await ref.read(sessionProvider).login(
-            serverUrl: _server.text,
+            serverUrl: '$_scheme://$host',
             tokenValue: _token.text,
             trust: _trust,
-            allow: _allowHttp,
+            allow: _scheme == 'http',
           );
       if (mounted && context.mounted) context.go('/');
     } on ApiException catch (e) {
@@ -352,7 +374,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '面向自托管 Gitea 的只读客户端',
+                    '面向自托管 Gitea 的客户端',
                     style: TextStyle(fontSize: 13, color: c.muted),
                   ),
                   const SizedBox(height: 22),
@@ -362,13 +384,44 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _label(context, '服务器地址'),
+                        Row(
+                          children: [
+                            Text(
+                              '协议',
+                              style: TextStyle(fontSize: 11.5, color: c.muted),
+                            ),
+                            const SizedBox(width: 8),
+                            SegmentedButton<String>(
+                              showSelectedIcon: false,
+                              style: ButtonStyle(
+                                visualDensity: VisualDensity.compact,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                textStyle: WidgetStateProperty.all(
+                                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              segments: const [
+                                ButtonSegment(value: 'https', label: Text('HTTPS')),
+                                ButtonSegment(value: 'http', label: Text('HTTP')),
+                              ],
+                              selected: {_scheme},
+                              onSelectionChanged: (v) =>
+                                  setState(() => _scheme = v.first),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
                         TextField(
                           controller: _server,
                           keyboardType: TextInputType.url,
                           autocorrect: false,
                           enableSuggestions: false,
+                          onChanged: (_) => _serverTouched = true,
                           style: const TextStyle(fontSize: 13.5),
-                          decoration: _dec(context, hint: 'https://gitea.example.com'),
+                          decoration: _dec(
+                            context,
+                            hint: 'gitea.example.com',
+                          ),
                         ),
                         const SizedBox(height: 14),
                         _label(context, '访问令牌（Token）'),
@@ -405,9 +458,29 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         const SizedBox(height: 10),
                         _switchRow(context, '信任自签证书', '仅对此实例生效', _trust,
                             (v) => setState(() => _trust = v)),
-                        _switchRow(context, '允许 HTTP 明文', '用于非标端口的内网实例', _allowHttp,
-                            (v) => setState(() => _allowHttp = v)),
-                        if (_error != null) ...[
+                        if (s.autoLoggingIn) ...[
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: c.accent,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '正在用已保存的登录尝试进入…',
+                                  style: TextStyle(fontSize: 12, color: c.muted),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (_error != null || s.autoLoginError != null) ...[
                           const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.all(10),
@@ -416,17 +489,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: c.red.withValues(alpha: 0.4)),
                             ),
-                            child: Row(
+                            child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.error_outline, size: 16, color: c.red),
-                                const SizedBox(width: 7),
-                                Expanded(
-                                  child: Text(
-                                    _error!,
-                                    style: TextStyle(fontSize: 12.5, color: c.red, height: 1.45),
-                                  ),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(Icons.error_outline, size: 16, color: c.red),
+                                    const SizedBox(width: 7),
+                                    Expanded(
+                                      child: Text(
+                                        _error ?? s.autoLoginError!,
+                                        style: TextStyle(fontSize: 12.5, color: c.red, height: 1.45),
+                                      ),
+                                    ),
+                                  ],
                                 ),
+                                if (_error == null &&
+                                    s.autoLoginError != null &&
+                                    !s.autoLoggingIn)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton(
+                                      onPressed: () => s.retryAutoLogin(),
+                                      child: const Text('重试'),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -460,7 +548,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '令牌至少需要 repository、issue、notification 的读取权限。\nv1 只读：不会修改仓库、Issue 或 PR。',
+                    '令牌至少需要 repository、issue、notification 的读取权限。',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11.5, color: c.faint, height: 1.65),
                   ),

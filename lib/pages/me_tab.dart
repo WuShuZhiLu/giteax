@@ -190,17 +190,6 @@ class _MeTabState extends ConsumerState<MeTab> {
                       child: const Text('清除'),
                     ),
                   ),
-                  Divider(height: 1, color: c.border),
-                  _row(
-                    context,
-                    icon: Icons.visibility_outlined,
-                    title: '只读模式',
-                    subtitle: 'v1 不写入仓库、Issue 或 PR',
-                    trailing: Text(
-                      '开启',
-                      style: TextStyle(fontSize: 12, color: c.green),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -213,8 +202,8 @@ class _MeTabState extends ConsumerState<MeTab> {
                     context,
                     icon: Icons.info_outline,
                     title: 'giteax',
-                    subtitle: '0.1.0 · 只读浏览客户端',
-                    onTap: () => showToast(context, 'giteax 0.1.0 · Gitea 只读客户端'),
+                    subtitle: 'Gitea 客户端',
+                    onTap: () => showToast(context, 'giteax · Gitea 客户端'),
                   ),
                   Divider(height: 1, color: c.border),
                   InkWell(

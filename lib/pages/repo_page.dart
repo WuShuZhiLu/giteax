@@ -232,19 +232,6 @@ class _RepoPageState extends ConsumerState<RepoPage> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: '只读模式',
-            onPressed: repo == null
-                ? null
-                : () => showToast(context, '只读模式：v1 不支持星标等写操作'),
-            icon: Icon(
-              Icons.star_border,
-              size: 21,
-              color: repo == null ? c.faint : c.muted,
-            ),
-          ),
-        ],
       ),
       body: repo == null
           ? (_loading
@@ -454,10 +441,15 @@ class _CodeTabState extends ConsumerState<CodeTab> {
         children: [
           Row(
             children: [
-              BranchChip(name: widget.branch, onTap: widget.onPickBranch),
-              const SizedBox(width: 8),
-              Text('只读浏览', style: TextStyle(fontSize: 11.5, color: c.muted)),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: BranchChip(
+                    name: widget.branch,
+                    onTap: widget.onPickBranch,
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: '搜索文件',
                 visualDensity: VisualDensity.compact,
@@ -474,7 +466,7 @@ class _CodeTabState extends ConsumerState<CodeTab> {
           if (_last != null) _commitCard(context, _last!),
           const SizedBox(height: 10),
           if (entries.isEmpty)
-            const ReadOnlyNote('空仓库')
+            const InfoNote('空仓库')
           else
             CardBox(
               padding: EdgeInsets.zero,
@@ -610,7 +602,6 @@ class CommitsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(sessionProvider);
-    final c = context.gc;
     return PagedListView<Commit>(
       loader: (page) =>
           s.api.commitsPage(owner, name, ref: branch, page: page, limit: Session.pageSize),
@@ -619,9 +610,12 @@ class CommitsTab extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
           children: [
-            BranchChip(name: branch, onTap: onPickBranch),
-            const SizedBox(width: 8),
-            Text('只读浏览', style: TextStyle(fontSize: 11.5, color: c.muted)),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: BranchChip(name: branch, onTap: onPickBranch),
+              ),
+            ),
           ],
         ),
       ),
@@ -1161,7 +1155,7 @@ class _AboutTabState extends ConsumerState<AboutTab> {
           if (_loading)
             const SkeletonView(rows: 2)
           else if (_readme == null)
-            const ReadOnlyNote('该仓库没有 README')
+            const InfoNote('该仓库没有 README')
           else ...[
             if (_readmePath != null)
               Padding(

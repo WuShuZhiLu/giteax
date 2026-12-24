@@ -37,9 +37,11 @@ void main() {
     expect(find.text('连接并登录'), findsOneWidget);
     expect(find.text('服务器地址'), findsOneWidget);
     expect(find.text('信任自签证书'), findsOneWidget);
-    expect(find.text('允许 HTTP 明文'), findsOneWidget);
+    expect(find.text('HTTPS'), findsOneWidget);
+    expect(find.text('HTTP'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, 'gitea.example.com');
+    // 显式 HTTPS 地址应正确拼接协议
+    await tester.enterText(find.byType(TextField).first, 'https://gitea.example.com');
     await tester.tap(find.text('连接并登录'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

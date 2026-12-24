@@ -169,7 +169,6 @@ class _IssuePageState extends ConsumerState<IssuePage> {
                   padding: const EdgeInsets.only(top: 10),
                   child: CommentCard(comment: cm, linkContext: linkCtx),
                 )),
-          const ReadOnlyNote('只读模式 · v1 不支持发表评论'),
         ],
       ),
     );

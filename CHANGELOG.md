@@ -19,14 +19,12 @@
 **仓库与工程**
 
 - 初始化本地 Git 仓库：`master` 仅保留空 README 与 MIT 协议，全部开发内容进入 `develop`（`67a52b4`）
-- 新增根目录 `.gitignore`：忽略 `.workbuddy/`、`dist/`、`*.apk` 与 Android 本地缓存（`ba01577`）
 
-**客户端（0.1.0 初版实现）**
+**客户端**
 
-- 面向自托管 Gitea 的只读 Android 客户端（Flutter）：登录（自定义端口 / HTTP 明文 / 自签证书 + Personal Access Token）、首页（未读通知摘要 / 最近访问 / 我的仓库）、仓库（按组织分组、服务端搜索、最近访问）、通知（单条与全部已读）、我的（主题切换 / 连接开关 / 退出登录）（`ba01577`）
+- 面向自托管 Gitea 的 Android 客户端（Flutter）：登录（自定义端口 / HTTP 明文 / 自签证书 + Personal Access Token）、首页（未读通知摘要 / 最近访问 / 我的仓库）、仓库（按组织分组、服务端搜索、最近访问）、通知（单条与全部已读）、我的（主题切换 / 连接开关 / 退出登录）（`ba01577`）
 - 仓库详情 5 个 tab：代码（分支切换、目录、README 预览）、提交（分页、详情与 unified diff）、Issues / PR（状态过滤、详情与评论、PR 对话 / 提交 / 文件）、关于（`ba01577`）
 - 文件阅读：Markdown 渲染、轻量语法高亮（C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake 等）、图片预览、二进制与大文件占位（`ba01577`）
-- 交付初版 APK（`dist/giteax-0.1.0.apk`，模板 debug 签名，安装包未入库）
 
 **Markdown 链接**
 
@@ -85,7 +83,7 @@
 
 **PR 文件已读标记**
 
-- `Session` 新增 `prViewedFiles` 本地记录（按 `server + owner/repo#number` 隔离，持久化到 SharedPreferences，登录/退出清空）；只记本地、不调用写接口，保持 v1 只读（`f9897b4`）
+- `Session` 新增 `prViewedFiles` 本地记录（按 `server + owner/repo#number` 隔离，持久化到 SharedPreferences，登录/退出清空）；只记本地、不调用写接口（`f9897b4`）
 - `DiffView` 新增 `viewedPaths` / `onToggleViewed`：已读文件默认折叠、标题弱化，标题栏复选框切换已读状态；PR 文件 tab 显示「已读 X / N」进度并实时刷新（`f9897b4`）
 - 新增 `pr_viewed_test`（`f9897b4`）
 
@@ -125,11 +123,18 @@
 - Diff 单文件块限制最大高度 360px 并在块内滚动，折叠时释放行构建；`FilePage` 代码分支改为 `Column + Expanded`，消除嵌套垂直滚动（`635f9e8`）
 - 新增 `code_view_virtual_test` 并扩展 `diff_view_test`：验证 5000 行 / 500 行 diff 的构建数量、手势滚动、末行可达与折叠后释放（`635f9e8`）
 
-- 新增进程内只读缓存 `core/cache.dart`（TTL 90 秒、LRU 160 条、按 server / token / path / query 隔离），仅缓存仓库元数据、目录、文件内容、分支与标签、提交详情和 diff；通知与 Issue / PR 列表保持实时，登录或退出时自动清空（`5a236eb`）
+- 新增进程内响应缓存 `core/cache.dart`（TTL 90 秒、LRU 160 条、按 server / token / path / query 隔离），仅缓存仓库元数据、目录、文件内容、分支与标签、提交详情和 diff；通知与 Issue / PR 列表保持实时，登录或退出时自动清空（`5a236eb`）
 - 文件、目录、提交、代码页、关于页与 PR 文件页首次加载改用 `SkeletonView` 骨架占位，替换整页 spinner；下拉刷新时清空缓存强制重拉（`5a236eb`）
 - 新增 `cache_test` 覆盖 LRU 淘汰、TTL 过期、命中、强刷与实时接口不缓存（`5a236eb`）
 
 ### 修复
+
+**启动与登录**
+
+- 修复首次安装打开应用停在启动页：`server` 为空时 `_makeDio` 使用相对 `baseUrl` 构造 Dio 抛异常，导致 `init()` 在设置 `ready` 前失败；空服务器改用占位地址（`8e91379`）
+- 保留启动页，但只用于读取本地偏好与加密存储中的 Token（均带超时）；有已保存 Token 时在启动页内调用 `/user` 自动登录，成功直接进入主页，失败进入登录页显示错误并可重试（`8e91379`）
+- 登录态只由服务器响应决定，不再信任本地缓存的用户或登录标记；Token 失效（401/403）会自动清除已保存的 Token，网络或服务器错误则保留 Token 供重试（`8e91379`）
+- 新增 `startup_test`：覆盖首次安装无请求、自动登录成功直接进首页、401 清理已保存 Token、服务器错误后重试（`8e91379`）
 
 **差异查看与服务器版本**
 

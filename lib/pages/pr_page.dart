@@ -204,7 +204,6 @@ class _PrPageState extends ConsumerState<PrPage> {
                   padding: const EdgeInsets.only(top: 10),
                   child: CommentCard(comment: cm, linkContext: linkCtx),
                 )),
-          const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
         ],
       ),
     );
@@ -347,7 +346,7 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
             const SkeletonView(rows: 2)
           else if (_error != null)
             _unsupported
-                ? ReadOnlyNote(
+                ? InfoNote(
                     '当前服务器版本不支持在线查看 PR 差异，可升级 Gitea 或在网页端查看。\n$_error',
                   )
                 : ErrorView(message: _error!, onRetry: () => _load())
@@ -382,7 +381,6 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
               viewedPaths: viewed,
               onToggleViewed: (path, _) => s.togglePrFileViewed(fileKey, path),
             ),
-            const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
           ],
         ],
       ),

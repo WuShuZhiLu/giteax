@@ -215,11 +215,11 @@ class _CommitPageState extends ConsumerState<CommitPage> {
           else if (_diffError != null) ...[
             const SizedBox(height: 10),
             if (_diffUnsupported)
-              ReadOnlyNote(
+              InfoNote(
                 '当前服务器版本不支持在线查看差异，可升级 Gitea 或在网页端查看该提交。\n$_diffError',
               )
             else ...[
-              ReadOnlyNote('差异加载失败：$_diffError'),
+              InfoNote('差异加载失败：$_diffError'),
               Center(
                 child: TextButton(
                   onPressed: () =>
@@ -232,8 +232,7 @@ class _CommitPageState extends ConsumerState<CommitPage> {
             const SectionHeader('文件变更'),
             DiffView(doc: doc),
           ] else
-            const ReadOnlyNote('没有可显示的文件差异'),
-          const ReadOnlyNote('只读模式 · v1 不支持评论或操作提交'),
+            const InfoNote('没有可显示的文件差异'),
         ],
       ),
     );

@@ -196,7 +196,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
-          ReadOnlyNote(
+          InfoNote(
             '输入关键字搜索仓库内 ${files.length} 个文件；'
             '多个关键字用空格分隔，需同时出现在路径中（大小写不敏感）。',
           ),

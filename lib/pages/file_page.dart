@@ -92,18 +92,6 @@ class _FilePageState extends ConsumerState<FilePage> {
             ),
           ],
         ),
-        actions: [
-          if (f != null)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Text(
-                  '只读',
-                  style: TextStyle(fontSize: 11.5, color: c.faint),
-                ),
-              ),
-            ),
-        ],
       ),
       body: _loading
           ? const SkeletonView(rows: 4)
@@ -118,7 +106,7 @@ class _FilePageState extends ConsumerState<FilePage> {
 
   Widget _body(BuildContext context, GiteaxColors c, FileData f) {
     final meta = Text(
-      '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : '${f.lineCount} 行'} · 只读',
+      '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : '${f.lineCount} 行'}',
       style: TextStyle(fontSize: 11.5, color: c.muted),
     );
 
@@ -186,7 +174,7 @@ class _FilePageState extends ConsumerState<FilePage> {
         children: [
           meta,
           const SizedBox(height: 10),
-          ReadOnlyNote(
+          InfoNote(
             f.size > 0
                 ? '二进制文件（${formatBytes(f.size)}），暂不支持预览'
                 : '文件内容为空或过大，无法预览',

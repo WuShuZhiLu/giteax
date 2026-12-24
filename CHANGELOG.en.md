@@ -19,14 +19,12 @@ Format:
 **Repository & tooling**
 
 - Initialized the local Git repository: `master` holds only an empty README and the MIT license; all development content lives on `develop` (`67a52b4`)
-- Added root `.gitignore`: ignores `.workbuddy/`, `dist/`, `*.apk` and Android local caches (`ba01577`)
 
-**Client (0.1.0 initial implementation)**
+**Client**
 
-- Read-only Android client for self-hosted Gitea (Flutter): sign-in (custom port / plain HTTP / self-signed certificate + Personal Access Token), home (unread summary / recents / my repos), repositories (grouped by organization, server-side search, recents), notifications (mark one / mark all as read), me (theme / connection toggles / sign out) (`ba01577`)
+- Android client for self-hosted Gitea (Flutter): sign-in (custom port / plain HTTP / self-signed certificate + Personal Access Token), home (unread summary / recents / my repos), repositories (grouped by organization, server-side search, recents), notifications (mark one / mark all as read), me (theme / connection toggles / sign out) (`ba01577`)
 - Five repository tabs: Code (branch switch, directory browsing, README preview), Commits (paging, detail and unified diff), Issues / PRs (state filter, detail and comments, PR conversation / commits / files), About (`ba01577`)
 - File reading: Markdown rendering, lightweight syntax highlighting (C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake, etc.), image preview, placeholders for binary and oversized files (`ba01577`)
-- Initial APK delivered (`dist/giteax-0.1.0.apk`, template debug signing; not tracked in git)
 
 **Markdown links**
 
@@ -85,7 +83,7 @@ Format:
 
 **PR file viewed marks**
 
-- `Session` now stores `prViewedFiles` locally (isolated by `server + owner/repo#number`, persisted in SharedPreferences, cleared on sign-in / sign-out); local only with no server writes, preserving v1 read-only (`f9897b4`)
+- `Session` now stores `prViewedFiles` locally (isolated by `server + owner/repo#number`, persisted in SharedPreferences, cleared on sign-in / sign-out); local only with no server writes (`f9897b4`)
 - `DiffView` gained `viewedPaths` / `onToggleViewed`: viewed files start collapsed with a muted header, and a checkbox in the header toggles the mark; the PR files tab shows "Viewed X / N" progress and refreshes immediately (`f9897b4`)
 - Added `pr_viewed_test` (`f9897b4`)
 
@@ -125,11 +123,18 @@ Format:
 - Each expanded Diff file block is capped at 360px with internal scrolling and releases its rows when collapsed; the `FilePage` code branch uses `Column + Expanded` to avoid nested vertical scrolling (`635f9e8`)
 - Added `code_view_virtual_test` and extended `diff_view_test`: verify widget counts, gesture scrolling, reaching the last line for 5000-line files / 500-line diffs, and row release on collapse (`635f9e8`)
 
-- Added an in-process read-only cache (`core/cache.dart`, 90s TTL, 160-entry LRU, isolated by server / token / path / query) for repo metadata, directories, file contents, branches & tags, commit details and diffs; notifications and issue / PR lists stay live, and the cache is cleared on sign-in and sign-out (`5a236eb`)
+- Added an in-process response cache (`core/cache.dart`, 90s TTL, 160-entry LRU, isolated by server / token / path / query) for repo metadata, directories, file contents, branches & tags, commit details and diffs; notifications and issue / PR lists stay live, and the cache is cleared on sign-in and sign-out (`5a236eb`)
 - Replaced full-page spinners with `SkeletonView` on the file, tree, commit, code, About and PR files views; pull-to-refresh now invalidates the cache before reloading (`5a236eb`)
 - Added `cache_test` covering LRU eviction, TTL expiry, cache hits, invalidation and live endpoints bypassing the cache (`5a236eb`)
 
 ### Fixed
+
+**Startup & login**
+
+- Fixed the splash screen hanging on a fresh install: with an empty `server`, `_makeDio` built Dio with a relative `baseUrl` and threw before `init()` could set `ready`; an empty server now falls back to a placeholder address (`8e91379`)
+- Kept the splash page only while local preferences and the encrypted token are read (all bounded by timeouts); when a saved token exists, `/user` auto-login runs behind the splash, entering home directly on success or the login page with an error and retry on failure (`8e91379`)
+- Login state is decided only by the server response; cached local user/session markers are no longer trusted. A 401/403 clears the saved token, while network or server errors keep it for retry (`8e91379`)
+- Added `startup_test` covering fresh install without requests, auto-login success into home, 401 cleanup of the saved token and retry after a server error (`8e91379`)
 
 **Diff viewing & server version**
 

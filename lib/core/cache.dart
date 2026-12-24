@@ -1,5 +1,5 @@
-/// 进程内只读响应缓存：有 TTL 与条目上限，按最近使用淘汰。
-/// 仅用于变化不频繁的只读接口，通知 / Issue / PR / 用户列表等不缓存。
+/// 进程内响应缓存：有 TTL 与条目上限，按最近使用淘汰。
+/// 仅用于变化不频繁的接口，通知 / Issue / PR / 用户列表等不缓存。
 class ResponseCache {
   ResponseCache({this.maxEntries = 160, this.ttl = const Duration(seconds: 90)});
 

@@ -138,12 +138,22 @@ class _HomeTabState extends ConsumerState<HomeTab> {
               ),
               if (s.notifications == null && s.notifsLoading)
                 const SkeletonView(rows: 2),
-              if (s.notifications != null && s.notifsError != null)
+              if (s.notifsError != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    '刷新通知失败：${s.notifsError}',
-                    style: TextStyle(fontSize: 12, color: c.red),
+                  child: Column(
+                    children: [
+                      Text(
+                        '刷新通知失败：${s.notifsError}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: c.red),
+                      ),
+                      if (s.notifications == null)
+                        TextButton(
+                          onPressed: s.refreshNotifications,
+                          child: const Text('重试'),
+                        ),
+                    ],
                   ),
                 ),
               if (pending.isEmpty && s.notifications != null && !s.notifsLoading)
@@ -266,7 +276,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     child: const Text('查看全部仓库'),
                   ),
                 ),
-              const ReadOnlyNote('v1 只读浏览 · 不发帖、不评论、不合并'),
+              const InfoNote('二进制与大文件占位'),
             ],
           ),
         );
