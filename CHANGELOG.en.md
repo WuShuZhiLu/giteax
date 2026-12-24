@@ -35,6 +35,12 @@ Format:
 - The tree page now forwards to the file page when the target turns out to be a file, covering link targets whose type cannot be decided upfront (`8df23c4`)
 - Added dependency `url_launcher ^6.3.3`; added `links_test` and `markdown_links_test` (`8df23c4`)
 
+**Markdown images**
+
+- Added `resolveMarkdownImage`: relative repo images resolve against the current file's directory to `api/v1/repos/.../raw/...`; same-origin absolute images and root-relative images (e.g. `/attachments/...`) send the Token, while third-party images never receive it (`87ec263`)
+- `MarkdownView` now provides `imageBuilder`, so images in the file page, About README, issue / PR bodies and comments all use the new logic; failed loads show a placeholder with the alt text (`87ec263`)
+- Added `markdown_image_test` and image resolution cases in `links_test` (`87ec263`)
+
 ### Fixed
 
 **Diff viewing & server version**

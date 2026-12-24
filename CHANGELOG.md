@@ -35,6 +35,12 @@
 - 目录页发现目标其实是文件时自动转到文件页，承接链接解析无法预判文件/目录的情况（`8df23c4`）
 - 新增依赖 `url_launcher ^6.3.3`；新增 `links_test`、`markdown_links_test`（`8df23c4`）
 
+**Markdown 图片**
+
+- 新增 `resolveMarkdownImage`：仓库内相对图片按当前文件目录解析为 `api/v1/repos/.../raw/...` 地址；同源绝对图片与根相对图片（如 `/attachments/...`）请求带 Token，外域图片不发送 Token（`87ec263`）
+- `MarkdownView` 接入 `imageBuilder`，文件页、关于页 README、Issue / PR 正文与评论的图片统一走新逻辑；加载失败显示占位与 alt 文本（`87ec263`）
+- 新增 `markdown_image_test` 并补充 `links_test` 图片解析用例（`87ec263`）
+
 ### 修复
 
 **差异查看与服务器版本**

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import '../widgets/common.dart';
@@ -17,6 +18,8 @@ class NotifsTab extends ConsumerStatefulWidget {
 }
 
 class _NotifsTabState extends ConsumerState<NotifsTab> {
+  String _filter = 'all';
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +53,10 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
       builder: (context, _) {
         final c = context.gc;
         final list = s.notifications;
+        final all = list ?? const <AppNotification>[];
+        final unreadTotal = all.where((n) => n.unread).length;
+        final shown =
+            _filter == 'unread' ? all.where((n) => n.unread).toList() : all;
         Widget body;
         if (list == null) {
           if (s.notifsError != null) {
@@ -60,7 +67,7 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
           } else {
             body = const LoadingView();
           }
-        } else if (list.isEmpty) {
+        } else if (all.isEmpty) {
           body = RefreshIndicator(
             onRefresh: s.refreshNotifications,
             child: ListView(
@@ -86,7 +93,13 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                       style: TextStyle(fontSize: 12, color: c.red),
                     ),
                   ),
-                ...list.map((n) => _NotifRow(n: n, onTap: () => _open(n))),
+                if (shown.isEmpty)
+                  const EmptyView(
+                    icon: Icons.check_circle_outline,
+                    text: '没有未读通知',
+                  )
+                else
+                  ..._grouped(context, s, shown),
               ],
             ),
           );
@@ -105,7 +118,7 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                       letterSpacing: -0.2,
                     ),
                   ),
-                  const Spacer(),
+                  const                   Spacer(),
                   if (s.unreadCount > 0)
                     TextButton(
                       onPressed: () async {
@@ -117,11 +130,126 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                 ],
               ),
             ),
+            if (all.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+                child: Row(
+                  children: [
+                    _chip(context, 'all', '全部', all.length),
+                    const SizedBox(width: 7),
+                    _chip(context, 'unread', '未读', unreadTotal),
+                  ],
+                ),
+              ),
             Expanded(child: body),
           ],
         );
       },
     );
+  }
+
+  Widget _chip(BuildContext context, String key, String label, int count) {
+    final c = context.gc;
+    final on = _filter == key;
+    return GestureDetector(
+      onTap: () => setState(() => _filter = key),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? c.accent.withValues(alpha: 0.5) : c.border),
+        ),
+        child: Text(
+          '$label $count',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+            color: on ? c.accent : c.muted,
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _grouped(
+    BuildContext context,
+    Session s,
+    List<AppNotification> list,
+  ) {
+    final c = context.gc;
+    final map = <String, List<AppNotification>>{};
+    for (final n in list) {
+      final key = n.repoFullName.isEmpty ? '其他' : n.repoFullName;
+      map.putIfAbsent(key, () => []).add(n);
+    }
+    final out = <Widget>[];
+    map.forEach((repo, items) {
+      final unread = items.where((n) => n.unread).length;
+      out.add(Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+        child: Row(
+          children: [
+            Icon(Icons.book_outlined, size: 13, color: c.muted),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Text(
+                repo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: c.muted,
+                ),
+              ),
+            ),
+            if (unread > 0)
+              Text(
+                '$unread 条未读',
+                style: TextStyle(fontSize: 11, color: c.accent),
+              ),
+          ],
+        ),
+      ));
+      for (final n in items) {
+        Widget row = _NotifRow(n: n, onTap: () => _open(n));
+        if (n.unread) {
+          row = Dismissible(
+            key: ValueKey('notif-${n.id}'),
+            direction: DismissDirection.endToStart,
+            confirmDismiss: (_) async {
+              await s.markRead(n);
+              // 列表由 Session 驱动：标已读后清掉未读样式，不真正移除条目
+              return false;
+            },
+            background: Container(
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(right: 18),
+              color: c.accent.withValues(alpha: 0.18),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.done_all, size: 18, color: c.accent),
+                  const SizedBox(width: 6),
+                  Text(
+                    '标为已读',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.accent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            child: row,
+          );
+        }
+        out.add(row);
+      }
+    });
+    return out;
   }
 }
 
