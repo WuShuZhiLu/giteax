@@ -130,7 +130,7 @@ Giteax puts the parts of Gitea you actually check every day in one place: assign
 
 Grab the latest APK from [GitHub Releases](https://github.com/WuShuZhiLu/giteax/releases). CI builds attach a `.sha256` checksum and bilingual release notes; verify the checksum before installing.
 
-> Release APKs currently use the template debug signing key — convenient for personal use, but replace it with your own signing key before wider distribution.
+> **Release signing** — every release is signed with the same release keystore, so newer builds install as in-place updates without uninstalling. Back up the keystore and passwords: losing them means future builds cannot upgrade existing installs. Never commit the keystore, `key.properties` or passwords.
 
 ### Build from source
 
@@ -145,6 +145,8 @@ flutter test
 flutter build apk --release
 # output: build/app/outputs/flutter-apk/app-release.apk
 ```
+
+To build a signed release locally, copy `android/key.properties.example` to `android/key.properties` and point `storeFile` at your release keystore, or set `GITEAX_KEYSTORE_FILE`, `GITEAX_STORE_PASSWORD`, `GITEAX_KEY_ALIAS` and `GITEAX_KEY_PASSWORD`. Release builds refuse to run without a signing key instead of falling back to the debug key. For GitHub / Gitea Actions, add the secrets `ANDROID_KEYSTORE_BASE64` (base64 of the `.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; the build workflows restore the same keystore on every run.
 
 If official Flutter / Gradle sources are slow on your network, run `sh tool/flutter-mirror.sh` (Linux, macOS, Git Bash) or `powershell -ExecutionPolicy Bypass -File tool\flutter-mirror.ps1` (Windows) once to switch the local project and user environment to domestic mirrors; restore with `off` / `-Off`. These scripts only touch local files and environment variables — do not commit mirror edits.
 

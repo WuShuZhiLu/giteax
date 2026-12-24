@@ -1,6 +1,6 @@
 #!/bin/sh
 # 生成 Release 说明：
-# - 顶部提示当前 APK 使用 debug 签名（未使用正式发布签名），需对照 .sha256 校验；
+# - 顶部提示 APK 使用固定的发布签名密钥（后续版本可覆盖安装），安装前仍建议对照 .sha256 校验；
 # - 中英文 CHANGELOG 的对应版本段落分别放进可折叠的 <details> 区块。
 # 用法: sh tool/build-release-notes.sh <tag>
 set -eu
@@ -20,9 +20,9 @@ EN=$(sh "$SCRIPT_DIR/extract-changelog.sh" "$TAG" "$ROOT/CHANGELOG.en.md" || tru
 [ -n "$EN" ] || EN="(No entry for $TAG in \`CHANGELOG.en.md\` yet)"
 
 cat <<EOF
-> **校验提示**：当前 APK 未使用正式发布签名（模板 debug 签名），请下载同名的 \`.sha256\` 文件核对 SHA-256 后再安装。
+> **签名提示**：APK 使用固定的发布签名密钥，后续版本可直接覆盖安装；安装前仍建议对照同名 \`.sha256\` 文件核对 SHA-256。
 >
-> **Verification**: This APK is not signed with a production key (debug signing template). Compare its SHA-256 checksum with the bundled \`.sha256\` file before installing.
+> **Signing**: This APK is signed with the stable release key, so newer versions install as in-place updates; still compare its SHA-256 checksum with the bundled \`.sha256\` file before installing.
 
 <details>
 <summary>简体中文</summary>

@@ -130,7 +130,7 @@ Giteax 把日常真正会看的 Gitea 内容集中到一处：分配给你的 Is
 
 从 [GitHub Releases](https://github.com/WuShuZhiLu/giteax/releases) 获取最新 APK。CI 构建会附带 `.sha256` 校验文件与中英文发布说明，安装前请先校验。
 
-> 当前 Release APK 使用模板的 debug 签名，个人安装使用很方便；如需广泛分发，请替换为你自己的正式签名。
+> **签名说明**：每个 Release APK 都使用同一把发布密钥签名，后续版本可直接覆盖安装，无需卸载旧版。请务必备份 keystore 与密码——丢失后将无法为已安装用户发布可升级的新版本；不要把 keystore、`key.properties` 或密码提交到仓库。
 
 ### 从源码构建
 
@@ -145,6 +145,8 @@ flutter test
 flutter build apk --release
 # 产物：build/app/outputs/flutter-apk/app-release.apk
 ```
+
+本地构建已签名 Release 时，复制 `android/key.properties.example` 为 `android/key.properties` 并把 `storeFile` 指向你的发布 keystore，或设置 `GITEAX_KEYSTORE_FILE`、`GITEAX_STORE_PASSWORD`、`GITEAX_KEY_ALIAS`、`GITEAX_KEY_PASSWORD`。未配置签名密钥时 Release 构建会直接报错，不会退回 debug 签名。GitHub / Gitea Actions 需要添加 secrets：`ANDROID_KEYSTORE_BASE64`（`.jks` 的 base64）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`；构建工作流每次都会恢复同一份 keystore。
 
 如果国内访问官方 Flutter / Gradle 源较慢，可执行一次 `sh tool/flutter-mirror.sh`（Linux、macOS、Git Bash）或 `powershell -ExecutionPolicy Bypass -File tool\flutter-mirror.ps1`（Windows），把当前本地项目与用户环境切到国内镜像；恢复官方源用 `off` / `-Off`。这些脚本只改动本地文件与环境变量，请勿提交镜像相关改动。
 

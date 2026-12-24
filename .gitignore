@@ -54,6 +54,10 @@ app.*.map.json
 # 本地镜像切换标记
 /.giteax-mirror
 
+# Android 发布签名（keystore 与密码不要入库）
+/android/key.properties
+/android/keystore/
+
 # Android 本地缓存
 /android/.kotlin/
 /android/app/build/

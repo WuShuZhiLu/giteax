@@ -1,0 +1,14 @@
+# Copy this file to android/key.properties and point storeFile at your release
+# keystore. The keystore must be reused for every release: Android only allows
+# in-place upgrades when the signing certificate stays the same.
+#
+# Never commit android/key.properties, the .jks/.keystore file, or these passwords.
+#
+# For CI, set the secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD (see .github/workflows/build.yml).
+#
+# storeFile is relative to the android/ directory (or an absolute path).
+storePassword=change-me
+keyPassword=change-me
+keyAlias=giteax
+storeFile=keystore/giteax-release.jks
