@@ -46,6 +46,7 @@ lib/
 tool/
   verify.dart                  针对真实 Gitea 接口的模型 / diff 解析验证脚本
   icon.html                    启动图标生成模板
+  flutter-mirror.ps1           临时切换镜像源执行 Flutter 命令（退出恢复默认配置）
 test/widget_test.dart          组件测试
 ```
 
@@ -59,6 +60,14 @@ flutter build apk --release
 ```
 
 环境：Flutter 3.50.x（Dart 3.14）、JDK 17、Android SDK Platform 36 / 35、build-tools 36.0.0。
+
+国内网络访问官方源较慢时，可使用镜像脚本；它只在本次执行期间临时替换 Gradle / Maven / pub 下载源，退出时自动恢复，不修改仓库默认配置：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tool\flutter-mirror.ps1
+```
+
+默认构建 debug APK；也可用 `--%` 传入其他 Flutter 命令（如 `--% analyze --no-pub`）。若本机 Gradle 的代理配置不可用，可加 `-NoGradleProxy` 临时跳过。
 
 ## 已知边界
 

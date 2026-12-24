@@ -111,6 +111,14 @@
 - Markdown 图片（README / Issue / PR / 评论）与文件页图片支持点击全屏预览，文件页图片增加放大镜角标提示（`7536c2d`）
 - 新增 `reading_enhance_test`：覆盖文件内搜索高亮/计数/上下跳转、复制代码、Markdown 图片与文件页图片的全屏预览（`7536c2d`）
 
+**搜索增强**
+
+- `Session` 新增全局搜索历史 `searchHistory`（本机 SharedPreferences 保存，去重置顶、最多 12 条，支持 `recordSearch` / `clearSearchHistory`）；仅在回车提交、点击历史或点击搜索结果时记录，输入防抖搜索不记录（`ebe350f`）
+- 全局搜索页空查询时展示搜索历史 chip 与「清除」入口，点击历史 chip 回填查询并重新搜索；`RepoRow` 支持自定义 `onTap`，便于点击结果时记录历史（`ebe350f`）
+- 新增 `GiteaApi.treeRecursive`（`GET /repos/{o}/{r}/git/trees/{ref}?recursive=1`）：只返回 blob 文件条目，按 `page` / `per_page` 自动翻页并按路径去重，兼容忽略分页参数的旧版本（`ebe350f`）
+- 新增文件搜索页 `FileSearchPage`（路由 `/repo/:owner/:name/files`）：按路径 / 文件名多关键字过滤（空格 AND、大小写不敏感），点击结果直达文件页；接口不支持时明确提示（`ebe350f`）
+- 代码 tab 分支行与目录页 AppBar 新增「搜索文件」入口；新增 `search_enhance_test` 覆盖历史持久化/上限/清除、文件树接口、文件搜索过滤/跳转/降级提示与两个入口（`ebe350f`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

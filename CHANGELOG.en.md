@@ -111,6 +111,14 @@ Format:
 - Markdown images (README / Issue / PR / comments) and file page images can now be tapped for fullscreen preview; file page images show a zoom badge (`7536c2d`)
 - Added `reading_enhance_test`: covers in-file search highlighting/counting/navigation, copy code, and fullscreen preview from Markdown and the file page (`7536c2d`)
 
+**Search enhancements**
+
+- `Session` gained global search history (`searchHistory`, persisted locally in SharedPreferences, deduplicated with newest first, capped at 12 entries, with `recordSearch` / `clearSearchHistory`); entries are recorded only on keyboard submit, tapping a history chip or tapping a search result, never by debounced typing (`ebe350f`)
+- The global search page now shows history chips and a "Clear" action for empty queries; tapping a chip refills the query and searches again; `RepoRow` accepts a custom `onTap` so result taps can record history (`ebe350f`)
+- Added `GiteaApi.treeRecursive` (`GET /repos/{o}/{r}/git/trees/{ref}?recursive=1`): returns blob file entries only, pages through `page` / `per_page` automatically with path deduplication, and tolerates older servers that ignore pagination (`ebe350f`)
+- Added the `FileSearchPage` file search page (route `/repo/:owner/:name/files`): filters by multiple space-separated keywords against the path / filename (AND, case-insensitive) and opens the file page on tap, with an explicit message when the endpoint is unsupported (`ebe350f`)
+- Added "Search files" entries to the Code tab branch row and the tree page AppBar; added `search_enhance_test` covering history persistence/cap/clear, the tree API, file search filtering/navigation/unsupported handling and both entry points (`ebe350f`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
