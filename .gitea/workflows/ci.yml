@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+# 国内镜像源：Flutter SDK / 引擎产物与 pub 依赖。
+# 提交到仓库的 gradle wrapper 仍为官方地址，镜像切换由 tool/flutter-mirror.sh 在 CI 工作区完成。
+env:
+  FLUTTER_VERSION: '3.50.4'
+  PUB_HOSTED_URL: https://pub.flutter-io.cn
+  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
+
+jobs:
+  analyze-test:
+    name: Analyze & Test (mirror)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Enable mirror sources (pub / Flutter storage / Gradle & Maven)
+        shell: bash
+        run: sh tool/flutter-mirror.sh && sh tool/flutter-mirror.sh status
+
+      - name: Set up Flutter (from mirror)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          # Gitea act_runner 对 actions/cache 的兼容性因版本而异，默认关闭 SDK 缓存
+          cache: false
+
+      - name: Install dependencies
+        shell: bash
+        run: flutter pub get
+
+      - name: Analyze
+        shell: bash
+        run: flutter analyze
+
+      - name: Test
+        shell: bash
+        run: flutter test --reporter compact
