@@ -192,6 +192,7 @@
 - 新增 GitHub / Gitea 各一套分离的 CI 工作流：`test.yml` 在 PR 时自动执行 `flutter pub get`、`flutter analyze`、`flutter test`，其余时候手动触发；`build.yml` 在推送 `v*` 标签时自动构建 release APK 并创建 Release（附带 APK 与 `CHANGELOG.md` 版本说明），手动触发仅构建、不发布（`7ae4074`）
 - Gitea 工作流使用国内镜像源（`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` 环境变量，并在步骤内执行 `tool/flutter-mirror.sh` 切换 Gradle wrapper 与 Maven 仓库镜像）；Gitea 侧 `actions/cache` 兼容性因 runner 而异，默认关闭 Flutter SDK 缓存（`7ae4074`）
 - 新增 `tool/extract-changelog.sh`，按 tag 从 `CHANGELOG.md` 提取版本段落，供 GitHub / Gitea 的 Release 步骤共用（`7ae4074`）
+- Release 产物补齐校验与说明：构建后生成 `giteax-<tag>.apk.sha256` 并随 APK 一起上传 / 作为 Release 附件；新增 `tool/build-release-notes.sh` 生成 Release 说明，顶部提示当前 APK 未使用正式发布签名、需对照 `.sha256` 校验，并把中英文 CHANGELOG 对应版本段落分别放进可折叠的 `<details>` 区块（`eb1f03a`）
 
 ### 优化
 
@@ -242,3 +243,4 @@
 ### 文档
 
 - 新增中英文更新日志（本文件），采用 `Unreleased` 累积、发版时归档为版本的格式
+- 更新可点击原型 `giteax-prototype.html`（与发布版本解耦、随开发进展更新，演示数据为虚构）：首页待办 / 待我评审 / CI 失败 / 待处理通知区块与通知筛选；Issue / PR 编辑与关闭、自己的评论操作、评审记录与评审弹层、合并弹层（合并方式 / 删除分支）；行内评审评论与 diff 控件；仓库更多菜单（Actions 运行 / 任务 / 日志、发布与 `.sha256` 附件 / 标签、只读 Wiki）；文件 Blame / 文件历史 / 行号永久链接提示；我的页通知设置与语言切换；同步更新演示 CI 工作流文件与侧边说明（`7b178c2`）

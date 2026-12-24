@@ -192,6 +192,7 @@ Format:
 - Added separate CI workflows for GitHub and Gitea: `test.yml` runs `flutter pub get`, `flutter analyze` and `flutter test` automatically on pull requests and on manual dispatch otherwise; `build.yml` builds a release APK on `v*` tag pushes and creates a Release with the APK and notes from `CHANGELOG.md`, while manual dispatch only builds without releasing (`7ae4074`)
 - Gitea workflows use domestic mirrors (`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` environment variables and run `tool/flutter-mirror.sh` in a step to switch the Gradle wrapper and Maven repositories); Flutter SDK caching is off by default because `actions/cache` support varies across Gitea runners (`7ae4074`)
 - Added `tool/extract-changelog.sh` to extract the version section for a tag from `CHANGELOG.md`, shared by the GitHub and Gitea release steps (`7ae4074`)
+- Release artifacts now include verification and notes: builds generate `giteax-<tag>.apk.sha256` and upload/attach it next to the APK; new `tool/build-release-notes.sh` builds release notes that warn the APK is not production-signed and must be verified against the `.sha256` file, with the zh/en CHANGELOG sections for the tag placed in collapsible `<details>` blocks (`eb1f03a`)
 
 ### Improved
 
@@ -242,3 +243,4 @@ Format:
 ### Docs
 
 - Added bilingual changelogs (this file): changes accumulate under `## Unreleased` and are promoted to a version when released
+- Updated the clickable prototype `giteax-prototype.html` (not tied to a release version, updated as development progresses; fictional demo data): adaptive home sections (todos / review requested / failed CI / pending notifications) and notification filters; issue / PR editing and close, own-comment actions, review records and review sheet, merge sheet (methods / delete branch); inline review comments and diff controls; repository overflow menu (Actions runs / jobs / logs, releases with `.sha256` assets / tags, read-only wiki); file blame / file history / line permalink hint; notification settings and language in Me; refreshed demo CI workflow files and side-panel copy (`7b178c2`)
