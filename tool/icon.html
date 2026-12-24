@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #icon { display: flex; align-items: center; justify-content: center; font-family: Arial, Helvetica, sans-serif; font-weight: 800; }
+</style>
+</head>
+<body>
+  <div id="icon"><span id="g">g</span><span id="x">x</span></div>
+  <script>
+    var s = parseInt(new URLSearchParams(location.search).get('s') || '192', 10);
+    var el = document.getElementById('icon');
+    el.style.width = s + 'px';
+    el.style.height = s + 'px';
+    el.style.borderRadius = (s * 0.22) + 'px';
+    el.style.boxShadow = 'inset 0 0 0 ' + (s * 0.012) + 'px rgba(255,255,255,0.09)';
+    el.style.background = 'radial-gradient(circle at 24% 18%, #1f6feb 0%, #11305f 46%, #0d1117 100%)';
+    var fs = s * 0.36;
+    var g = document.getElementById('g');
+    var x = document.getElementById('x');
+    g.style.cssText = 'color:#ffffff;font-size:' + fs + 'px;line-height:1;letter-spacing:' + (-s * 0.025) + 'px;margin-right:' + (s * 0.02) + 'px';
+    x.style.cssText = 'color:#58a6ff;font-size:' + fs + 'px;line-height:1;letter-spacing:' + (-s * 0.025) + 'px';
+  </script>
+</body>
+</html>

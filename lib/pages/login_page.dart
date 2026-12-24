@@ -1,0 +1,300 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api.dart';
+import '../core/providers.dart';
+import '../core/theme.dart';
+import '../widgets/common.dart';
+
+class LoginPage extends ConsumerStatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  ConsumerState<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends ConsumerState<LoginPage> {
+  late final TextEditingController _server;
+  final TextEditingController _token = TextEditingController();
+  bool _trust = true;
+  bool _allowHttp = true;
+  bool _obscure = true;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = ref.read(sessionProvider);
+    _server = TextEditingController(text: s.server);
+    _trust = s.trustSelf;
+    _allowHttp = s.allowHttp;
+  }
+
+  @override
+  void dispose() {
+    _server.dispose();
+    _token.dispose();
+    super.dispose();
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final t = data?.text?.trim() ?? '';
+    if (t.isNotEmpty) {
+      _token.text = t;
+      setState(() {});
+    }
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await ref.read(sessionProvider).login(
+            serverUrl: _server.text,
+            tokenValue: _token.text,
+            trust: _trust,
+            allow: _allowHttp,
+          );
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = '登录失败：$e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  InputDecoration _dec(BuildContext context, {String? hint, Widget? suffix}) {
+    final c = context.gc;
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: c.faint, fontSize: 13),
+      filled: true,
+      fillColor: c.inset,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+      suffixIcon: suffix,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: c.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: c.accent, width: 1.4),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: c.border),
+      ),
+    );
+  }
+
+  Widget _label(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: context.gc.muted,
+        ),
+      ),
+    );
+  }
+
+  Widget _switchRow(
+    BuildContext context,
+    String title,
+    String sub,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
+    final c = context.gc;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(fontSize: 11.5, color: c.muted)),
+              ],
+            ),
+          ),
+          Switch.adaptive(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'gitea',
+                        style: TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                          color: c.text,
+                          height: 1,
+                        ),
+                      ),
+                      Text(
+                        'x',
+                        style: TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                          color: c.accent,
+                          height: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '面向自托管 Gitea 的只读客户端',
+                    style: TextStyle(fontSize: 13, color: c.muted),
+                  ),
+                  const SizedBox(height: 22),
+                  CardBox(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _label(context, '服务器地址'),
+                        TextField(
+                          controller: _server,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          style: const TextStyle(fontSize: 13.5),
+                          decoration: _dec(context, hint: 'https://gitea.example.com'),
+                        ),
+                        const SizedBox(height: 14),
+                        _label(context, '访问令牌（Token）'),
+                        TextField(
+                          controller: _token,
+                          obscureText: _obscure,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          style: const TextStyle(fontSize: 13.5),
+                          decoration: _dec(
+                            context,
+                            hint: '粘贴 Gitea 访问令牌',
+                            suffix: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: '粘贴',
+                                  icon: Icon(Icons.content_paste_rounded, size: 18, color: c.muted),
+                                  onPressed: _paste,
+                                ),
+                                IconButton(
+                                  tooltip: _obscure ? '显示' : '隐藏',
+                                  icon: Icon(
+                                    _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                    size: 18,
+                                    color: c.muted,
+                                  ),
+                                  onPressed: () => setState(() => _obscure = !_obscure),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _switchRow(context, '信任自签证书', '仅对此实例生效', _trust,
+                            (v) => setState(() => _trust = v)),
+                        _switchRow(context, '允许 HTTP 明文', '用于非标端口的内网实例', _allowHttp,
+                            (v) => setState(() => _allowHttp = v)),
+                        if (_error != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: c.red.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: c.red.withValues(alpha: 0.4)),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(Icons.error_outline, size: 16, color: c.red),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    style: TextStyle(fontSize: 12.5, color: c.red, height: 1.45),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: _loading ? null : _submit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: c.accent,
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: c.accent.withValues(alpha: 0.5),
+                            minimumSize: const Size.fromHeight(46),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('连接并登录'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '令牌至少需要 repository、issue、notification 的读取权限。\nv1 只读：不会修改仓库、Issue 或 PR。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11.5, color: c.faint, height: 1.65),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

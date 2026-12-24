@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/providers.dart';
+import '../core/theme.dart';
+import '../core/util.dart';
+import '../widgets/code_view.dart';
+import '../widgets/common.dart';
+import '../widgets/markdown_view.dart';
+
+class FilePage extends ConsumerStatefulWidget {
+  const FilePage({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.path,
+    this.ref,
+  });
+
+  final String owner;
+  final String name;
+  final String path;
+  final String? ref;
+
+  @override
+  ConsumerState<FilePage> createState() => _FilePageState();
+}
+
+class _FilePageState extends ConsumerState<FilePage> {
+  FileData? _file;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final f = await ref.read(sessionProvider).api.file(
+            widget.owner,
+            widget.name,
+            widget.path,
+            ref: widget.ref,
+          );
+      if (!mounted) return;
+      setState(() {
+        _file = f;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final f = _file;
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.path.split('/').last,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
+            ),
+            Text(
+              '${widget.name} / ${widget.path}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: c.muted),
+            ),
+          ],
+        ),
+        actions: [
+          if (f != null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text(
+                  '只读',
+                  style: TextStyle(fontSize: 11.5, color: c.faint),
+                ),
+              ),
+            ),
+        ],
+      ),
+      body: _loading
+          ? const LoadingView()
+          : (_error != null
+              ? ErrorView(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: _body(context, c, f!),
+                )),
+    );
+  }
+
+  Widget _body(BuildContext context, GiteaxColors c, FileData f) {
+    final meta = Text(
+      '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : '${f.lineCount} 行'} · 只读',
+      style: TextStyle(fontSize: 11.5, color: c.muted),
+    );
+
+    if (f.isImage) {
+      Widget img;
+      if (f.bytes != null) {
+        img = Image.memory(f.bytes!, fit: BoxFit.contain);
+      } else {
+        final s = ref.read(sessionProvider);
+        final url = s.api.rawUrl(widget.owner, widget.name, widget.path, ref: widget.ref);
+        img = Image.network(
+          url,
+          headers: s.authHeaders,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('图片加载失败', style: TextStyle(fontSize: 13, color: c.muted)),
+          ),
+        );
+      }
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          meta,
+          const SizedBox(height: 10),
+          CardBox(
+            padding: const EdgeInsets.all(10),
+            child: Center(child: img),
+          ),
+        ],
+      );
+    }
+
+    if (f.isBinary || !f.hasContent) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          meta,
+          const SizedBox(height: 10),
+          ReadOnlyNote(
+            f.size > 0
+                ? '二进制文件（${formatBytes(f.size)}），暂不支持预览'
+                : '文件内容为空或过大，无法预览',
+          ),
+        ],
+      );
+    }
+
+    if (f.isMarkdown) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          meta,
+          const SizedBox(height: 10),
+          CardBox(
+            padding: const EdgeInsets.all(12),
+            child: MarkdownView(data: f.text),
+          ),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        meta,
+        const SizedBox(height: 10),
+        CodeView(code: f.text, ext: f.ext, title: widget.path),
+      ],
+    );
+  }
+}

@@ -1,0 +1,598 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+String _s(dynamic v) => v == null ? '' : v.toString();
+int _i(dynamic v) => v is int ? v : int.tryParse('$v') ?? 0;
+bool _b(dynamic v) => v == true;
+DateTime? _dt(dynamic v) {
+  if (v == null) return null;
+  final s = v.toString();
+  if (s.isEmpty || s.startsWith('0001-01-01')) return null;
+  return DateTime.tryParse(s);
+}
+
+Map<String, dynamic> asMap(dynamic v) =>
+    v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
+
+class GiteaUser {
+  const GiteaUser({
+    required this.login,
+    required this.fullName,
+    required this.email,
+    required this.avatarUrl,
+    required this.isAdmin,
+  });
+  final String login;
+  final String fullName;
+  final String email;
+  final String avatarUrl;
+  final bool isAdmin;
+
+  factory GiteaUser.fromJson(Map<String, dynamic> j) => GiteaUser(
+        login: _s(j['login']),
+        fullName: _s(j['full_name']),
+        email: _s(j['email']),
+        avatarUrl: _s(j['avatar_url']),
+        isAdmin: _b(j['is_admin']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'login': login,
+        'full_name': fullName,
+        'email': email,
+        'avatar_url': avatarUrl,
+        'is_admin': isAdmin,
+      };
+
+  String get displayName => fullName.isNotEmpty ? fullName : login;
+}
+
+class Repo {
+  const Repo({
+    required this.id,
+    required this.name,
+    required this.fullName,
+    required this.owner,
+    required this.ownerAvatar,
+    required this.description,
+    required this.isPrivate,
+    required this.isFork,
+    required this.empty,
+    required this.language,
+    required this.stars,
+    required this.forks,
+    required this.openIssues,
+    required this.openPulls,
+    required this.defaultBranch,
+    required this.updatedAt,
+    required this.createdAt,
+    required this.htmlUrl,
+    required this.topics,
+  });
+
+  final int id;
+  final String name;
+  final String fullName;
+  final String owner;
+  final String ownerAvatar;
+  final String description;
+  final bool isPrivate;
+  final bool isFork;
+  final bool empty;
+  final String language;
+  final int stars;
+  final int forks;
+  final int openIssues;
+  final int openPulls;
+  final String defaultBranch;
+  final DateTime? updatedAt;
+  final DateTime? createdAt;
+  final String htmlUrl;
+  final List<String> topics;
+
+  factory Repo.fromJson(Map<String, dynamic> j) {
+    final owner = asMap(j['owner']);
+    final branch = _s(j['default_branch']);
+    return Repo(
+      id: _i(j['id']),
+      name: _s(j['name']),
+      fullName: _s(j['full_name']),
+      owner: _s(owner['login']).isNotEmpty ? _s(owner['login']) : _s(j['owner']),
+      ownerAvatar: _s(owner['avatar_url']),
+      description: _s(j['description']),
+      isPrivate: _b(j['private']),
+      isFork: _b(j['fork']),
+      empty: _b(j['empty']),
+      language: _s(j['language']),
+      stars: _i(j['stars_count']),
+      forks: _i(j['forks_count']),
+      openIssues: _i(j['open_issues_count']),
+      openPulls: _i(j['open_pr_counter']),
+      defaultBranch: branch.isEmpty ? 'main' : branch,
+      updatedAt: _dt(j['updated_at']),
+      createdAt: _dt(j['created_at']),
+      htmlUrl: _s(j['html_url']),
+      topics: (j['topics'] is List)
+          ? (j['topics'] as List).map((e) => e.toString()).toList()
+          : const [],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'full_name': fullName,
+        'owner': {'login': owner, 'avatar_url': ownerAvatar},
+        'description': description,
+        'private': isPrivate,
+        'fork': isFork,
+        'empty': empty,
+        'language': language,
+        'stars_count': stars,
+        'forks_count': forks,
+        'open_issues_count': openIssues,
+        'open_pr_counter': openPulls,
+        'default_branch': defaultBranch,
+        'updated_at': updatedAt?.toIso8601String(),
+        'created_at': createdAt?.toIso8601String(),
+        'html_url': htmlUrl,
+        'topics': topics,
+      };
+}
+
+class Branch {
+  const Branch({required this.name, required this.commitId});
+  final String name;
+  final String commitId;
+
+  factory Branch.fromJson(Map<String, dynamic> j) => Branch(
+        name: _s(j['name']),
+        commitId: _s(asMap(j['commit'])['id']),
+      );
+}
+
+class TreeEntry {
+  const TreeEntry({
+    required this.name,
+    required this.path,
+    required this.type,
+    required this.size,
+    required this.sha,
+  });
+  final String name;
+  final String path;
+  final String type;
+  final int size;
+  final String sha;
+
+  bool get isDir => type == 'dir';
+
+  factory TreeEntry.fromJson(Map<String, dynamic> j, {String? parentPath}) {
+    final name = _s(j['name']);
+    final rawPath = _s(j['path']);
+    final path = rawPath.isNotEmpty
+        ? rawPath
+        : (parentPath == null || parentPath.isEmpty ? name : '$parentPath/$name');
+    return TreeEntry(
+      name: name,
+      path: path,
+      type: _s(j['type']),
+      size: _i(j['size']),
+      sha: _s(j['sha']),
+    );
+  }
+}
+
+const imageExts = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico'};
+const markdownExts = {'md', 'markdown', 'mdown', 'mkd'};
+const _binaryExts = {
+  'pdf', 'zip', 'gz', 'tgz', 'bz2', 'xz', 'tar', '7z', 'rar', 'jar', 'apk',
+  'exe', 'dll', 'so', 'dylib', 'wasm', 'o', 'a', 'class', 'pyc', 'mp3', 'mp4',
+  'wav', 'flac', 'ogg', 'mov', 'avi', 'mkv', 'woff', 'woff2', 'ttf', 'otf',
+  'eot', 'db', 'sqlite', 'sqlite3', 'bin', 'img', 'iso', 'doc', 'docx', 'xls',
+  'xlsx', 'ppt', 'pptx', 'psd', 'sketch', 'fig',
+};
+
+List<int> _decodeBase64(String content) {
+  final clean = content.replaceAll(RegExp(r'\s'), '');
+  return base64Decode(clean);
+}
+
+class FileData {
+  const FileData({
+    required this.name,
+    required this.path,
+    required this.size,
+    required this.bytes,
+    required this.text,
+    required this.isImage,
+    required this.isBinary,
+    required this.isMarkdown,
+    required this.ext,
+  });
+
+  final String name;
+  final String path;
+  final int size;
+  final Uint8List? bytes;
+  final String text;
+  final bool isImage;
+  final bool isBinary;
+  final bool isMarkdown;
+  final String ext;
+
+  bool get hasContent => bytes != null;
+  int get lineCount => text.isEmpty ? 0 : '\n'.allMatches(text).length + 1;
+
+  static FileData build({
+    required String name,
+    required String path,
+    required int size,
+    required List<int>? raw,
+  }) {
+    final ext = path.contains('.')
+        ? path.split('.').last.toLowerCase()
+        : '';
+    final isImg = imageExts.contains(ext);
+    Uint8List? bytes;
+    if (raw != null) {
+      bytes = raw is Uint8List ? raw : Uint8List.fromList(raw);
+    }
+    var binary = _binaryExts.contains(ext);
+    if (!isImg && bytes != null) {
+      final n = bytes.length < 8000 ? bytes.length : 8000;
+      for (var i = 0; i < n; i++) {
+        if (bytes[i] == 0) {
+          binary = true;
+          break;
+        }
+      }
+    }
+    String text = '';
+    if (bytes != null && !binary && !isImg) {
+      text = utf8.decode(bytes, allowMalformed: true);
+    }
+    return FileData(
+      name: name,
+      path: path,
+      size: size,
+      bytes: bytes,
+      text: text,
+      isImage: isImg,
+      isBinary: binary && !isImg,
+      isMarkdown: markdownExts.contains(ext),
+      ext: ext,
+    );
+  }
+
+  static FileData fromContents(Map<String, dynamic> j, String path) {
+    final content = _s(j['content']);
+    final size = _i(j['size']);
+    final name = _s(j['name']).isNotEmpty ? _s(j['name']) : path.split('/').last;
+    List<int>? raw;
+    if (content.isNotEmpty) {
+      try {
+        raw = _decodeBase64(content);
+      } catch (_) {
+        raw = null;
+      }
+    }
+    return build(name: name, path: path, size: size, raw: raw);
+  }
+}
+
+class IssueLabel {
+  const IssueLabel({required this.name, required this.color});
+  final String name;
+  final int color;
+
+  factory IssueLabel.fromJson(Map<String, dynamic> j) {
+    var hex = _s(j['color']).replaceAll('#', '');
+    if (hex.length == 6) hex = 'FF$hex';
+    final v = int.tryParse(hex, radix: 16);
+    return IssueLabel(
+      name: _s(j['name']),
+      color: v ?? 0xFF8B949E,
+    );
+  }
+}
+
+class Comment {
+  const Comment({
+    required this.id,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.body,
+    required this.createdAt,
+  });
+  final int id;
+  final String userLogin;
+  final String userAvatar;
+  final String body;
+  final DateTime? createdAt;
+
+  factory Comment.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    return Comment(
+      id: _i(j['id']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      body: _s(j['body']),
+      createdAt: _dt(j['created_at']),
+    );
+  }
+}
+
+class Issue {
+  const Issue({
+    required this.number,
+    required this.title,
+    required this.body,
+    required this.state,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.labels,
+    required this.comments,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.closedAt,
+    required this.isPull,
+  });
+  final int number;
+  final String title;
+  final String body;
+  final String state;
+  final String userLogin;
+  final String userAvatar;
+  final List<IssueLabel> labels;
+  final int comments;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final DateTime? closedAt;
+  final bool isPull;
+
+  bool get isOpen => state == 'open';
+
+  factory Issue.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    return Issue(
+      number: _i(j['number']),
+      title: _s(j['title']),
+      body: _s(j['body']),
+      state: _s(j['state']).isEmpty ? 'open' : _s(j['state']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      labels: (j['labels'] is List)
+          ? (j['labels'] as List)
+              .map((e) => IssueLabel.fromJson(asMap(e)))
+              .toList()
+          : const [],
+      comments: _i(j['comments']),
+      createdAt: _dt(j['created_at']),
+      updatedAt: _dt(j['updated_at']),
+      closedAt: _dt(j['closed_at']),
+      isPull: j['pull_request'] != null,
+    );
+  }
+}
+
+class Pull {
+  const Pull({
+    required this.number,
+    required this.title,
+    required this.body,
+    required this.state,
+    required this.merged,
+    required this.mergedAt,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.headLabel,
+    required this.baseRef,
+    required this.comments,
+    required this.additions,
+    required this.deletions,
+    required this.changedFiles,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.isDraft,
+  });
+  final int number;
+  final String title;
+  final String body;
+  final String state;
+  final bool merged;
+  final DateTime? mergedAt;
+  final String userLogin;
+  final String userAvatar;
+  final String headLabel;
+  final String baseRef;
+  final int comments;
+  final int additions;
+  final int deletions;
+  final int changedFiles;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final bool isDraft;
+
+  factory Pull.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    final head = asMap(j['head']);
+    final base = asMap(j['base']);
+    var headLabel = _s(head['label']);
+    if (headLabel.isEmpty) {
+      headLabel = _s(head['ref']).replaceFirst('refs/heads/', '');
+      headLabel = headLabel.replaceFirst('refs/pull/', '');
+    }
+    headLabel = headLabel.replaceFirst('refs/heads/', '');
+    return Pull(
+      number: _i(j['number']),
+      title: _s(j['title']),
+      body: _s(j['body']),
+      state: _s(j['state']).isEmpty ? 'open' : _s(j['state']),
+      merged: _b(j['merged']) || _dt(j['merged_at']) != null,
+      mergedAt: _dt(j['merged_at']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      headLabel: headLabel.isEmpty ? 'head' : headLabel,
+      baseRef: _s(base['ref']).isEmpty ? 'main' : _s(base['ref']),
+      comments: _i(j['comments']),
+      additions: _i(j['additions']),
+      deletions: _i(j['deletions']),
+      changedFiles: _i(j['changed_files']),
+      createdAt: _dt(j['created_at']),
+      updatedAt: _dt(j['updated_at']),
+      isDraft: _b(j['draft']),
+    );
+  }
+}
+
+class Commit {
+  const Commit({
+    required this.sha,
+    required this.title,
+    required this.body,
+    required this.authorName,
+    required this.authorLogin,
+    required this.authorAvatar,
+    required this.date,
+    required this.additions,
+    required this.deletions,
+    required this.total,
+    required this.fileCount,
+  });
+  final String sha;
+  final String title;
+  final String body;
+  final String authorName;
+  final String authorLogin;
+  final String authorAvatar;
+  final DateTime? date;
+  final int additions;
+  final int deletions;
+  final int total;
+  final int fileCount;
+
+  String get shortSha => sha.length > 7 ? sha.substring(0, 7) : sha;
+  String get authorDisplay =>
+      authorLogin.isNotEmpty ? authorLogin : (authorName.isNotEmpty ? authorName : 'unknown');
+
+  factory Commit.fromJson(Map<String, dynamic> j) {
+    final commit = asMap(j['commit']);
+    final author = asMap(commit['author']);
+    final user = asMap(j['author']);
+    final stats = asMap(j['stats']);
+    final msg = _s(commit['message']).trimRight();
+    final nl = msg.indexOf('\n');
+    final title = nl < 0 ? msg : msg.substring(0, nl).trim();
+    final body = nl < 0 ? '' : msg.substring(nl + 1).trim();
+    return Commit(
+      sha: _s(j['sha']),
+      title: title,
+      body: body,
+      authorName: _s(author['name']).isNotEmpty ? _s(author['name']) : _s(author['email']),
+      authorLogin: _s(user['login']),
+      authorAvatar: _s(user['avatar_url']),
+      date: _dt(author['date']) ?? _dt(j['created']),
+      additions: _i(stats['additions']),
+      deletions: _i(stats['deletions']),
+      total: _i(stats['total']),
+      fileCount: j['files'] is List ? (j['files'] as List).length : 0,
+    );
+  }
+}
+
+class AppNotification {
+  const AppNotification({
+    required this.id,
+    required this.unread,
+    required this.updatedAt,
+    required this.repoFullName,
+    required this.repoOwner,
+    required this.repoName,
+    required this.subjectTitle,
+    required this.subjectType,
+    required this.subjectState,
+    required this.kind,
+    required this.number,
+    required this.commitSha,
+  });
+
+  final int id;
+  final bool unread;
+  final DateTime? updatedAt;
+  final String repoFullName;
+  final String repoOwner;
+  final String repoName;
+  final String subjectTitle;
+  final String subjectType;
+  final String subjectState;
+
+  /// issue / pull / commit / other
+  final String kind;
+  final int? number;
+  final String? commitSha;
+
+  AppNotification copyWith({bool? unread}) => AppNotification(
+        id: id,
+        unread: unread ?? this.unread,
+        updatedAt: updatedAt,
+        repoFullName: repoFullName,
+        repoOwner: repoOwner,
+        repoName: repoName,
+        subjectTitle: subjectTitle,
+        subjectType: subjectType,
+        subjectState: subjectState,
+        kind: kind,
+        number: number,
+        commitSha: commitSha,
+      );
+
+  factory AppNotification.fromJson(Map<String, dynamic> j) {
+    final subject = asMap(j['subject']);
+    final repo = asMap(j['repository']);
+    final repoOwnerMap = asMap(repo['owner']);
+    final repoFull = _s(repo['full_name']);
+    final owner = _s(repoOwnerMap['login']);
+    final name = _s(repo['name']);
+    final url = _s(subject['url']);
+    final type = _s(subject['type']);
+
+    String kind = 'other';
+    int? number;
+    String? sha;
+
+    final issueMatch =
+        RegExp(r'/repos/([^/]+)/([^/]+)/(issues|pulls)/(\d+)').firstMatch(url);
+    if (issueMatch != null) {
+      kind = issueMatch.group(3) == 'pulls' ? 'pull' : 'issue';
+      number = int.tryParse(issueMatch.group(4) ?? '');
+    } else {
+      final commitMatch = RegExp(r'/repos/[^/]+/[^/]+/commits/([0-9a-fA-F]+)').firstMatch(url);
+      if (commitMatch != null) {
+        kind = 'commit';
+        sha = commitMatch.group(1);
+      } else if (type.toLowerCase() == 'pull') {
+        kind = 'pull';
+      } else if (type.toLowerCase() == 'issue') {
+        kind = 'issue';
+      } else if (type.toLowerCase() == 'commit') {
+        kind = 'commit';
+      }
+    }
+
+    return AppNotification(
+      id: _i(j['id']),
+      unread: _b(j['unread']),
+      updatedAt: _dt(j['updated_at']),
+      repoFullName: repoFull.isNotEmpty ? repoFull : (owner.isNotEmpty ? '$owner/$name' : ''),
+      repoOwner: owner.isNotEmpty ? owner : (repoFull.contains('/') ? repoFull.split('/').first : ''),
+      repoName: name.isNotEmpty ? name : (repoFull.contains('/') ? repoFull.split('/').last : ''),
+      subjectTitle: _s(subject['title']),
+      subjectType: type,
+      subjectState: _s(subject['state']),
+      kind: kind,
+      number: number,
+      commitSha: sha,
+    );
+  }
+}

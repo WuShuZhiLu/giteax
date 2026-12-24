@@ -1,0 +1,345 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api.dart';
+import '../core/diff.dart';
+import '../core/models.dart';
+import '../core/providers.dart';
+import '../core/theme.dart';
+import '../core/util.dart';
+import '../widgets/comment_card.dart';
+import '../widgets/common.dart';
+import '../widgets/diff_view.dart';
+import '../widgets/markdown_view.dart';
+import '../widgets/paged_list.dart';
+
+class PrPage extends ConsumerStatefulWidget {
+  const PrPage({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.number,
+    this.initialTab = 'conv',
+  });
+
+  final String owner;
+  final String name;
+  final int number;
+  final String initialTab;
+
+  @override
+  ConsumerState<PrPage> createState() => _PrPageState();
+}
+
+class _PrPageState extends ConsumerState<PrPage> {
+  Pull? _pull;
+  List<Comment>? _comments;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final api = ref.read(sessionProvider).api;
+    try {
+      final res = await Future.wait<dynamic>([
+        api.pull(widget.owner, widget.name, widget.number),
+        api.issueComments(widget.owner, widget.name, widget.number),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _pull = res[0] as Pull;
+        _comments = res[1] as List<Comment>;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final p = _pull;
+    final initial = widget.initialTab == 'files'
+        ? 2
+        : (widget.initialTab == 'commits' ? 1 : 0);
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '#${widget.number}',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
+            ),
+            Text(
+              '${widget.owner}/${widget.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: c.muted),
+            ),
+          ],
+        ),
+        actions: [
+          if (p != null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: StatePill(kind: 'pull', state: p.state, merged: p.merged),
+              ),
+            ),
+        ],
+      ),
+      body: p == null
+          ? (_loading
+              ? const LoadingView()
+              : ErrorView(message: _error ?? '加载失败', onRetry: _load))
+          : DefaultTabController(
+              length: 3,
+              initialIndex: initial,
+              child: Column(
+                children: [
+                  TabBar(
+                    labelColor: c.text,
+                    unselectedLabelColor: c.muted,
+                    indicatorColor: c.orange,
+                    indicatorWeight: 2,
+                    dividerColor: c.border,
+                    labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                    tabs: const [
+                      Tab(text: '对话'),
+                      Tab(text: '提交'),
+                      Tab(text: '文件'),
+                    ],
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        _convTab(context, c, p),
+                        PagedListView<Commit>(
+                          loader: (page) async {
+                            if (page > 1) return const <Commit>[];
+                            return ref
+                                .read(sessionProvider)
+                                .api
+                                .pullCommits(widget.owner, widget.name, widget.number);
+                          },
+                          pageSize: 1000,
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                          header: _header(context, p),
+                          emptyIcon: Icons.commit,
+                          emptyText: '没有提交',
+                          itemBuilder: (context, commit) => CommitRow(
+                            commit: commit,
+                            owner: widget.owner,
+                            name: widget.name,
+                          ),
+                        ),
+                        _PrFilesTab(
+                          owner: widget.owner,
+                          name: widget.name,
+                          number: widget.number,
+                          header: _header(context, p),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _convTab(BuildContext context, GiteaxColors c, Pull p) {
+    final comments = _comments ?? const <Comment>[];
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          _header(context, p),
+          if (p.body.trim().isNotEmpty)
+            CardBox(
+              margin: const EdgeInsets.only(top: 10),
+              child: MarkdownView(data: p.body),
+            ),
+          ...comments.map((cm) => Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: CommentCard(comment: cm),
+              )),
+          const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, Pull p) {
+    final c = context.gc;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          p.title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: c.panel,
+            border: Border.all(color: c.border),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Wrap(
+            spacing: 7,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CodeChip(p.headLabel),
+              Icon(Icons.arrow_forward, size: 14, color: c.muted),
+              CodeChip(p.baseRef),
+              if (p.isDraft)
+                Pill(text: 'Draft', color: c.muted),
+              Text(
+                timeAgo(p.createdAt),
+                style: TextStyle(fontSize: 11.5, color: c.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            NetAvatar(login: p.userLogin, url: p.userAvatar, size: 22),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${p.userLogin} 希望合并到 ${p.baseRef}',
+                style: TextStyle(fontSize: 11.5, color: c.muted),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _PrFilesTab extends ConsumerStatefulWidget {
+  const _PrFilesTab({
+    required this.owner,
+    required this.name,
+    required this.number,
+    required this.header,
+  });
+
+  final String owner;
+  final String name;
+  final int number;
+  final Widget header;
+
+  @override
+  ConsumerState<_PrFilesTab> createState() => _PrFilesTabState();
+}
+
+class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
+  DiffDoc? _doc;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final diff = await ref
+          .read(sessionProvider)
+          .api
+          .pullDiff(widget.owner, widget.name, widget.number);
+      if (!mounted) return;
+      setState(() {
+        _doc = parseUnifiedDiff(diff);
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final doc = _doc;
+    final sum = doc == null ? null : summarizeDiff(doc.files);
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          widget.header,
+          const SizedBox(height: 12),
+          if (_loading)
+            const LoadingView()
+          else if (_error != null)
+            ErrorView(message: _error!, onRetry: _load)
+          else if (doc != null) ...[
+            if (sum != null && doc.files.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2, left: 2),
+                child: Text.rich(
+                  TextSpan(
+                    style: TextStyle(fontSize: 11.5, color: c.muted),
+                    children: [
+                      TextSpan(text: '${sum.files} 个文件变更 · '),
+                      TextSpan(
+                        text: '+${sum.additions}',
+                        style: TextStyle(color: c.green, fontWeight: FontWeight.w600),
+                      ),
+                      const TextSpan(text: ' '),
+                      TextSpan(
+                        text: '−${sum.deletions}',
+                        style: TextStyle(color: c.red, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            DiffView(doc: doc),
+            const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
+          ],
+        ],
+      ),
+    );
+  }
+}

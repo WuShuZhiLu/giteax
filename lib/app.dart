@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/providers.dart';
+import 'core/session.dart';
+import 'core/theme.dart';
+import 'pages/commit_page.dart';
+import 'pages/file_page.dart';
+import 'pages/issue_page.dart';
+import 'pages/login_page.dart';
+import 'pages/pr_page.dart';
+import 'pages/repo_page.dart';
+import 'pages/root_shell.dart';
+import 'pages/tree_page.dart';
+
+GoRouter buildRouter(Session s) {
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: s,
+    redirect: (context, state) {
+      final atLogin = state.matchedLocation == '/login';
+      if (!s.loggedIn) return atLogin ? null : '/login';
+      if (atLogin) return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (c, st) => const LoginPage()),
+      GoRoute(path: '/', builder: (c, st) => const RootShell()),
+      GoRoute(
+        path: '/repo/:owner/:name',
+        builder: (c, st) => RepoPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          initialTab: st.uri.queryParameters['tab'] ?? 'code',
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/tree',
+        builder: (c, st) => TreePage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          path: st.uri.queryParameters['path'] ?? '',
+          ref: st.uri.queryParameters['ref'],
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/blob',
+        builder: (c, st) => FilePage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          path: st.uri.queryParameters['path'] ?? '',
+          ref: st.uri.queryParameters['ref'],
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/commit',
+        builder: (c, st) => CommitPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          sha: st.uri.queryParameters['sha'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/issue/:num',
+        builder: (c, st) => IssuePage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          number: int.tryParse(st.pathParameters['num'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/pr/:num',
+        builder: (c, st) => PrPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+          number: int.tryParse(st.pathParameters['num'] ?? '') ?? 0,
+          initialTab: st.uri.queryParameters['tab'] ?? 'conv',
+        ),
+      ),
+    ],
+  );
+}
+
+class GiteaxApp extends ConsumerStatefulWidget {
+  const GiteaxApp({super.key});
+
+  @override
+  ConsumerState<GiteaxApp> createState() => _GiteaxAppState();
+}
+
+class _GiteaxAppState extends ConsumerState<GiteaxApp> {
+  late final Session _s;
+  GoRouter? _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _s = ref.read(sessionProvider);
+    _s.addListener(_onSession);
+    _s.init();
+  }
+
+  void _onSession() {
+    if (_s.ready && _router == null) {
+      _router = buildRouter(_s);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _s.removeListener(_onSession);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final router = _router;
+    if (!_s.ready || router == null) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildGiteaxTheme(Brightness.dark),
+        home: const _Splash(),
+      );
+    }
+    final mode = _s.themeMode == 'dark'
+        ? ThemeMode.dark
+        : (_s.themeMode == 'light' ? ThemeMode.light : ThemeMode.system);
+    return MaterialApp.router(
+      title: 'giteax',
+      debugShowCheckedModeBanner: false,
+      theme: buildGiteaxTheme(Brightness.light),
+      darkTheme: buildGiteaxTheme(Brightness.dark),
+      themeMode: mode,
+      routerConfig: router,
+    );
+  }
+}
+
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'gitea',
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    color: c.text,
+                    height: 1,
+                  ),
+                ),
+                Text(
+                  'x',
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    color: c.accent,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2.2, color: c.accent),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

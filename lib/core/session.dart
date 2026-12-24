@@ -1,0 +1,374 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'api.dart';
+import 'models.dart';
+
+class Session extends ChangeNotifier {
+  static const String defaultServer = '';
+  static const int pageSize = 30;
+
+  final FlutterSecureStorage _secure = const FlutterSecureStorage();
+  late final GiteaApi api = GiteaApi(this);
+  SharedPreferences? _prefs;
+  Dio? _dio;
+
+  String server = defaultServer;
+  String token = '';
+  bool trustSelf = true;
+  bool allowHttp = true;
+  String themeMode = 'system';
+  bool ready = false;
+  bool loggedIn = false;
+  GiteaUser? user;
+
+  List<Repo> recentRepos = [];
+  Set<int> localReadNotifs = {};
+
+  List<Repo>? repos;
+  bool reposLoading = false;
+  String? reposError;
+
+  List<AppNotification>? notifications;
+  bool notifsLoading = false;
+  String? notifsError;
+
+  Dio get dio => _dio!;
+
+  Map<String, String> get authHeaders => {
+        if (token.isNotEmpty) 'Authorization': 'token $token',
+      };
+
+  int get unreadCount =>
+      (notifications ?? const <AppNotification>[]).where((n) => n.unread).length;
+
+  Dio _makeDio(String srv, String tok, bool trust) {
+    final d = Dio(BaseOptions(
+      baseUrl: '$srv/api/v1',
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 45),
+      headers: {
+        'Accept': 'application/json',
+        if (tok.isNotEmpty) 'Authorization': 'token $tok',
+      },
+    ));
+    d.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () {
+        final client = HttpClient();
+        client.connectionTimeout = const Duration(seconds: 15);
+        client.badCertificateCallback = (cert, host, port) => trust;
+        return client;
+      },
+    );
+    return d;
+  }
+
+  Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    final p = _prefs!;
+    server = p.getString('server') ?? defaultServer;
+    trustSelf = p.getBool('trustSelf') ?? true;
+    allowHttp = p.getBool('allowHttp') ?? true;
+    themeMode = p.getString('themeMode') ?? 'system';
+    recentRepos = _parseRecents(p.getString('recentRepos'));
+    localReadNotifs = _parseIntSet(p.getString('localRead'));
+    final cachedUser = p.getString('user');
+    if (cachedUser != null) {
+      try {
+        user = GiteaUser.fromJson(asMap(jsonDecode(cachedUser)));
+      } catch (_) {}
+    }
+    try {
+      token = await _secure.read(key: 'token') ?? '';
+    } catch (_) {
+      token = '';
+    }
+    _dio = _makeDio(server, token, trustSelf);
+    if (token.isNotEmpty) {
+      loggedIn = true;
+      try {
+        final u = await api.me();
+        user = u;
+        await p.setString('user', jsonEncode(u.toJson()));
+      } on ApiException catch (e) {
+        if (e.status == 401 || e.status == 403) {
+          loggedIn = false;
+          user = null;
+          token = '';
+          try {
+            await _secure.delete(key: 'token');
+          } catch (_) {}
+          _dio = _makeDio(server, '', trustSelf);
+        }
+        // Other errors (offline, timeout) keep the cached login for offline use.
+      } catch (_) {}
+    }
+    ready = true;
+    notifyListeners();
+    if (loggedIn) {
+      unawaited(refreshRepos(silent: true));
+      unawaited(refreshNotifications());
+    }
+  }
+
+  Future<void> login({
+    required String serverUrl,
+    required String tokenValue,
+    required bool trust,
+    required bool allow,
+  }) async {
+    final raw = serverUrl.trim();
+    if (raw.isEmpty) throw ApiException('请填写服务器地址');
+    final t = tokenValue.trim();
+    if (t.isEmpty) throw ApiException('请填写访问令牌（Token）');
+
+    // 未写协议时优先 HTTPS；失败且允许明文时再回退 HTTP。
+    final explicitScheme =
+        raw.startsWith('http://') || raw.startsWith('https://');
+    final candidates = <String>[
+      explicitScheme ? raw : 'https://$raw',
+      if (!explicitScheme && allow) 'http://$raw',
+    ];
+
+    String? s;
+    Dio? testDio;
+    GiteaUser? u;
+    ApiException? lastError;
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i];
+      while (c.endsWith('/')) {
+        c = c.substring(0, c.length - 1);
+      }
+      final uri = Uri.tryParse(c);
+      if (uri == null || uri.host.isEmpty) {
+        throw ApiException('服务器地址格式不正确');
+      }
+      if (uri.scheme == 'http' && !allow) {
+        final err = ApiException('该地址使用 HTTP 明文，请先开启“允许 HTTP 明文”');
+        if (explicitScheme) throw err;
+        lastError = err;
+        continue;
+      }
+      final d = _makeDio(c, t, trust);
+      try {
+        final r = await d.get('/user');
+        s = c;
+        testDio = d;
+        u = GiteaUser.fromJson(asMap(r.data));
+        break;
+      } on DioException catch (e) {
+        lastError = mapDioError(e);
+      } catch (e) {
+        lastError = ApiException('连接失败：$e');
+      }
+    }
+    if (s == null || testDio == null || u == null) {
+      throw lastError ?? ApiException('连接失败');
+    }
+
+    server = s;
+    token = t;
+    trustSelf = trust;
+    allowHttp = allow;
+    _dio = testDio;
+    user = u;
+    loggedIn = true;
+    repos = null;
+    reposError = null;
+    notifications = null;
+    notifsError = null;
+    recentRepos = [];
+    localReadNotifs = {};
+
+    try {
+      await _secure.write(key: 'token', value: token);
+    } catch (_) {}
+    final p = _prefs;
+    if (p != null) {
+      await p.setString('server', server);
+      await p.setBool('trustSelf', trustSelf);
+      await p.setBool('allowHttp', allowHttp);
+      await p.setString('user', jsonEncode(u.toJson()));
+      await p.remove('recentRepos');
+      await p.remove('localRead');
+    }
+    notifyListeners();
+    unawaited(refreshRepos(silent: true));
+    unawaited(refreshNotifications());
+  }
+
+  Future<void> logout() async {
+    loggedIn = false;
+    user = null;
+    token = '';
+    repos = null;
+    reposError = null;
+    notifications = null;
+    notifsError = null;
+    localReadNotifs = {};
+    recentRepos = [];
+    try {
+      await _secure.delete(key: 'token');
+    } catch (_) {}
+    final p = _prefs;
+    if (p != null) {
+      await p.remove('user');
+      await p.remove('localRead');
+      await p.remove('recentRepos');
+    }
+    _dio = _makeDio(server, '', trustSelf);
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(String mode) async {
+    themeMode = mode;
+    await _prefs?.setString('themeMode', mode);
+    notifyListeners();
+  }
+
+  Future<void> setTrustSelf(bool v) async {
+    trustSelf = v;
+    await _prefs?.setBool('trustSelf', v);
+    _dio = _makeDio(server, token, trustSelf);
+    notifyListeners();
+  }
+
+  Future<void> setAllowHttp(bool v) async {
+    allowHttp = v;
+    await _prefs?.setBool('allowHttp', v);
+    notifyListeners();
+  }
+
+  Future<void> recordRecent(Repo r) async {
+    recentRepos = [r, ...recentRepos.where((x) => x.fullName != r.fullName)];
+    if (recentRepos.length > 8) recentRepos = recentRepos.sublist(0, 8);
+    await _prefs?.setString(
+      'recentRepos',
+      jsonEncode(recentRepos.map((e) => e.toJson()).toList()),
+    );
+    notifyListeners();
+  }
+
+  Future<void> clearRecents() async {
+    recentRepos = [];
+    await _prefs?.setString('recentRepos', '[]');
+    notifyListeners();
+  }
+
+  Future<void> refreshRepos({bool silent = false}) async {
+    if (!loggedIn) return;
+    if (reposLoading) return;
+    reposLoading = true;
+    if (!silent) reposError = null;
+    notifyListeners();
+    try {
+      final list = await api.userRepos();
+      list.sort((a, b) =>
+          (b.updatedAt ?? DateTime(1970)).compareTo(a.updatedAt ?? DateTime(1970)));
+      repos = list;
+      reposError = null;
+    } on ApiException catch (e) {
+      reposError = e.message;
+    } catch (e) {
+      reposError = '加载仓库失败：$e';
+    }
+    reposLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshNotifications() async {
+    if (!loggedIn) return;
+    if (notifsLoading) return;
+    notifsLoading = true;
+    notifsError = null;
+    notifyListeners();
+    try {
+      final list = await api.notifications();
+      final seen = <int>{};
+      final out = <AppNotification>[];
+      for (final n in list) {
+        if (!seen.add(n.id)) continue;
+        out.add(localReadNotifs.contains(n.id) ? n.copyWith(unread: false) : n);
+      }
+      out.sort((a, b) =>
+          (b.updatedAt ?? DateTime(1970)).compareTo(a.updatedAt ?? DateTime(1970)));
+      notifications = out;
+      notifsError = null;
+    } on ApiException catch (e) {
+      notifsError = e.message;
+    } catch (e) {
+      notifsError = '加载通知失败：$e';
+    }
+    notifsLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> markRead(AppNotification n) async {
+    localReadNotifs.add(n.id);
+    final list = notifications;
+    if (list != null) {
+      notifications = [
+        for (final x in list) x.id == n.id ? x.copyWith(unread: false) : x,
+      ];
+    }
+    await _persistRead();
+    notifyListeners();
+    try {
+      await api.markNotifRead(n.id);
+    } catch (_) {}
+  }
+
+  Future<void> markAllRead() async {
+    final list = notifications ?? const <AppNotification>[];
+    final wasUnread = list.where((x) => x.unread).toList();
+    for (final n in wasUnread) {
+      localReadNotifs.add(n.id);
+    }
+    notifications = [for (final x in list) x.copyWith(unread: false)];
+    await _persistRead();
+    notifyListeners();
+    try {
+      await api.markAllNotifsRead();
+    } catch (_) {
+      for (final n in wasUnread) {
+        try {
+          await api.markNotifRead(n.id);
+        } catch (_) {}
+      }
+    }
+  }
+
+  Future<void> _persistRead() async {
+    await _prefs?.setString('localRead', jsonEncode(localReadNotifs.toList()));
+  }
+
+  List<Repo> _parseRecents(String? raw) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        return list.map((e) => Repo.fromJson(asMap(e))).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  Set<int> _parseIntSet(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        return list.map((e) => e is int ? e : int.tryParse('$e') ?? -1).where((e) => e >= 0).toSet();
+      }
+    } catch (_) {}
+    return {};
+  }
+}

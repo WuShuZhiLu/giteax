@@ -1,0 +1,1001 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/nav.dart';
+import '../core/providers.dart';
+import '../core/session.dart';
+import '../core/theme.dart';
+import '../core/util.dart';
+import '../widgets/common.dart';
+import '../widgets/markdown_view.dart';
+import '../widgets/paged_list.dart';
+
+Future<String?> pickBranch(
+  BuildContext context,
+  Session s,
+  String owner,
+  String name,
+  String current,
+) {
+  final future = s.api.branches(owner, name);
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) {
+      final c = ctx.gc;
+      return SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.6,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+              child: Text(
+                '切换分支',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
+              ),
+            ),
+            Divider(height: 1, color: c.border),
+            Expanded(
+              child: FutureBuilder<List<Branch>>(
+                future: future,
+                builder: (ctx, snap) {
+                  if (snap.connectionState != ConnectionState.done) {
+                    return const LoadingView();
+                  }
+                  if (snap.hasError) {
+                    final e = snap.error;
+                    return ErrorView(
+                      message: e is ApiException ? e.message : '加载分支失败：$e',
+                    );
+                  }
+                  final list = snap.data ?? const <Branch>[];
+                  if (list.isEmpty) {
+                    return const EmptyView(icon: Icons.commit, text: '没有分支');
+                  }
+                  return ListView.separated(
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
+                    itemBuilder: (ctx, i) {
+                      final b = list[i];
+                      final on = b.name == current;
+                      return ListTile(
+                        dense: true,
+                        title: Text(
+                          b.name,
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 13,
+                            fontWeight: on ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                        trailing: on ? Icon(Icons.check, size: 18, color: c.accent) : null,
+                        onTap: () => Navigator.pop(ctx, b.name),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class RepoPage extends ConsumerStatefulWidget {
+  const RepoPage({
+    super.key,
+    required this.owner,
+    required this.name,
+    this.initialTab = 'code',
+  });
+
+  final String owner;
+  final String name;
+  final String initialTab;
+
+  @override
+  ConsumerState<RepoPage> createState() => _RepoPageState();
+}
+
+class _RepoPageState extends ConsumerState<RepoPage> {
+  Repo? _repo;
+  bool _loading = true;
+  String? _error;
+  String? _ref;
+  bool _recentSaved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final r = await ref.read(sessionProvider).api.repo(widget.owner, widget.name);
+      if (!mounted) return;
+      setState(() {
+        _repo = r;
+        _ref ??= r.defaultBranch;
+        _loading = false;
+      });
+      final s = ref.read(sessionProvider);
+      if (!_recentSaved) {
+        _recentSaved = true;
+        s.recordRecent(r);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  int _tabIndex(String t) {
+    switch (t) {
+      case 'commits':
+        return 1;
+      case 'issues':
+        return 2;
+      case 'prs':
+        return 3;
+      case 'about':
+        return 4;
+      default:
+        return 0;
+    }
+  }
+
+  Future<void> _pick(String current) async {
+    final b = await pickBranch(
+      context,
+      ref.read(sessionProvider),
+      widget.owner,
+      widget.name,
+      current,
+    );
+    if (b != null && b != current && mounted) {
+      setState(() => _ref = b);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final repo = _repo;
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              repo?.name ?? widget.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: c.text,
+              ),
+            ),
+            Text(
+              repo?.owner ?? widget.owner,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w400,
+                color: c.muted,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: '只读模式',
+            onPressed: repo == null
+                ? null
+                : () => showToast(context, '只读模式：v1 不支持星标等写操作'),
+            icon: Icon(
+              Icons.star_border,
+              size: 21,
+              color: repo == null ? c.faint : c.muted,
+            ),
+          ),
+        ],
+      ),
+      body: repo == null
+          ? (_loading
+              ? const LoadingView()
+              : ErrorView(message: _error ?? '加载失败', onRetry: _load))
+          : _body(context, c, repo),
+    );
+  }
+
+  Widget _body(BuildContext context, GiteaxColors c, Repo repo) {
+    final branch = _ref ?? repo.defaultBranch;
+    final meta = TextStyle(fontSize: 11.5, color: c.muted);
+    return DefaultTabController(
+      length: 5,
+      initialIndex: _tabIndex(widget.initialTab),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (repo.description.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      repo.description,
+                      style: TextStyle(fontSize: 13, color: c.muted, height: 1.45),
+                    ),
+                  ),
+                Row(
+                  children: [
+                    if (repo.language.isNotEmpty) ...[
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: langColor(repo.language),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(repo.language, style: meta),
+                      const SizedBox(width: 12),
+                    ],
+                    Icon(Icons.star_border, size: 14, color: c.muted),
+                    const SizedBox(width: 3),
+                    Text('${repo.stars}', style: meta),
+                    const SizedBox(width: 12),
+                    Icon(Icons.call_split, size: 14, color: c.muted),
+                    const SizedBox(width: 3),
+                    Text('${repo.forks}', style: meta),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        '更新于 ${timeAgo(repo.updatedAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: meta,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelColor: c.text,
+            unselectedLabelColor: c.muted,
+            indicatorColor: c.orange,
+            indicatorWeight: 2,
+            dividerColor: c.border,
+            labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+            tabs: const [
+              Tab(text: '代码'),
+              Tab(text: '提交'),
+              Tab(text: 'Issues'),
+              Tab(text: 'PR'),
+              Tab(text: '关于'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                CodeTab(
+                  key: ValueKey('code-$branch'),
+                  owner: widget.owner,
+                  name: widget.name,
+                  repo: repo,
+                  branch: branch,
+                  onPickBranch: () => _pick(branch),
+                ),
+                CommitsTab(
+                  key: ValueKey('commits-$branch'),
+                  owner: widget.owner,
+                  name: widget.name,
+                  branch: branch,
+                  onPickBranch: () => _pick(branch),
+                ),
+                IssuesTab(owner: widget.owner, name: widget.name),
+                PrsTab(owner: widget.owner, name: widget.name),
+                AboutTab(
+                  owner: widget.owner,
+                  name: widget.name,
+                  repo: repo,
+                  branch: branch,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ------------------------------- Code tab ------------------------------- */
+
+class CodeTab extends ConsumerStatefulWidget {
+  const CodeTab({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.repo,
+    required this.branch,
+    required this.onPickBranch,
+  });
+
+  final String owner;
+  final String name;
+  final Repo repo;
+  final String branch;
+  final VoidCallback onPickBranch;
+
+  @override
+  ConsumerState<CodeTab> createState() => _CodeTabState();
+}
+
+class _CodeTabState extends ConsumerState<CodeTab> {
+  List<TreeEntry>? _entries;
+  Commit? _last;
+  FileData? _readme;
+  String? _readmePath;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = ref.read(sessionProvider).api;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait<dynamic>([
+        api.contents(widget.owner, widget.name, '', ref: widget.branch),
+        api.commits(widget.owner, widget.name, ref: widget.branch, page: 1, limit: 1),
+      ]);
+      FileData? readme;
+      String? readmePath;
+      for (final cand in const ['README.md', 'readme.md', 'README']) {
+        try {
+          readme = await api.file(widget.owner, widget.name, cand, ref: widget.branch);
+          readmePath = cand;
+          break;
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      final cs = results[1] as List<Commit>;
+      setState(() {
+        _entries = results[0] as List<TreeEntry>;
+        _last = cs.isEmpty ? null : cs.first;
+        _readme = readme;
+        _readmePath = readmePath;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    if (_loading && _entries == null) return const LoadingView();
+    if (_error != null && _entries == null) {
+      return ErrorView(message: _error!, onRetry: _load);
+    }
+    final entries = [...?_entries]
+      ..sort((a, b) {
+        if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Row(
+            children: [
+              BranchChip(name: widget.branch, onTap: widget.onPickBranch),
+              const SizedBox(width: 8),
+              Text('只读浏览', style: TextStyle(fontSize: 11.5, color: c.muted)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_last != null) _commitCard(context, _last!),
+          const SizedBox(height: 10),
+          if (entries.isEmpty)
+            const ReadOnlyNote('空仓库')
+          else
+            CardBox(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: withDividers(
+                  entries.map((e) => _entryRow(context, e)).toList(),
+                  c.border,
+                ),
+              ),
+            ),
+          if (_readme != null && _readmePath != null) ...[
+            SectionHeader(
+              _readmePath!,
+              trailing: Text(
+                '点击查看全文',
+                style: TextStyle(fontSize: 11, color: c.faint),
+              ),
+            ),
+            _readmePreview(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _commitCard(BuildContext context, Commit commit) {
+    final c = context.gc;
+    return CardBox(
+      onTap: () => context.push(commitRoute(widget.owner, widget.name, commit.sha)),
+      child: Row(
+        children: [
+          NetAvatar(login: commit.authorDisplay, url: commit.authorAvatar, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  commit.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${commit.authorDisplay} · ${timeAgo(commit.date)} · ${commit.shortSha}',
+                  style: TextStyle(fontSize: 11.5, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
+      ),
+    );
+  }
+
+  Widget _entryRow(BuildContext context, TreeEntry e) {
+    final c = context.gc;
+    return TappableRow(
+      onTap: () {
+        if (e.isDir) {
+          context.push(treeRoute(widget.owner, widget.name, e.path, widget.branch));
+        } else {
+          context.push(fileRoute(widget.owner, widget.name, e.path, widget.branch));
+        }
+      },
+      child: Row(
+        children: [
+          Icon(
+            e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+            size: 17,
+            color: c.muted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              e.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
+      ),
+    );
+  }
+
+  Widget _readmePreview(BuildContext context) {
+    final c = context.gc;
+    return CardBox(
+      padding: EdgeInsets.zero,
+      onTap: () => context.push(
+        fileRoute(widget.owner, widget.name, _readmePath!, widget.branch),
+      ),
+      child: Stack(
+        children: [
+          SizedBox(
+            height: 240,
+            width: double.infinity,
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: 0,
+                maxHeight: 6000,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: MarkdownView(data: _readme!.text),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [c.panel.withValues(alpha: 0), c.panel],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ------------------------------ Commits tab ------------------------------ */
+
+class CommitsTab extends ConsumerWidget {
+  const CommitsTab({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.branch,
+    required this.onPickBranch,
+  });
+
+  final String owner;
+  final String name;
+  final String branch;
+  final VoidCallback onPickBranch;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(sessionProvider);
+    final c = context.gc;
+    return PagedListView<Commit>(
+      loader: (page) =>
+          s.api.commits(owner, name, ref: branch, page: page, limit: Session.pageSize),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      header: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            BranchChip(name: branch, onTap: onPickBranch),
+            const SizedBox(width: 8),
+            Text('只读浏览', style: TextStyle(fontSize: 11.5, color: c.muted)),
+          ],
+        ),
+      ),
+      emptyIcon: Icons.commit,
+      emptyText: '还没有提交',
+      itemBuilder: (context, commit) =>
+          CommitRow(commit: commit, owner: owner, name: name),
+    );
+  }
+}
+
+/* ------------------------------ Issues tab ------------------------------ */
+
+class IssuesTab extends ConsumerStatefulWidget {
+  const IssuesTab({super.key, required this.owner, required this.name});
+
+  final String owner;
+  final String name;
+
+  @override
+  ConsumerState<IssuesTab> createState() => _IssuesTabState();
+}
+
+class _IssuesTabState extends ConsumerState<IssuesTab> {
+  String _state = 'open';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(sessionProvider);
+    final c = context.gc;
+    final opts = const [
+      ['open', '打开'],
+      ['closed', '已关闭'],
+      ['all', '全部'],
+    ];
+    final header = Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: opts.map((f) {
+          final on = _state == f[0];
+          return Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: GestureDetector(
+              onTap: () => setState(() => _state = f[0]),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: on ? c.accent.withValues(alpha: 0.5) : c.border,
+                  ),
+                ),
+                child: Text(
+                  f[1],
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                    color: on ? c.accent : c.muted,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+    return PagedListView<Issue>(
+      key: ValueKey('issues-$_state'),
+      loader: (page) => s.api.issues(
+        widget.owner,
+        widget.name,
+        state: _state,
+        page: page,
+        limit: Session.pageSize,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      header: header,
+      emptyIcon: Icons.adjust,
+      emptyText: _state == 'open' ? '没有打开的 Issue' : '没有 Issue',
+      itemBuilder: (context, issue) => _IssueRow(
+        owner: widget.owner,
+        name: widget.name,
+        issue: issue,
+      ),
+    );
+  }
+}
+
+class _IssueRow extends StatelessWidget {
+  const _IssueRow({required this.owner, required this.name, required this.issue});
+
+  final String owner;
+  final String name;
+  final Issue issue;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      onTap: () => context.push(issueRoute(owner, name, issue.number)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(
+              issue.isOpen ? Icons.adjust : Icons.check_circle_outline,
+              size: 16,
+              color: issue.isOpen ? c.green : c.purple,
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  issue.title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatePill(kind: 'issue', state: issue.state),
+                    Text(
+                      '#${issue.number} · ${issue.userLogin} · ${timeAgo(issue.createdAt)}',
+                      style: TextStyle(fontSize: 11, color: c.muted),
+                    ),
+                    ...issue.labels.map((l) => LabelChip(label: l)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* -------------------------------- PRs tab -------------------------------- */
+
+class PrsTab extends ConsumerStatefulWidget {
+  const PrsTab({super.key, required this.owner, required this.name});
+
+  final String owner;
+  final String name;
+
+  @override
+  ConsumerState<PrsTab> createState() => _PrsTabState();
+}
+
+class _PrsTabState extends ConsumerState<PrsTab> {
+  String _state = 'open';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(sessionProvider);
+    final c = context.gc;
+    final opts = const [
+      ['open', '打开'],
+      ['closed', '已关闭'],
+      ['all', '全部'],
+    ];
+    final header = Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: opts.map((f) {
+          final on = _state == f[0];
+          return Padding(
+            padding: const EdgeInsets.only(right: 7),
+            child: GestureDetector(
+              onTap: () => setState(() => _state = f[0]),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                decoration: BoxDecoration(
+                  color: on ? c.accent.withValues(alpha: 0.16) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: on ? c.accent.withValues(alpha: 0.5) : c.border,
+                  ),
+                ),
+                child: Text(
+                  f[1],
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                    color: on ? c.accent : c.muted,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+    return PagedListView<Pull>(
+      key: ValueKey('prs-$_state'),
+      loader: (page) => s.api.pulls(
+        widget.owner,
+        widget.name,
+        state: _state,
+        page: page,
+        limit: Session.pageSize,
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+      header: header,
+      emptyIcon: Icons.call_merge,
+      emptyText: _state == 'open' ? '没有打开的 PR' : '没有 PR',
+      itemBuilder: (context, p) => _PrRow(owner: widget.owner, name: widget.name, pull: p),
+    );
+  }
+}
+
+class _PrRow extends StatelessWidget {
+  const _PrRow({required this.owner, required this.name, required this.pull});
+
+  final String owner;
+  final String name;
+  final Pull pull;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final color = pull.merged
+        ? c.purple
+        : (pull.state == 'open' ? c.green : c.red);
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      onTap: () => context.push(prRoute(owner, name, pull.number)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(Icons.call_merge, size: 16, color: color),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  pull.title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatePill(kind: 'pull', state: pull.state, merged: pull.merged),
+                    Text(
+                      '#${pull.number} · ${pull.userLogin} · ${timeAgo(pull.createdAt)}',
+                      style: TextStyle(fontSize: 11, color: c.muted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ------------------------------- About tab ------------------------------- */
+
+class AboutTab extends ConsumerStatefulWidget {
+  const AboutTab({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.repo,
+    required this.branch,
+  });
+
+  final String owner;
+  final String name;
+  final Repo repo;
+  final String branch;
+
+  @override
+  ConsumerState<AboutTab> createState() => _AboutTabState();
+}
+
+class _AboutTabState extends ConsumerState<AboutTab> {
+  FileData? _readme;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final api = ref.read(sessionProvider).api;
+    setState(() => _loading = true);
+    FileData? readme;
+    for (final cand in const ['README.md', 'readme.md', 'README']) {
+      try {
+        readme = await api.file(widget.owner, widget.name, cand, ref: widget.branch);
+        break;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      _readme = readme;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final repo = widget.repo;
+    final rows = <Widget>[
+      _infoRow(context, '描述', repo.description.isEmpty ? '—' : repo.description, c),
+      _infoRow(context, '默认分支', repo.defaultBranch, c),
+      _infoRow(context, '语言', repo.language.isEmpty ? '—' : repo.language, c),
+      _infoRow(context, '可见性', repo.isPrivate ? '私有' : '公开', c),
+      _infoRow(context, '星标 / Fork', '${repo.stars} / ${repo.forks}', c),
+      _infoRow(context, 'Issues / PR', '${repo.openIssues} / ${repo.openPulls}', c),
+      _infoRow(context, '创建时间', formatDateTime(repo.createdAt), c),
+      _infoRow(context, '最近更新', formatDateTime(repo.updatedAt), c),
+      if (repo.topics.isNotEmpty)
+        _infoRow(context, '标签', repo.topics.join(', '), c),
+    ];
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          CardBox(
+            padding: EdgeInsets.zero,
+            child: Column(children: withDividers(rows, c.border)),
+          ),
+          const SectionHeader('README'),
+          if (_loading)
+            const LoadingView()
+          else if (_readme == null)
+            const ReadOnlyNote('该仓库没有 README')
+          else
+            CardBox(
+              padding: const EdgeInsets.all(12),
+              child: MarkdownView(data: _readme!.text),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(BuildContext context, String k, String v, GiteaxColors c) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(k, style: TextStyle(fontSize: 12, color: c.muted)),
+          ),
+          Expanded(
+            child: Text(v, style: const TextStyle(fontSize: 12.5, height: 1.45)),
+          ),
+        ],
+      ),
+    );
+  }
+}

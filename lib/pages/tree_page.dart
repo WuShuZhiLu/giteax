@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/api.dart';
+import '../core/models.dart';
+import '../core/nav.dart';
+import '../core/providers.dart';
+import '../core/theme.dart';
+import '../widgets/common.dart';
+
+class TreePage extends ConsumerStatefulWidget {
+  const TreePage({
+    super.key,
+    required this.owner,
+    required this.name,
+    required this.path,
+    this.ref,
+  });
+
+  final String owner;
+  final String name;
+  final String path;
+  final String? ref;
+
+  @override
+  ConsumerState<TreePage> createState() => _TreePageState();
+}
+
+class _TreePageState extends ConsumerState<TreePage> {
+  List<TreeEntry>? _entries;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final list = await ref.read(sessionProvider).api.contents(
+            widget.owner,
+            widget.name,
+            widget.path,
+            ref: widget.ref,
+          );
+      if (!mounted) return;
+      setState(() {
+        _entries = list;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is ApiException ? e.message : '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final base = widget.path.split('/').last;
+    final entries = [...?_entries]
+      ..sort((a, b) {
+        if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              base,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
+            ),
+            Text(
+              '${widget.name} / ${widget.path}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w400, color: c.muted),
+            ),
+          ],
+        ),
+      ),
+      body: _loading
+          ? const LoadingView()
+          : (_error != null
+              ? ErrorView(message: _error!, onRetry: _load)
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2, bottom: 8),
+                        child: Text(
+                          '${widget.path}/',
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11.5,
+                            color: c.muted,
+                          ),
+                        ),
+                      ),
+                      if (entries.isEmpty)
+                        const ReadOnlyNote('空目录')
+                      else
+                        CardBox(
+                          padding: EdgeInsets.zero,
+                          child: Column(
+                            children: withDividers(
+                              entries.map((e) => _row(context, e)).toList(),
+                              c.border,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                )),
+    );
+  }
+
+  Widget _row(BuildContext context, TreeEntry e) {
+    final c = context.gc;
+    return TappableRow(
+      onTap: () {
+        if (e.isDir) {
+          context.push(treeRoute(widget.owner, widget.name, e.path, widget.ref));
+        } else {
+          context.push(fileRoute(widget.owner, widget.name, e.path, widget.ref));
+        }
+      },
+      child: Row(
+        children: [
+          Icon(
+            e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+            size: 17,
+            color: c.muted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              e.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
+      ),
+    );
+  }
+}
