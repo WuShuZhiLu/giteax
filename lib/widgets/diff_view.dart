@@ -28,7 +28,7 @@ class DiffView extends StatelessWidget {
     }
     final children = <Widget>[];
     for (final f in doc.files) {
-      children.add(_fileBlock(context, f));
+      children.add(_DiffFileBlock(key: ValueKey('diff-${f.path}'), file: f));
     }
     if (doc.truncated) {
       children.add(
@@ -47,6 +47,19 @@ class DiffView extends StatelessWidget {
       children: children,
     );
   }
+}
+
+class _DiffFileBlock extends StatefulWidget {
+  const _DiffFileBlock({super.key, required this.file});
+
+  final DiffFile file;
+
+  @override
+  State<_DiffFileBlock> createState() => _DiffFileBlockState();
+}
+
+class _DiffFileBlockState extends State<_DiffFileBlock> {
+  bool _open = true;
 
   Widget _tag(BuildContext context, String text, Color color) {
     return Container(
@@ -63,7 +76,9 @@ class DiffView extends StatelessWidget {
     );
   }
 
-  Widget _fileBlock(BuildContext context, DiffFile f) {
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.file;
     final c = context.gc;
     final mono = TextStyle(
       fontFamily: 'monospace',
@@ -81,73 +96,75 @@ class DiffView extends StatelessWidget {
     }
     final contentWidth = 104 + maxLen * 7.4;
     final rows = <Widget>[];
-    for (final h in f.hunks) {
-      rows.add(Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: c.accent.withValues(alpha: 0.1),
-          border: Border(
-            top: BorderSide(color: c.border),
-            bottom: BorderSide(color: c.border),
-          ),
-        ),
-        child: Text(
-          h.header,
-          style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: c.muted),
-        ),
-      ));
-      for (final l in h.lines) {
-        final add = l.type == '+';
-        final del = l.type == '-';
-        final bg = add ? c.addBg : (del ? c.delBg : null);
-        final signColor = add ? c.green : (del ? c.red : c.muted);
+    if (_open) {
+      for (final h in f.hunks) {
         rows.add(Container(
-          color: bg,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 34,
-                child: Text(
-                  l.oldNo?.toString() ?? '',
-                  textAlign: TextAlign.right,
-                  style: mono.copyWith(fontSize: 10.5, color: c.faint),
-                ),
-              ),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: 34,
-                child: Text(
-                  l.newNo?.toString() ?? '',
-                  textAlign: TextAlign.right,
-                  style: mono.copyWith(fontSize: 10.5, color: c.faint),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 14,
-                child: Text(
-                  l.type == ' ' ? ' ' : l.type,
-                  textAlign: TextAlign.center,
-                  style: mono.copyWith(
-                    color: signColor,
-                    fontWeight: add || del ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l.text.isEmpty ? ' ' : l.text,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: mono,
-                ),
-              ),
-              const SizedBox(width: 12),
-            ],
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: BoxDecoration(
+            color: c.accent.withValues(alpha: 0.1),
+            border: Border(
+              top: BorderSide(color: c.border),
+              bottom: BorderSide(color: c.border),
+            ),
+          ),
+          child: Text(
+            h.header,
+            style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: c.muted),
           ),
         ));
+        for (final l in h.lines) {
+          final add = l.type == '+';
+          final del = l.type == '-';
+          final bg = add ? c.addBg : (del ? c.delBg : null);
+          final signColor = add ? c.green : (del ? c.red : c.muted);
+          rows.add(Container(
+            color: bg,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 34,
+                  child: Text(
+                    l.oldNo?.toString() ?? '',
+                    textAlign: TextAlign.right,
+                    style: mono.copyWith(fontSize: 10.5, color: c.faint),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 34,
+                  child: Text(
+                    l.newNo?.toString() ?? '',
+                    textAlign: TextAlign.right,
+                    style: mono.copyWith(fontSize: 10.5, color: c.faint),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 14,
+                  child: Text(
+                    l.type == ' ' ? ' ' : l.type,
+                    textAlign: TextAlign.center,
+                    style: mono.copyWith(
+                      color: signColor,
+                      fontWeight: add || del ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l.text.isEmpty ? ' ' : l.text,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: mono,
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+            ),
+          ));
+        }
       }
     }
     return Container(
@@ -161,54 +178,66 @@ class DiffView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          Material(
             color: c.inset,
-            child: Row(
-              children: [
-                Icon(Icons.insert_drive_file_outlined, size: 14, color: c.muted),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    f.path,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 11.5,
-                      color: c.text,
-                      fontWeight: FontWeight.w600,
+            child: InkWell(
+              onTap: () => setState(() => _open = !_open),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      _open ? Icons.expand_more : Icons.chevron_right,
+                      size: 16,
+                      color: c.muted,
                     ),
-                  ),
-                ),
-                if (f.isNew) _tag(context, '新增', c.green),
-                if (f.isDeleted) _tag(context, '已删除', c.red),
-                const SizedBox(width: 4),
-                Text('+${f.additions}',
-                    style: TextStyle(fontSize: 11, color: c.green, fontWeight: FontWeight.w600)),
-                const SizedBox(width: 5),
-                Text('−${f.deletions}',
-                    style: TextStyle(fontSize: 11, color: c.red, fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-          if (f.isBinary)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text('二进制文件，不显示差异', style: TextStyle(fontSize: 12, color: c.muted)),
-            )
-          else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: SizedBox(
-                width: contentWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: rows,
+                    const SizedBox(width: 4),
+                    Icon(Icons.insert_drive_file_outlined, size: 14, color: c.muted),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        f.path,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11.5,
+                          color: c.text,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (f.isNew) _tag(context, '新增', c.green),
+                    if (f.isDeleted) _tag(context, '已删除', c.red),
+                    const SizedBox(width: 4),
+                    Text('+${f.additions}',
+                        style: TextStyle(fontSize: 11, color: c.green, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 5),
+                    Text('−${f.deletions}',
+                        style: TextStyle(fontSize: 11, color: c.red, fontWeight: FontWeight.w600)),
+                  ],
                 ),
               ),
             ),
+          ),
+          if (_open)
+            if (f.isBinary)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text('二进制文件，不显示差异', style: TextStyle(fontSize: 12, color: c.muted)),
+              )
+            else
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: SizedBox(
+                  width: contentWidth,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: rows,
+                  ),
+                ),
+              ),
         ],
       ),
     );

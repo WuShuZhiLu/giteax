@@ -47,6 +47,12 @@ Format:
 - Unread notifications can be swiped to mark as read; the row updates in place and stays in the list (`3f459de`)
 - Added `notif_tab_test` covering grouping counts, filter switching, the unread empty state and swipe-to-read (`3f459de`)
 
+**Code browsing · branches & tags**
+
+- The "Switch branch / tag" sheet now lists both branches and tags; picking a tag browses code, commits and the About tab at that ref (`ae3e1e4`)
+- Added `api.tags()` paging tag names; when the tags endpoint fails (older server or missing scope) it is ignored and only branches are shown (`ae3e1e4`)
+- Added `branch_tag_test` covering the tag list, selecting a tag and graceful fallback when tags fail (`ae3e1e4`)
+
 ### Fixed
 
 **Diff viewing & server version**
