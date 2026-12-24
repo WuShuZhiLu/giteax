@@ -120,4 +120,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
   });
+
+  testWidgets('通知页可一键全部已读', (tester) async {
+    final s = _session([
+      _n(id: 1, repo: 'o/r1', title: '未读一'),
+      _n(id: 2, repo: 'o/r1', title: '未读二'),
+    ]);
+    await _pump(tester, s);
+    expect(find.text('全部已读'), findsOneWidget);
+    expect(s.unreadCount, 2);
+
+    await tester.tap(find.text('全部已读'));
+    await tester.pumpAndSettle();
+
+    expect(s.unreadCount, 0);
+    expect(s.notifications!.every((n) => !n.unread), isTrue);
+    expect(find.text('全部已读'), findsOneWidget, reason: '已全部已读后按钮保留但禁用');
+    expect(find.text('未读 0'), findsOneWidget);
+    final btn = tester.widget<TextButton>(find.widgetWithText(TextButton, '全部已读'));
+    expect(btn.onPressed, isNull);
+  });
 }

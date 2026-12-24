@@ -115,17 +115,19 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                       letterSpacing: -0.2,
                     ),
                   ),
-                  const                   Spacer(),
-                  if (s.unreadCount > 0)
-                    TextButton(
-                      onPressed: () async {
-                        await s.markAllRead();
-                        if (mounted && context.mounted) {
-                          showToast(context, t('tabs.notifs.markedAllRead'));
-                        }
-                      },
-                      child: Text(t('tabs.notifs.markAllRead')),
-                    ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: s.unreadCount == 0
+                        ? null
+                        : () async {
+                            await s.markAllRead();
+                            if (mounted && context.mounted) {
+                              showToast(context, t('tabs.notifs.markedAllRead'));
+                            }
+                          },
+                    icon: const Icon(Icons.done_all, size: 16),
+                    label: Text(t('tabs.notifs.markAllRead')),
+                  ),
                 ],
               ),
             ),
