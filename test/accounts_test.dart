@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +31,27 @@ const _b = SavedAccount(
   login: 'bob',
   name: 'Bob',
 );
+
+class _BlockingAdapter extends FakeGiteaAdapter {
+  _BlockingAdapter(super.handler);
+
+  Completer<void>? userGate;
+  int userAttempts = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final g = userGate;
+    if (options.path.endsWith('/user')) {
+      userAttempts++;
+      if (g != null) await g.future;
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
 
 FakeGiteaAdapter _adapter() => FakeGiteaAdapter((o) {
       final auth = '${o.headers['Authorization'] ?? ''}';
@@ -200,6 +225,141 @@ void main() {
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.text('已保存的账号'), findsOneWidget);
     expect(find.text('或添加新账号'), findsOneWidget);
+  });
+
+  testWidgets('「我的」页切换账号期间显示加载态并防重复点击', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final adapter = _BlockingAdapter((o) {
+      final auth = '${o.headers['Authorization'] ?? ''}';
+      if (o.path.endsWith('/user')) {
+        final login = auth.contains('tok-b') ? 'bob' : 'alice';
+        return FakeResponse({'login': login, 'full_name': login});
+      }
+      if (o.path.endsWith('/version')) return const FakeResponse({'version': '1.22.0'});
+      return const FakeResponse(<dynamic>[]);
+    })..userGate = Completer<void>();
+    final s = _session(adapter);
+
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: MeTab())),
+        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(s)],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildGiteaxTheme(Brightness.dark),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bob'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('正在验证并切换…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // 切换中再次点击不会发起第二次切换请求
+    await tester.tap(find.text('Bob'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(adapter.userAttempts, 1);
+
+    adapter.userGate!.complete();
+    await tester.pumpAndSettle();
+    expect(s.user?.login, 'bob');
+    expect(s.activeAccountId, _b.id);
+    expect(find.text('正在验证并切换…'), findsNothing);
+  });
+
+  testWidgets('「我的」页切换遇失效 Token 弹窗并可直接移除账号', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    const bad = SavedAccount(
+      server: 'https://b.example.com',
+      token: 'tok-bad',
+      login: 'bob',
+      name: 'Bob',
+    );
+    final adapter = _adapter();
+    final s = _session(adapter)..accounts = [_a, bad];
+
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: MeTab())),
+        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(s)],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildGiteaxTheme(Brightness.dark),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text('Token 已失效'), findsOneWidget);
+
+    await tester.tap(find.text('移除账号'));
+    await tester.pumpAndSettle();
+    expect(find.text('Token 已失效'), findsNothing);
+    expect(s.accounts.map((a) => a.id), [_a.id]);
+    expect(s.activeAccountId, _a.id);
+    expect(s.loggedIn, isTrue);
+    expect(s.user?.login, 'alice');
+  });
+
+  testWidgets('登录页切换遇失效 Token 弹窗并移除该账号', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    const bad = SavedAccount(
+      server: 'https://b.example.com',
+      token: 'tok-bad',
+      login: 'bob',
+      name: 'Bob',
+    );
+    final adapter = _adapter();
+    final s = Session()
+      ..accounts = [_a, bad]
+      ..server = _a.server
+      ..token = ''
+      ..loggedIn = false;
+    s.debugMakeDio = (srv, tok, trust) => fakeDio(adapter, baseUrl: '$srv/api/v1')
+      ..options.headers['Authorization'] = 'token $tok';
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(s)],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildGiteaxTheme(Brightness.dark),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text('Token 已失效'), findsOneWidget);
+    await tester.tap(find.text('移除账号'));
+    await tester.pumpAndSettle();
+    expect(s.accounts.map((a) => a.id), [_a.id]);
+    expect(s.loggedIn, isFalse);
   });
 
   testWidgets('登录页展示已保存账号并可点击切换', (tester) async {

@@ -89,6 +89,14 @@ Format:
 - `DiffView` gained `viewedPaths` / `onToggleViewed`: viewed files start collapsed with a muted header, and a checkbox in the header toggles the mark; the PR files tab shows "Viewed X / N" progress and refreshes immediately (`f9897b4`)
 - Added `pr_viewed_test` (`f9897b4`)
 
+**Multi-instance / multi-account**
+
+- Added the `SavedAccount` model (`core/accounts.dart`) keyed by `server#login`; the account list is stored as JSON in `flutter_secure_storage` (`b64e918`)
+- `Session` gained `accounts` / `activeAccountId`: successful login or startup verification remembers the current account; `switchAccount` validates the target token first, then switches the session and clears old-account state, leaving the current account untouched on failure; `removeAccount` removes an account (signing out when it is the active one) (`b64e918`)
+- The Me tab now has an Accounts section showing saved accounts with a "Current" badge, tap-to-switch, confirmed removal, and an entry to add an account via the login page; the login page lists saved accounts and supports `/login?add=1` add mode (no longer redirected home while adding) with a back button (`b64e918`)
+- Toggling "Trust self-signed certificates / Allow HTTP" on the Me tab now writes back to the active saved account so settings survive account switches; the logout confirmation now states that the current account is removed while other saved accounts are kept (`b64e918`)
+- Added `accounts_test`: covers model JSON round-trip, switch success/failure, account removal, toggle write-back, Me tab switching / add-account entry, and login page account switching (`b64e918`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

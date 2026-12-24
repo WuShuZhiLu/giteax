@@ -25,6 +25,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _allowHttp = true;
   bool _obscure = true;
   bool _loading = false;
+  String? _switchingId;
   String? _error;
 
   @override
@@ -86,58 +87,113 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (_loading) return;
     setState(() {
       _loading = true;
+      _switchingId = acc.id;
       _error = null;
     });
     try {
       await ref.read(sessionProvider).switchAccount(acc.id);
       if (mounted && context.mounted) context.go('/');
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _switchingId = null;
+        });
+      }
+      if (!mounted) return;
+      if (e.status == 401 || e.status == 403) {
+        await _promptRemoveInvalid(acc);
+      } else {
+        setState(() => _error = e.message);
+      }
     } catch (e) {
       if (mounted) setState(() => _error = '切换账号失败：$e');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _switchingId = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _promptRemoveInvalid(SavedAccount acc) async {
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Token 已失效'),
+        content: Text(
+          '${acc.login}（${acc.server}）的访问令牌已失效或权限不足，是否从已保存账号中移除？',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('移除账号'),
+          ),
+        ],
+      ),
+    );
+    if (remove == true) {
+      await ref.read(sessionProvider).removeAccount(acc.id);
     }
   }
 
   Widget _savedAccountRow(BuildContext context, SavedAccount acc, bool current) {
     final c = context.gc;
+    final switching = _switchingId == acc.id;
     return InkWell(
       onTap: _loading ? null : () => _switchTo(acc),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            NetAvatar(login: acc.login, url: acc.avatarUrl, size: 30),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    acc.name.isNotEmpty ? acc.name : acc.login,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${acc.login} · ${acc.server}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.muted),
-                  ),
-                ],
+      child: Opacity(
+        opacity: _loading && !switching ? 0.55 : 1,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              NetAvatar(login: acc.login, url: acc.avatarUrl, size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      acc.name.isNotEmpty ? acc.name : acc.login,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      switching ? '正在验证并切换…' : '${acc.login} · ${acc.server}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: c.muted),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (current)
-              Text(
-                '当前',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.green),
-              )
-            else
-              Icon(Icons.chevron_right, size: 17, color: c.faint),
-          ],
+              if (switching)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+                  ),
+                )
+              else if (current)
+                Text(
+                  '当前',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.green),
+                )
+              else
+                Icon(Icons.chevron_right, size: 17, color: c.faint),
+            ],
+          ),
         ),
       ),
     );

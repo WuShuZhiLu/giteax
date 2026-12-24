@@ -9,11 +9,19 @@ import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 
-class MeTab extends ConsumerWidget {
+class MeTab extends ConsumerStatefulWidget {
   const MeTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MeTab> createState() => _MeTabState();
+}
+
+class _MeTabState extends ConsumerState<MeTab> {
+  /// 正在切换的目标账号 id；非空时禁用其他账号切换。
+  String? _switchingId;
+
+  @override
+  Widget build(BuildContext context) {
     final s = ref.watch(sessionProvider);
     return ListenableBuilder(
       listenable: s,
@@ -239,14 +247,58 @@ class MeTab extends ConsumerWidget {
   }
 
   Future<void> _switch(BuildContext context, Session s, SavedAccount a) async {
-    if (a.id == s.activeAccountId) return;
+    if (a.id == s.activeAccountId || _switchingId != null) return;
+    setState(() => _switchingId = a.id);
     try {
       await s.switchAccount(a.id);
+      if (!mounted) return;
       if (context.mounted) context.go('/');
     } on ApiException catch (e) {
-      if (context.mounted) showToast(context, e.message);
+      if (!mounted) return;
+      setState(() => _switchingId = null);
+      if (e.status == 401 || e.status == 403) {
+        await _promptRemoveInvalid(context, s, a);
+      } else if (context.mounted) {
+        showToast(context, e.message);
+      }
     } catch (e) {
+      if (mounted) setState(() => _switchingId = null);
       if (context.mounted) showToast(context, '切换失败：$e');
+    } finally {
+      if (mounted && _switchingId != null) {
+        setState(() => _switchingId = null);
+      }
+    }
+  }
+
+  /// 切换时目标 Token 失效：询问是否直接移除该账号。
+  Future<void> _promptRemoveInvalid(
+    BuildContext context,
+    Session s,
+    SavedAccount a,
+  ) async {
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Token 已失效'),
+        content: Text(
+          '${a.login}（${a.server}）的访问令牌已失效或权限不足，是否从已保存账号中移除？',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('移除账号'),
+          ),
+        ],
+      ),
+    );
+    if (remove == true) {
+      await s.removeAccount(a.id);
+      if (context.mounted) showToast(context, '已移除 ${a.login}');
     }
   }
 
@@ -277,54 +329,68 @@ class MeTab extends ConsumerWidget {
   Widget _accountRow(BuildContext context, Session s, SavedAccount a) {
     final c = context.gc;
     final current = a.id == s.activeAccountId;
+    final switching = _switchingId == a.id;
+    final busy = _switchingId != null;
     return InkWell(
-      onTap: current ? null : () => _switch(context, s, a),
+      onTap: current || busy ? null : () => _switch(context, s, a),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-        child: Row(
-          children: [
-            NetAvatar(login: a.login, url: a.avatarUrl, size: 30),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    a.name.isNotEmpty ? a.name : a.login,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${a.login} · ${a.server}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: c.muted),
-                  ),
-                ],
-              ),
-            ),
-            if (current)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Text(
-                  '当前',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: c.green,
-                  ),
+        child: Opacity(
+          opacity: busy && !switching ? 0.55 : 1,
+          child: Row(
+            children: [
+              NetAvatar(login: a.login, url: a.avatarUrl, size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      a.name.isNotEmpty ? a.name : a.login,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      switching ? '正在验证并切换…' : '${a.login} · ${a.server}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: c.muted),
+                    ),
+                  ],
                 ),
-              )
-            else
-              IconButton(
-                tooltip: '移除账号',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.close, size: 16, color: c.faint),
-                onPressed: () => _remove(context, s, a),
               ),
-          ],
+              if (switching)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: c.accent),
+                  ),
+                )
+              else if (current)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Text(
+                    '当前',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.green,
+                    ),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: '移除账号',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.close, size: 16, color: c.faint),
+                  onPressed: busy ? null : () => _remove(context, s, a),
+                ),
+            ],
+          ),
         ),
       ),
     );
