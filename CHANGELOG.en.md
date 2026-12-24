@@ -179,6 +179,14 @@ Format:
 - Added read-only wiki browsing: page list and Markdown page rendering, with a notice and browser fallback when the page content endpoint is unsupported (`f95330c`)
 - The repository overflow menu gained "Releases" and "Wiki" entries and routes; removed the leftover placeholder note on home; added `home_releases_wiki_test` (`f95330c`)
 
+**Background notification polling**
+
+- Added pure logic in `core/notification_poller.dart`: the first poll only establishes a baseline instead of replaying old unread items; later polls only alert for new unread notifications and skip locally read ones; the seen set is capped at 500; overnight quiet hours are supported; notification tap routes match the notification tab (`9392e24`)
+- Integrated `workmanager` and `flutter_local_notifications`: a background periodic task reads local preferences and the token from secure storage, fetches notifications, posts system notifications through a shared channel and records seen ids; `NotificationScheduler` registers, updates or cancels the periodic task on enable / interval change / disable / sign-out; `SystemNotifications` wraps channel creation, Android 13+ notification permission, launch details and tap payload routing (`9392e24`)
+- The Me tab gained notification settings: background notifications toggle, check interval (15 / 30 / 60 min), quiet-hours toggle with start / end time pickers, plus notes about battery optimization and LAN / VPN reachability (`9392e24`)
+- `Session` now persists notification preferences, exposes a change callback and `loadForBackground`; the Android manifest adds `POST_NOTIFICATIONS` and core library desugaring is enabled (`9392e24`)
+- Added `background_notify_test` covering poll baseline / dedupe / cap / quiet hours / routes, `processBackgroundPoll`, preference persistence and callback, and Me tab settings interactions; Android native plugins and desugaring were verified with a debug APK build (`9392e24`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

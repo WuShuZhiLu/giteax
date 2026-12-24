@@ -179,6 +179,14 @@
 - 新增 Wiki 只读浏览：页面列表与 Markdown 页面渲染，页面内容接口不支持时提示并跳转浏览器（`f95330c`）
 - 仓库页更多菜单新增「发布」与「Wiki」入口及路由；移除首页残留的占位提示；新增 `home_releases_wiki_test`（`f95330c`）
 
+**后台通知轮询**
+
+- 新增 `core/notification_poller.dart` 纯逻辑：首次轮询只建立基线不补发历史未读；后续只提醒新的未读通知并排除本地已读；已见集合上限 500；支持跨午夜免打扰时段；通知点击路由与通知页一致（`9392e24`）
+- 接入 `workmanager` 与 `flutter_local_notifications`：后台周期任务读取本地偏好与安全存储 Token 后拉取通知，经统一通道发送系统通知并记录已见；新增 `NotificationScheduler` 在开启 / 间隔变化 / 关闭 / 登出时注册、更新或取消周期任务；`SystemNotifications` 封装通道创建、Android 13+ 通知权限申请、启动参数与点击 payload 跳转（`9392e24`）
+- 「我的」页新增通知设置：后台通知开关、检查间隔（15 / 30 / 60 分钟）、免打扰时段开关与起止时间选择，并提示系统电池优化与局域网 / VPN 访问注意事项（`9392e24`）
+- `Session` 新增通知偏好持久化、变化回调与后台会话加载 `loadForBackground`；Android 清单添加 `POST_NOTIFICATIONS` 权限，启用 core library desugaring（`9392e24`）
+- 新增 `background_notify_test` 覆盖轮询基线 / 去重 / 上限 / 免打扰 / 路由、`processBackgroundPoll`、通知偏好读写与回调、「我的」页设置交互；并使用 debug APK 构建验证 Android 原生插件与 desugaring 配置（`9392e24`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）
