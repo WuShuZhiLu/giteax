@@ -142,6 +142,14 @@ Format:
 - Issues and pull requests support posting comments; issues can be closed / reopened and pull requests merged (with confirmation); the repository issues tab gained a "New issue" entry and page (title + description) (`b0096d9`)
 - Added `createComment` / `setIssueState` / `createIssue` / `mergePull` API methods and zh/en strings; added `write_ops_test` covering write requests and issue page comment / close interactions (`b0096d9`)
 
+**Issue / PR editing, triage & drafts**
+
+- Added a session-scoped server capability negative cache (`core/capabilities.dart`, marks 404/405/501 and resets on sign-in / account switch) and a local draft store (isolated by server + target, up to 60 entries; new issues and comment composers autosave and restore drafts, cleared after a successful submit) (`5e597e5`)
+- Added `MarkdownEditor`: bold / italic / inline code / heading / list / quote / link toolbar plus edit / preview toggle, used by the edit page and new issue page (`5e597e5`)
+- Added `EditIssuePage`: edit an issue / PR's title, body, state, labels, assignees, milestone and due date; label / milestone / assignee sections are hidden when the server doesn't support the endpoints; both issue and PR pages have an edit entry (`5e597e5`)
+- Own comments can now be edited or deleted (both timeline comments and fallback comment list); closing an issue with a comment posts the comment before updating state; issue detail shows assignees, milestone and due date (`5e597e5`)
+- Added `edit_triage_test` covering capabilities, drafts, edit / comment / label milestone assignee APIs, edit page save, edit-from-menu refresh, comment edit/delete, close with comment, new issue draft and MarkdownEditor (`5e597e5`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
