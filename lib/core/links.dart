@@ -88,6 +88,10 @@ LinkTarget resolveMarkdownLink(String href, LinkContext ctx) {
     return ExternalLink(uri);
   }
 
+  // Uri.path 保留百分号编码，直接用会把 %E4... 当作普通字符再编码一次（%25E4...）；
+  // pathSegments 已解码，统一用它拼接仓库内路径。
+  final decodedSegments = uri.pathSegments.where((e) => e.isNotEmpty).toList();
+
   // 根相对路径（/xxx）：补全服务器地址后按 web 链接解析
   if (uri.path.startsWith('/')) {
     final base = Uri.tryParse(ctx.server);
@@ -98,17 +102,17 @@ LinkTarget resolveMarkdownLink(String href, LinkContext ctx) {
       scheme: base.scheme,
       host: base.host,
       port: base.hasPort ? base.port : null,
-      path: uri.path,
+      path: '/${decodedSegments.join('/')}',
     );
     return _fromRepoWebUrl(full, ctx) ?? ExternalLink(full);
   }
 
   // 仓库内相对路径：相对当前文件所在目录解析
-  if (uri.path.isEmpty) return UnknownLink(raw);
+  if (decodedSegments.isEmpty) return UnknownLink(raw);
   final baseDir = ctx.basePath.contains('/')
       ? ctx.basePath.substring(0, ctx.basePath.lastIndexOf('/'))
       : '';
-  final resolved = normalizeRepoPath('$baseDir/${uri.path}');
+  final resolved = normalizeRepoPath('$baseDir/${decodedSegments.join('/')}');
   return InternalLink(treeRoute(ctx.owner, ctx.repo, resolved, ctx.ref));
 }
 
@@ -155,12 +159,15 @@ ResolvedImage? resolveMarkdownImage(String src, LinkContext ctx) {
 
   if (ctx.owner.isEmpty || ctx.repo.isEmpty) return null;
 
+  // 同 resolveMarkdownLink：用 pathSegments 取解码后的路径，避免百分号二次编码。
+  final decodedSegments = uri.pathSegments.where((e) => e.isNotEmpty).toList();
+
   if (uri.path.startsWith('/')) {
     final full = Uri(
       scheme: base.scheme,
       host: base.host,
       port: base.hasPort ? base.port : null,
-      path: uri.path,
+      path: '/${decodedSegments.join('/')}',
       query: uri.hasQuery ? uri.query : null,
     );
     return ResolvedImage(full, withAuth: true);
@@ -169,7 +176,7 @@ ResolvedImage? resolveMarkdownImage(String src, LinkContext ctx) {
   final baseDir = ctx.basePath.contains('/')
       ? ctx.basePath.substring(0, ctx.basePath.lastIndexOf('/'))
       : '';
-  final path = normalizeRepoPath('$baseDir/${uri.path}');
+  final path = normalizeRepoPath('$baseDir/${decodedSegments.join('/')}');
   if (path.isEmpty) return null;
 
   final prefix = _segments(base.path).map(Uri.encodeComponent).join('/');

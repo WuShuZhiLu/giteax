@@ -153,6 +153,24 @@ void main() {
       );
     });
 
+    test('百分号编码的相对图片只编码一次', () {
+      final r = resolveMarkdownImage(
+        '%E5%9B%BE%20%E7%89%87.png',
+        _ctx(basePath: 'docs/README.md'),
+      );
+      expect(r, isNotNull);
+      expect(r!.withAuth, isTrue);
+      expect(r.url.toString(), contains('/raw/docs/'));
+      expect(r.url.toString(), contains('%E5%9B%BE%20%E7%89%87.png'));
+      expect(r.url.toString(), isNot(contains('%25')));
+
+      final root = resolveMarkdownImage(
+        '/attachments/100-AI%E4%B8%8E.png',
+        _ctx(),
+      );
+      expect(root!.url.toString(), 'https://gitea.example.com/attachments/100-AI%E4%B8%8E.png');
+    });
+
     test('从根目录 README 引用相对图片', () {
       final r = resolveMarkdownImage('./a.png', _ctx(basePath: 'README.md'));
       expect(r!.url.toString(), endsWith('/raw/a.png?ref=main'));
@@ -218,6 +236,44 @@ void main() {
         resolveMarkdownLink('img/x.png', _ctx(basePath: 'docs/a.md')),
         isA<InternalLink>()
             .having((l) => l.route, 'route', treeRoute('o', 'r', 'docs/img/x.png', 'main')),
+      );
+    });
+
+    test('百分号编码的相对路径先解码再生成路由，避免二次编码', () {
+      final t = resolveMarkdownLink(
+        '00-AI%E4%B8%8E%E7%AB%AF%E4%BA%A7%E7%89%A9%E9%9B%86.md',
+        _ctx(basePath: 'docs/common/index.md'),
+      );
+      expect(
+        t,
+        isA<InternalLink>().having(
+          (l) => Uri.parse(l.route).queryParameters['path'],
+          'path',
+          'docs/common/00-AI与端产物集.md',
+        ),
+      );
+      expect(
+        resolveMarkdownLink(
+          '%E4%B8%AD%E6%96%87/%E8%AF%B4%E6%98%8E.md',
+          _ctx(basePath: 'README.md'),
+        ),
+        isA<InternalLink>().having(
+          (l) => Uri.parse(l.route).queryParameters['path'],
+          'path',
+          '中文/说明.md',
+        ),
+      );
+      // 编码的根相对链接和同实例网页链接同样得到解码后的内容路径
+      expect(
+        resolveMarkdownLink(
+          '/o/r/src/branch/main/docs/common/00-AI%E4%B8%8E.md',
+          _ctx(),
+        ),
+        isA<InternalLink>().having(
+          (l) => Uri.parse(l.route).queryParameters['path'],
+          'path',
+          'docs/common/00-AI与.md',
+        ),
       );
     });
 

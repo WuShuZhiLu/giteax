@@ -124,4 +124,55 @@ void main() {
     expect(find.byType(FilePage), findsOneWidget);
     expect(find.textContaining('hello markdown'), findsOneWidget);
   });
+
+  testWidgets('点 Markdown 里的百分号编码相对链接按解码路径跳转', (tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (c, st) => Scaffold(
+            body: MarkdownView(
+              data: '打开 [中文文档](00-AI%E4%B8%8E%E7%AB%AF%E4%BA%A7%E7%89%A9.md)。',
+              linkContext: const LinkContext(
+                server: 'https://gitea.example.com',
+                owner: 'o',
+                repo: 'r',
+                ref: 'main',
+                basePath: 'docs/common/index.md',
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/repo/:owner/:name/tree',
+          builder: (c, st) => Scaffold(
+            body: Text('TREE:${st.uri.queryParameters['path']}'),
+          ),
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [sessionProvider.overrideWithValue(Session())],
+        child: MaterialApp.router(
+          debugShowCheckedModeBanner: false,
+          theme: buildGiteaxTheme(Brightness.dark),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final editable = tester.state<EditableTextState>(find.byType(EditableText));
+    final plain = editable.widget.controller.text;
+    final idx = plain.indexOf('中文文档');
+    expect(idx, greaterThanOrEqualTo(0));
+    final rect = editable.renderEditable.getLocalRectForCaret(
+      TextPosition(offset: idx + 1),
+    );
+    await tester.tapAt(editable.renderEditable.localToGlobal(rect.center));
+    await tester.pumpAndSettle();
+
+    expect(find.text('TREE:docs/common/00-AI与端产物.md'), findsOneWidget);
+  });
 }
