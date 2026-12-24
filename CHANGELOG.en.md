@@ -64,6 +64,10 @@ Format:
 - Each expanded Diff file block is capped at 360px with internal scrolling and releases its rows when collapsed; the `FilePage` code branch uses `Column + Expanded` to avoid nested vertical scrolling (`635f9e8`)
 - Added `code_view_virtual_test` and extended `diff_view_test`: verify widget counts, gesture scrolling, reaching the last line for 5000-line files / 500-line diffs, and row release on collapse (`635f9e8`)
 
+- Added an in-process read-only cache (`core/cache.dart`, 90s TTL, 160-entry LRU, isolated by server / token / path / query) for repo metadata, directories, file contents, branches & tags, commit details and diffs; notifications and issue / PR lists stay live, and the cache is cleared on sign-in and sign-out (`5a236eb`)
+- Replaced full-page spinners with `SkeletonView` on the file, tree, commit, code, About and PR files views; pull-to-refresh now invalidates the cache before reloading (`5a236eb`)
+- Added `cache_test` covering LRU eviction, TTL expiry, cache hits, invalidation and live endpoints bypassing the cache (`5a236eb`)
+
 ### Fixed
 
 **Diff viewing & server version**

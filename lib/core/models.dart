@@ -373,6 +373,7 @@ class Issue {
     required this.updatedAt,
     required this.closedAt,
     required this.isPull,
+    this.repoFullName = '',
   });
   final int number;
   final String title;
@@ -386,6 +387,9 @@ class Issue {
   final DateTime? updatedAt;
   final DateTime? closedAt;
   final bool isPull;
+
+  /// 全局搜索返回的所属仓库 `owner/repo`；仓库内列表为空。
+  final String repoFullName;
 
   bool get isOpen => state == 'open';
 
@@ -408,6 +412,7 @@ class Issue {
       updatedAt: _dt(j['updated_at']),
       closedAt: _dt(j['closed_at']),
       isPull: j['pull_request'] != null,
+      repoFullName: _s(asMap(j['repository'])['full_name']),
     );
   }
 }

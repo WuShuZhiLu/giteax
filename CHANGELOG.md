@@ -64,6 +64,10 @@
 - Diff 单文件块限制最大高度 360px 并在块内滚动，折叠时释放行构建；`FilePage` 代码分支改为 `Column + Expanded`，消除嵌套垂直滚动（`635f9e8`）
 - 新增 `code_view_virtual_test` 并扩展 `diff_view_test`：验证 5000 行 / 500 行 diff 的构建数量、手势滚动、末行可达与折叠后释放（`635f9e8`）
 
+- 新增进程内只读缓存 `core/cache.dart`（TTL 90 秒、LRU 160 条、按 server / token / path / query 隔离），仅缓存仓库元数据、目录、文件内容、分支与标签、提交详情和 diff；通知与 Issue / PR 列表保持实时，登录或退出时自动清空（`5a236eb`）
+- 文件、目录、提交、代码页、关于页与 PR 文件页首次加载改用 `SkeletonView` 骨架占位，替换整页 spinner；下拉刷新时清空缓存强制重拉（`5a236eb`）
+- 新增 `cache_test` 覆盖 LRU 淘汰、TTL 过期、命中、强刷与实时接口不缓存（`5a236eb`）
+
 ### 修复
 
 **差异查看与服务器版本**

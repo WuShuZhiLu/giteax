@@ -393,6 +393,43 @@ class GiteaApi {
   }) async =>
       (await issuesPage(o, r, state: state, page: page, limit: limit)).items;
 
+  /// 全站 Issue / PR 搜索（`GET /repos/issues/search`）。
+  /// 旧版 Gitea 不认识 `type` 时去掉该参数，再在客户端按 `pull_request` 过滤；
+  /// `assigned` 不被支持时直接报错，避免返回语义错误的全量列表。
+  Future<List<Issue>> issueSearch({
+    String q = '',
+    String state = 'open',
+    String? type,
+    bool? assigned,
+    int page = 1,
+    int limit = 30,
+  }) async {
+    final keyword = q.trim();
+    final query = <String, dynamic>{
+      'state': state,
+      if (keyword.isNotEmpty) 'q': keyword,
+      if (type != null) 'type': type,
+      if (assigned != null) 'assigned': assigned,
+      'page': page,
+      'limit': limit,
+    };
+    dynamic d;
+    try {
+      d = await _get('/repos/issues/search', query: query);
+    } on ApiException catch (e) {
+      if ((e.status == 400 || e.status == 422) && type != null) {
+        query.remove('type');
+        d = await _get('/repos/issues/search', query: query);
+      } else {
+        rethrow;
+      }
+    }
+    final items = _listData(d).map((e) => Issue.fromJson(asMap(e))).toList();
+    if (type == 'issues') return items.where((i) => !i.isPull).toList();
+    if (type == 'pulls') return items.where((i) => i.isPull).toList();
+    return items;
+  }
+
   Future<Issue> issue(String o, String r, int num) async =>
       Issue.fromJson(asMap(await _get('${_repo(o, r)}/issues/$num')));
 

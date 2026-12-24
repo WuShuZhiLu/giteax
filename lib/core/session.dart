@@ -43,6 +43,11 @@ class Session extends ChangeNotifier {
   bool notifsLoading = false;
   String? notifsError;
 
+  /// 分配给我且仍未关闭的 Issue / PR（首页待办）。
+  List<Issue>? todos;
+  bool todosLoading = false;
+  String? todosError;
+
   Dio get dio => _dio!;
 
   @visibleForTesting
@@ -135,6 +140,7 @@ class Session extends ChangeNotifier {
     if (loggedIn) {
       unawaited(refreshRepos(silent: true));
       unawaited(refreshNotifications());
+      unawaited(refreshTodos());
     }
   }
 
@@ -210,6 +216,8 @@ class Session extends ChangeNotifier {
     reposError = null;
     notifications = null;
     notifsError = null;
+    todos = null;
+    todosError = null;
     recentRepos = [];
     localReadNotifs = {};
 
@@ -229,6 +237,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     unawaited(refreshRepos(silent: true));
     unawaited(refreshNotifications());
+    unawaited(refreshTodos());
   }
 
   Future<void> logout() async {
@@ -241,6 +250,8 @@ class Session extends ChangeNotifier {
     reposError = null;
     notifications = null;
     notifsError = null;
+    todos = null;
+    todosError = null;
     localReadNotifs = {};
     recentRepos = [];
     try {
@@ -337,6 +348,29 @@ class Session extends ChangeNotifier {
       notifsError = '加载通知失败：$e';
     }
     notifsLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshTodos() async {
+    if (!loggedIn || todosLoading) return;
+    todosLoading = true;
+    notifyListeners();
+    try {
+      final list = await api.issueSearch(
+        state: 'open',
+        assigned: true,
+        limit: 30,
+      );
+      list.sort((a, b) =>
+          (b.updatedAt ?? DateTime(1970)).compareTo(a.updatedAt ?? DateTime(1970)));
+      todos = list;
+      todosError = null;
+    } on ApiException catch (e) {
+      todosError = e.message;
+    } catch (e) {
+      todosError = '加载待办失败：$e';
+    }
+    todosLoading = false;
     notifyListeners();
   }
 

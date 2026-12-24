@@ -26,6 +26,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       final s = ref.read(sessionProvider);
       if (s.repos == null && !s.reposLoading) s.refreshRepos(silent: true);
       if (s.notifications == null && !s.notifsLoading) s.refreshNotifications();
+      if (s.todos == null && !s.todosLoading) s.refreshTodos();
     });
   }
 
@@ -39,11 +40,17 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         final recents = s.recentRepos;
         final unread = s.unreadCount;
         final repos = (s.repos ?? const <Repo>[]).take(5).toList();
+        final pending = (s.notifications ?? const <AppNotification>[])
+            .where((n) => n.unread)
+            .take(5)
+            .toList();
+        final todos = (s.todos ?? const <Issue>[]).take(5).toList();
         return RefreshIndicator(
           onRefresh: () async {
             await Future.wait([
               s.refreshRepos(silent: true),
               s.refreshNotifications(),
+              s.refreshTodos(),
             ]);
           },
           child: ListView(
@@ -120,6 +127,90 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   ),
                 ),
               ],
+              SectionHeader(
+                '待处理通知',
+                trailing: unread > 0
+                    ? Text(
+                        '$unread 条',
+                        style: TextStyle(fontSize: 11, color: c.faint),
+                      )
+                    : null,
+              ),
+              if (s.notifications == null && s.notifsLoading)
+                const SkeletonView(rows: 2),
+              if (s.notifications != null && s.notifsError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    '刷新通知失败：${s.notifsError}',
+                    style: TextStyle(fontSize: 12, color: c.red),
+                  ),
+                ),
+              if (pending.isEmpty && s.notifications != null && !s.notifsLoading)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    '没有未读通知',
+                    style: TextStyle(fontSize: 12, color: c.faint),
+                  ),
+                ),
+              ...pending.map((n) => _PendingNotifRow(
+                    notification: n,
+                    onTap: () => openNotification(
+                      context,
+                      n,
+                      markRead: s.markRead,
+                      after: s.refreshNotifications,
+                    ),
+                  )),
+              if (unread > 5)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => widget.onOpenTab(2),
+                    child: const Text('查看全部通知'),
+                  ),
+                ),
+              SectionHeader(
+                '待办 · 分配给我',
+                trailing: s.todosError == null && (s.todos?.isNotEmpty ?? false)
+                    ? Text(
+                        '${s.todos!.length} 项',
+                        style: TextStyle(fontSize: 11, color: c.faint),
+                      )
+                    : null,
+              ),
+              if (s.todos == null && s.todosLoading)
+                const SkeletonView(rows: 2),
+              if (s.todosError != null && s.todos == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: [
+                      Text(
+                        s.todosError!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: c.muted),
+                      ),
+                      TextButton(
+                        onPressed: s.refreshTodos,
+                        child: const Text('重试'),
+                      ),
+                    ],
+                  ),
+                ),
+              if (todos.isEmpty &&
+                  s.todos != null &&
+                  s.todosLoading == false &&
+                  s.todosError == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    '当前没有分配给你的开放 Issue / PR',
+                    style: TextStyle(fontSize: 12, color: c.faint),
+                  ),
+                ),
+              ...todos.map((i) => _TodoRow(issue: i)),
               SectionHeader(
                 '最近访问',
                 trailing: recents.isEmpty
@@ -253,6 +344,110 @@ class _RecentCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PendingNotifRow extends StatelessWidget {
+  const _PendingNotifRow({required this.notification, required this.onTap});
+
+  final AppNotification notification;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final n = notification;
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  n.subjectTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${n.repoFullName} · ${timeAgo(n.updatedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodoRow extends StatelessWidget {
+  const _TodoRow({required this.issue});
+
+  final Issue issue;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final parts = issue.repoFullName.split('/');
+    final canOpen = parts.length == 2 && parts[0].isNotEmpty && parts[1].isNotEmpty;
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: canOpen
+          ? () => context.push(
+                issue.isPull
+                    ? prRoute(parts[0], parts[1], issue.number)
+                    : issueRoute(parts[0], parts[1], issue.number),
+              )
+          : null,
+      child: Row(
+        children: [
+          Icon(
+            issue.isPull ? Icons.call_merge : Icons.adjust,
+            size: 15,
+            color: issue.isPull ? c.purple : c.green,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  issue.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${issue.repoFullName.isEmpty ? '未知仓库' : issue.repoFullName} · #${issue.number} · ${timeAgo(issue.updatedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
       ),
     );
   }

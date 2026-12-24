@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../core/models.dart';
 import '../core/nav.dart';
@@ -29,20 +28,14 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
     });
   }
 
-  Future<void> _open(AppNotification n) async {
+  Future<void> _open(AppNotification n) {
     final s = ref.read(sessionProvider);
-    await s.markRead(n);
-    if (!mounted) return;
-    if (n.kind == 'pull' && n.number != null) {
-      await context.push(prRoute(n.repoOwner, n.repoName, n.number!));
-    } else if (n.kind == 'issue' && n.number != null) {
-      await context.push(issueRoute(n.repoOwner, n.repoName, n.number!));
-    } else if (n.kind == 'commit' && n.commitSha != null) {
-      await context.push(commitRoute(n.repoOwner, n.repoName, n.commitSha!));
-    } else if (n.repoOwner.isNotEmpty && n.repoName.isNotEmpty) {
-      await context.push(repoRoute(n.repoOwner, n.repoName));
-    }
-    if (mounted) s.refreshNotifications();
+    return openNotification(
+      context,
+      n,
+      markRead: s.markRead,
+      after: () => s.refreshNotifications(),
+    );
   }
 
   @override
