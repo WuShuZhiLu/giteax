@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/accounts.dart';
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
@@ -99,7 +100,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) setState(() => _error = '登录失败：$e');
+      if (mounted) {
+        setState(() => _error = t('login.failed', {'error': e}));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -129,7 +132,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         setState(() => _error = e.message);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '切换账号失败：$e');
+      if (mounted) {
+        setState(() => _error = t('login.switchFailed', {'error': e}));
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -144,18 +149,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final remove = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Token 已失效'),
+        title: Text(t('login.tokenInvalidTitle')),
         content: Text(
-          '${acc.login}（${acc.server}）的访问令牌已失效或权限不足，是否从已保存账号中移除？',
+          t('login.tokenInvalidBody', {
+            'login': acc.login,
+            'server': acc.server,
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(t('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('移除账号'),
+            child: Text(t('login.removeAccount')),
           ),
         ],
       ),
@@ -190,7 +198,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      switching ? '正在验证并切换…' : '${acc.login} · ${acc.server}',
+                      switching ? t('login.switching') : '${acc.login} · ${acc.server}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: c.muted),
@@ -209,7 +217,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 )
               else if (current)
                 Text(
-                  '当前',
+                  t('login.current'),
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.green),
                 )
               else
@@ -308,12 +316,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       child: TextButton.icon(
                         onPressed: () => context.go('/'),
                         icon: Icon(Icons.arrow_back, size: 18, color: c.muted),
-                        label: Text('返回', style: TextStyle(fontSize: 13, color: c.muted)),
+                        label: Text(t('login.back'), style: TextStyle(fontSize: 13, color: c.muted)),
                       ),
                     ),
                   if (s.accounts.isNotEmpty) ...[
                     Text(
-                      '已保存的账号',
+                      t('login.savedAccounts'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -338,7 +346,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      '或添加新账号',
+                      t('login.orAddAccount'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -374,7 +382,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '面向自托管 Gitea 的客户端',
+                    t('login.tagline'),
                     style: TextStyle(fontSize: 13, color: c.muted),
                   ),
                   const SizedBox(height: 22),
@@ -383,11 +391,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _label(context, '服务器地址'),
+                        _label(context, t('login.serverAddress')),
                         Row(
                           children: [
                             Text(
-                              '协议',
+                              t('login.protocol'),
                               style: TextStyle(fontSize: 11.5, color: c.muted),
                             ),
                             const SizedBox(width: 8),
@@ -424,7 +432,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        _label(context, '访问令牌（Token）'),
+                        _label(context, t('login.tokenLabel')),
                         TextField(
                           controller: _token,
                           obscureText: _obscure,
@@ -433,17 +441,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           style: const TextStyle(fontSize: 13.5),
                           decoration: _dec(
                             context,
-                            hint: '粘贴 Gitea 访问令牌',
+                            hint: t('login.tokenHint'),
                             suffix: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 IconButton(
-                                  tooltip: '粘贴',
+                                  tooltip: t('login.paste'),
                                   icon: Icon(Icons.content_paste_rounded, size: 18, color: c.muted),
                                   onPressed: _paste,
                                 ),
                                 IconButton(
-                                  tooltip: _obscure ? '显示' : '隐藏',
+                                  tooltip: _obscure ? t('login.show') : t('login.hide'),
                                   icon: Icon(
                                     _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                                     size: 18,
@@ -456,7 +464,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        _switchRow(context, '信任自签证书', '仅对此实例生效', _trust,
+                        _switchRow(context, t('login.trustSelf'), t('login.trustSelfSub'), _trust,
                             (v) => setState(() => _trust = v)),
                         if (s.autoLoggingIn) ...[
                           const SizedBox(height: 10),
@@ -473,7 +481,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '正在用已保存的登录尝试进入…',
+                                  t('login.autoLoggingIn'),
                                   style: TextStyle(fontSize: 12, color: c.muted),
                                 ),
                               ),
@@ -512,7 +520,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     alignment: Alignment.centerRight,
                                     child: TextButton(
                                       onPressed: () => s.retryAutoLogin(),
-                                      child: const Text('重试'),
+                                      child: Text(t('common.retry')),
                                     ),
                                   ),
                               ],
@@ -541,14 +549,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text('连接并登录'),
+                              : Text(t('login.connectAndLogin')),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '令牌至少需要 repository、issue、notification 的读取权限。',
+                    t('login.tokenScopeHint'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11.5, color: c.faint, height: 1.65),
                   ),

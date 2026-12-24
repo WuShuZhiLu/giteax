@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -66,7 +67,7 @@ class NetAvatar extends ConsumerWidget {
         height: size,
         fit: BoxFit.cover,
         headers: s.authHeaders,
-        errorBuilder: (_, __, ___) => fallback,
+        errorBuilder: (_, _, _) => fallback,
       ),
     );
   }
@@ -209,7 +210,7 @@ class SectionHeader extends StatelessWidget {
               ),
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );
@@ -469,7 +470,7 @@ class ErrorView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                   textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
-                child: const Text('重试'),
+                child: Text(t('common.retry')),
               ),
             ],
           ],

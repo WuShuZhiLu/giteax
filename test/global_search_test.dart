@@ -8,12 +8,13 @@ import 'package:giteax/pages/repos_tab.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Session s) {
   final router = GoRouter(
     initialLocation: '/',
     routes: [
-      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: ReposTab())),
+      GoRoute(path: '/', builder: (_, _) => const Scaffold(body: ReposTab())),
       GoRoute(
         path: '/repo/:owner/:name/issue/:num',
         builder: (_, state) =>
@@ -32,6 +33,9 @@ Widget _wrap(Session s) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('搜索范围切到 Issue 后调用全局搜索并可点开详情', (tester) async {
     final adapter = FakeGiteaAdapter((o) {
       if (o.path.endsWith('/repos/issues/search')) {

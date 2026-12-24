@@ -4,8 +4,12 @@ import 'package:giteax/core/session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('首次安装 / 没有保存 Token：不发请求、不报错，直接停在登录页', () async {

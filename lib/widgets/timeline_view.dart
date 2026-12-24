@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -68,52 +69,62 @@ class _EventRow extends StatelessWidget {
   }
 
   String _describe() {
-    final who = event.userLogin.isEmpty ? '有人' : event.userLogin;
+    final who =
+        event.userLogin.isEmpty ? t('widgets.timeline.someone') : event.userLogin;
     switch (event.type) {
       case 'issue_closed':
-        return '$who 关闭了此 Issue';
+        return t('widgets.timeline.issueClosed', {'who': who});
       case 'issue_reopened':
-        return '$who 重新打开了此 Issue';
+        return t('widgets.timeline.issueReopened', {'who': who});
       case 'pull_closed':
-        return '$who 关闭了此 PR';
+        return t('widgets.timeline.pullClosed', {'who': who});
       case 'pull_reopened':
-        return '$who 重新打开了此 PR';
+        return t('widgets.timeline.pullReopened', {'who': who});
       case 'pull_merged':
-        return '$who 合并了此 PR';
+        return t('widgets.timeline.pullMerged', {'who': who});
       case 'label_updated':
         return event.labelName.isNotEmpty
-            ? '$who 添加了标签「${event.labelName}」'
-            : '$who 更新了标签';
+            ? t('widgets.timeline.labelAdded',
+                {'who': who, 'label': event.labelName})
+            : t('widgets.timeline.labelUpdated', {'who': who});
       case 'label_deleted':
         return event.labelName.isNotEmpty
-            ? '$who 移除了标签「${event.labelName}」'
-            : '$who 移除了标签';
+            ? t('widgets.timeline.labelRemoved',
+                {'who': who, 'label': event.labelName})
+            : t('widgets.timeline.labelRemovedEmpty', {'who': who});
       case 'assigned':
         return event.assigneeLogin.isNotEmpty
-            ? '$who 指派给 ${event.assigneeLogin}'
-            : '$who 更新了指派';
+            ? t('widgets.timeline.assigned',
+                {'who': who, 'assignee': event.assigneeLogin})
+            : t('widgets.timeline.assignUpdated', {'who': who});
       case 'unassigned':
-        return '$who 取消了指派';
+        return t('widgets.timeline.unassigned', {'who': who});
       case 'title_changed':
         if (event.oldTitle.isNotEmpty && event.newTitle.isNotEmpty) {
-          return '$who 将标题从「${event.oldTitle}」改为「${event.newTitle}」';
+          return t('widgets.timeline.titleChanged', {
+            'who': who,
+            'old': event.oldTitle,
+            'new': event.newTitle,
+          });
         }
-        return '$who 修改了标题';
+        return t('widgets.timeline.titleEdited', {'who': who});
       case 'milestone_changed':
-        return '$who 更新了里程碑';
+        return t('widgets.timeline.milestoneChanged', {'who': who});
       case 'referenced':
         if (event.refIssueNumber != null) {
-          return '$who 引用了 #${event.refIssueNumber}';
+          return t('widgets.timeline.referencedIssue',
+              {'who': who, 'number': event.refIssueNumber});
         }
         if (event.refCommitSha.isNotEmpty) {
           final short = event.refCommitSha.length > 7
               ? event.refCommitSha.substring(0, 7)
               : event.refCommitSha;
-          return '$who 引用了提交 $short';
+          return t('widgets.timeline.referencedCommit',
+              {'who': who, 'sha': short});
         }
-        return '$who 引用了此 Issue';
+        return t('widgets.timeline.referencedThis', {'who': who});
       default:
-        return '$who 触发了 ${event.type}';
+        return t('widgets.timeline.triggered', {'who': who, 'type': event.type});
     }
   }
 

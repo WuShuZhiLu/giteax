@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 
+import 'l10n.dart';
+
 String timeAgo(DateTime? dt) {
   if (dt == null) return '';
   final d = DateTime.now().difference(dt.toLocal());
-  if (d.isNegative || d.inSeconds < 60) return '刚刚';
-  if (d.inMinutes < 60) return '${d.inMinutes} 分钟前';
-  if (d.inHours < 24) return '${d.inHours} 小时前';
-  if (d.inDays < 30) return '${d.inDays} 天前';
-  if (d.inDays < 365) return '${(d.inDays / 30).floor()} 个月前';
+  if (d.isNegative || d.inSeconds < 60) return t('core.utilJustNow');
+  if (d.inMinutes < 60) {
+    return t('core.utilMinutesAgo', {'n': d.inMinutes});
+  }
+  if (d.inHours < 24) {
+    return t('core.utilHoursAgo', {'n': d.inHours});
+  }
+  if (d.inDays < 30) {
+    return t('core.utilDaysAgo', {'n': d.inDays});
+  }
+  if (d.inDays < 365) {
+    return t('core.utilMonthsAgo', {'n': (d.inDays / 30).floor()});
+  }
   return formatDate(dt);
 }
 

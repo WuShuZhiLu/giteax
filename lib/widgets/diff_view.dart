@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/diff.dart';
+import '../core/l10n.dart';
 import '../core/theme.dart';
 
 const double _kDiffRowHeight = 20.0;
@@ -31,7 +32,7 @@ class DiffView extends StatelessWidget {
           border: Border.all(color: c.border),
         ),
         child: Text(
-          '没有文件差异（可能是空提交或合并提交）',
+          t('widgets.diff.empty'),
           style: TextStyle(fontSize: 12, color: c.muted),
         ),
       );
@@ -52,7 +53,7 @@ class DiffView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            '差异过大，已截断显示',
+            t('widgets.diff.truncated'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: c.faint),
           ),
@@ -197,8 +198,8 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
                         ),
                       ),
                     ),
-                    if (f.isNew) _tag(context, '新增', c.green),
-                    if (f.isDeleted) _tag(context, '已删除', c.red),
+                    if (f.isNew) _tag(context, t('widgets.diff.added'), c.green),
+                    if (f.isDeleted) _tag(context, t('widgets.diff.deleted'), c.red),
                     const SizedBox(width: 4),
                     Text('+${f.additions}',
                         style: TextStyle(fontSize: 11, color: c.green, fontWeight: FontWeight.w600)),
@@ -214,7 +215,7 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
             if (f.isBinary)
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Text('二进制文件，不显示差异', style: TextStyle(fontSize: 12, color: c.muted)),
+                child: Text(t('widgets.diff.binary'), style: TextStyle(fontSize: 12, color: c.muted)),
               )
             else
               LayoutBuilder(

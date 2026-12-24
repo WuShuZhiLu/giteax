@@ -5,11 +5,15 @@ import 'package:giteax/core/models.dart';
 import 'package:giteax/core/session.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Session _session(FakeGiteaAdapter adapter) =>
     Session()..debugSetDio(fakeDio(adapter));
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   group('pickReadmeEntry', () {
     TreeEntry e(String name, {String type = 'file'}) =>
         TreeEntry(name: name, path: name, type: type, size: 1, sha: 'x');

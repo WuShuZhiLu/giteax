@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/theme.dart';
 import 'common.dart';
 import 'markdown_view.dart';
@@ -64,7 +65,7 @@ class ReadmePreviewCard extends StatelessWidget {
           Positioned.fill(
             child: Semantics(
               button: true,
-              label: '查看 README 全文',
+              label: t('widgets.readme.openFull'),
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(onTap: onOpen),

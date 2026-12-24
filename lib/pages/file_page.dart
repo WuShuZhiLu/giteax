@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/links.dart';
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -106,7 +107,7 @@ class _FilePageState extends ConsumerState<FilePage> {
 
   Widget _body(BuildContext context, GiteaxColors c, FileData f) {
     final meta = Text(
-      '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : '${f.lineCount} 行'}',
+      '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : t('detail.lineCount', {'count': f.lineCount})}',
       style: TextStyle(fontSize: 11.5, color: c.muted),
     );
 
@@ -122,9 +123,9 @@ class _FilePageState extends ConsumerState<FilePage> {
           url,
           headers: headers,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Padding(
+          errorBuilder: (_, _, _) => Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('图片加载失败', style: TextStyle(fontSize: 13, color: c.muted)),
+            child: Text(t('detail.imageLoadFailed'), style: TextStyle(fontSize: 13, color: c.muted)),
           ),
         );
       }
@@ -176,8 +177,8 @@ class _FilePageState extends ConsumerState<FilePage> {
           const SizedBox(height: 10),
           InfoNote(
             f.size > 0
-                ? '二进制文件（${formatBytes(f.size)}），暂不支持预览'
-                : '文件内容为空或过大，无法预览',
+                ? t('detail.binaryNotSupported', {'size': formatBytes(f.size)})
+                : t('detail.emptyOrTooLarge'),
           ),
         ],
       );

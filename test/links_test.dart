@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giteax/core/links.dart';
 import 'package:giteax/core/nav.dart';
+import 'package:giteax/core/l10n.dart';
 
 LinkContext _ctx({String server = 'https://gitea.example.com', String basePath = ''}) =>
     LinkContext(
@@ -12,6 +13,9 @@ LinkContext _ctx({String server = 'https://gitea.example.com', String basePath =
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   group('resolveMarkdownLink：同实例仓库网页链接 → 应用内路由', () {
     test('仓库首页', () {
       final t = resolveMarkdownLink('https://gitea.example.com/o/r', _ctx());

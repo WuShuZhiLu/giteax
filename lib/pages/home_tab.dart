@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -85,7 +86,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   ),
                   const Spacer(),
                   IconButton(
-                    tooltip: '搜索仓库',
+                    tooltip: t('tabs.home.searchRepos'),
                     onPressed: () => widget.onOpenTab(1),
                     icon: Icon(Icons.search, size: 21, color: c.text),
                   ),
@@ -118,7 +119,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '$unread 条未读通知',
+                          t('tabs.home.unreadNotifs', {'count': unread}),
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -128,10 +129,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 ),
               ],
               SectionHeader(
-                '待处理通知',
+                t('tabs.home.pendingNotifs'),
                 trailing: unread > 0
                     ? Text(
-                        '$unread 条',
+                        t('tabs.home.unreadCountShort', {'count': unread}),
                         style: TextStyle(fontSize: 11, color: c.faint),
                       )
                     : null,
@@ -144,14 +145,16 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   child: Column(
                     children: [
                       Text(
-                        '刷新通知失败：${s.notifsError}',
+                        t('tabs.home.notifsRefreshFailed', {
+                          'error': s.notifsError,
+                        }),
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 12, color: c.red),
                       ),
                       if (s.notifications == null)
                         TextButton(
                           onPressed: s.refreshNotifications,
-                          child: const Text('重试'),
+                          child: Text(t('common.retry')),
                         ),
                     ],
                   ),
@@ -160,7 +163,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
-                    '没有未读通知',
+                    t('tabs.notifs.emptyUnread'),
                     style: TextStyle(fontSize: 12, color: c.faint),
                   ),
                 ),
@@ -178,14 +181,14 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: () => widget.onOpenTab(2),
-                    child: const Text('查看全部通知'),
+                    child: Text(t('tabs.home.viewAllNotifs')),
                   ),
                 ),
               SectionHeader(
-                '待办 · 分配给我',
+                t('tabs.home.todosAssigned'),
                 trailing: s.todosError == null && (s.todos?.isNotEmpty ?? false)
                     ? Text(
-                        '${s.todos!.length} 项',
+                        t('tabs.home.todoCount', {'count': s.todos!.length}),
                         style: TextStyle(fontSize: 11, color: c.faint),
                       )
                     : null,
@@ -204,7 +207,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       ),
                       TextButton(
                         onPressed: s.refreshTodos,
-                        child: const Text('重试'),
+                        child: Text(t('common.retry')),
                       ),
                     ],
                   ),
@@ -216,17 +219,17 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Text(
-                    '当前没有分配给你的开放 Issue / PR',
+                    t('tabs.home.noTodos'),
                     style: TextStyle(fontSize: 12, color: c.faint),
                   ),
                 ),
               ...todos.map((i) => _TodoRow(issue: i)),
               SectionHeader(
-                '最近访问',
+                t('tabs.home.recents'),
                 trailing: recents.isEmpty
                     ? null
                     : Text(
-                        '${recents.length} 个',
+                        t('tabs.home.recentCount', {'count': recents.length}),
                         style: TextStyle(fontSize: 11, color: c.faint),
                       ),
               ),
@@ -234,7 +237,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    '打开过的仓库会出现在这里',
+                    t('tabs.home.recentsEmpty'),
                     style: TextStyle(fontSize: 12, color: c.faint),
                   ),
                 )
@@ -244,11 +247,11 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: recents.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    separatorBuilder: (_, _) => const SizedBox(width: 10),
                     itemBuilder: (context, i) => _RecentCard(repo: recents[i]),
                   ),
                 ),
-              const SectionHeader('我的仓库 · 最近更新'),
+              SectionHeader(t('tabs.home.myReposRecent')),
               if (repos.isEmpty && s.reposLoading) const LoadingView(),
               if (repos.isEmpty && s.reposError != null && !s.reposLoading)
                 Padding(
@@ -262,7 +265,7 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       ),
                       TextButton(
                         onPressed: () => s.refreshRepos(silent: true),
-                        child: const Text('重试'),
+                        child: Text(t('common.retry')),
                       ),
                     ],
                   ),
@@ -273,10 +276,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: () => widget.onOpenTab(1),
-                    child: const Text('查看全部仓库'),
+                    child: Text(t('tabs.home.viewAllRepos')),
                   ),
                 ),
-              const InfoNote('二进制与大文件占位'),
+              InfoNote(t('tabs.home.binaryPlaceholder')),
             ],
           ),
         );
@@ -448,7 +451,13 @@ class _TodoRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${issue.repoFullName.isEmpty ? '未知仓库' : issue.repoFullName} · #${issue.number} · ${timeAgo(issue.updatedAt)}',
+                  t('tabs.home.todoMeta', {
+                    'repo': issue.repoFullName.isEmpty
+                        ? t('tabs.home.unknownRepo')
+                        : issue.repoFullName,
+                    'number': issue.number,
+                    'time': timeAgo(issue.updatedAt),
+                  }),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: c.muted),

@@ -14,7 +14,7 @@ String _q(String base, Map<String, String> params) {
 String orgRoute(String org) => '/org/${Uri.encodeComponent(org)}';
 
 String repoRoute(String owner, String name, {String? tab}) =>
-    _q('/repo/$owner/$name', {if (tab != null) 'tab': tab});
+    _q('/repo/$owner/$name', {'tab': ?tab});
 
 String treeRoute(String owner, String name, String path, String? ref) =>
     _q('/repo/$owner/$name/tree', {'path': path, 'ref': ref ?? ''});
@@ -32,7 +32,7 @@ String issueRoute(String owner, String name, int num) =>
     '/repo/$owner/$name/issue/$num';
 
 String prRoute(String owner, String name, int num, {String? tab}) =>
-    _q('/repo/$owner/$name/pr/$num', {if (tab != null) 'tab': tab});
+    _q('/repo/$owner/$name/pr/$num', {'tab': ?tab});
 
 Future<T?> pushRepo<T>(BuildContext context, String owner, String name, {String? tab}) =>
     context.push<T>(repoRoute(owner, name, tab: tab));

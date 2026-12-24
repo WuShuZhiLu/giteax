@@ -3,6 +3,7 @@ import 'package:giteax/core/api.dart';
 import 'package:giteax/core/session.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 FakeResponse _loginRoutes(dynamic o, {bool httpsFails = false}) {
   if (httpsFails && o.uri.scheme == 'https') {
@@ -26,6 +27,9 @@ Session _loginSession(FakeGiteaAdapter adapter) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('version() 解析服务端版本号', () async {
     final adapter = FakeGiteaAdapter((o) =>
         const FakeResponse({'version': '1.28.5+dev'}));

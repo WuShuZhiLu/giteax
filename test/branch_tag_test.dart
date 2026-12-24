@@ -5,6 +5,7 @@ import 'package:giteax/core/theme.dart';
 import 'package:giteax/pages/repo_page.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Session _session(FakeGiteaAdapter adapter) =>
     Session()..debugSetDio(fakeDio(adapter));
@@ -43,6 +44,9 @@ FakeGiteaAdapter _adapter({bool tagsFail = false}) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('api.tags 返回标签名列表', () async {
     final s = _session(_adapter());
     final tags = await s.api.tags('o', 'r');

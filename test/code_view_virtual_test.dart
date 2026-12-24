@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/code_view.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(
@@ -12,6 +13,9 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('大文件仅构建可视行，滚动到底部仍能读到末行', (tester) async {
     final code = List.generate(5000, (i) => 'line-${i + 1} = value;').join('\n');
     await tester.pumpWidget(

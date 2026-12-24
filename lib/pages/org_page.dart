@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -90,7 +91,7 @@ class _OrgPageState extends ConsumerState<OrgPage> {
               ),
             ),
             Text(
-              '组织',
+              t('tabs.org.orgLabel'),
               style: TextStyle(fontSize: 11.5, color: c.muted),
             ),
           ],
@@ -208,11 +209,13 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                         const SizedBox(height: 4),
                       ],
                       SectionHeader(
-                        '仓库',
+                        t('nav.repos'),
                         trailing: _repos == null
                             ? null
                             : Text(
-                                '${_repos!.length} 个',
+                                t('tabs.org.repoCount', {
+                                  'count': _repos!.length,
+                                }),
                                 style: TextStyle(fontSize: 11, color: c.faint),
                               ),
                       ),
@@ -220,16 +223,16 @@ class _OrgPageState extends ConsumerState<OrgPage> {
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Text(
-                            '刷新失败：$_error',
+                            t('tabs.refreshFailed', {'error': _error}),
                             style: TextStyle(fontSize: 12, color: c.red),
                           ),
                         ),
                       if (_repos == null)
                         const SkeletonView(rows: 3)
                       else if (_repos!.isEmpty)
-                        const EmptyView(
+                        EmptyView(
                           icon: Icons.folder_open,
-                          text: '这个组织下还没有可见的仓库',
+                          text: t('tabs.org.emptyRepos'),
                         )
                       else
                         ..._repos!.map((r) => RepoRow(

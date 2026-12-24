@@ -9,6 +9,7 @@ import 'package:giteax/pages/login_page.dart';
 import 'package:giteax/widgets/code_view.dart';
 import 'package:giteax/widgets/diff_view.dart';
 import 'package:giteax/widgets/markdown_view.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Widget child, {Session? session}) {
   return ProviderScope(
@@ -22,6 +23,9 @@ Widget _wrap(Widget child, {Session? session}) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('login page renders and rejects empty token', (tester) async {
     final s = Session();
     await tester.pumpWidget(

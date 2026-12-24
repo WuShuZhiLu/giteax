@@ -6,6 +6,7 @@ import 'package:giteax/core/providers.dart';
 import 'package:giteax/core/session.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/markdown_view.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Widget child, Session s) => ProviderScope(
       overrides: [sessionProvider.overrideWithValue(s)],
@@ -25,6 +26,9 @@ const _ctx = LinkContext(
 );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('相对图片改写为 raw 地址并带同源 Token', (tester) async {
     final s = Session()..token = 'secret-token';
     await tester.pumpWidget(_wrap(

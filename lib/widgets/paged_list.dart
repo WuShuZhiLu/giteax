@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import 'common.dart';
@@ -12,7 +13,7 @@ class PagedListView<T> extends StatefulWidget {
     required this.itemBuilder,
     this.header,
     this.emptyIcon = Icons.inbox_outlined,
-    this.emptyText = '暂无内容',
+    this.emptyText,
     this.padding = const EdgeInsets.fromLTRB(14, 10, 14, 24),
     this.pageSize = Session.pageSize,
   });
@@ -21,7 +22,7 @@ class PagedListView<T> extends StatefulWidget {
   final Widget Function(BuildContext context, T item) itemBuilder;
   final Widget? header;
   final IconData emptyIcon;
-  final String emptyText;
+  final String? emptyText;
   final EdgeInsets padding;
   final int pageSize;
 
@@ -99,7 +100,10 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
           padding: widget.padding,
           children: [
             if (widget.header != null) widget.header!,
-            EmptyView(icon: widget.emptyIcon, text: widget.emptyText),
+            EmptyView(
+              icon: widget.emptyIcon,
+              text: widget.emptyText ?? t('widgets.paged.empty'),
+            ),
           ],
         ),
       );
@@ -122,7 +126,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
             ),
             TextButton(
               onPressed: () => _load(),
-              child: const Text('重试'),
+              child: Text(t('common.retry')),
             ),
           ],
         ),
@@ -145,7 +149,7 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         child: Center(
           child: OutlinedButton(
             onPressed: () => _load(),
-            child: const Text('加载更多'),
+            child: Text(t('widgets.paged.loadMore')),
           ),
         ),
       ));

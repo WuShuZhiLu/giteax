@@ -3,8 +3,12 @@ import 'package:giteax/core/cache.dart';
 import 'package:giteax/core/session.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   group('ResponseCache', () {
     test('命中返回数据并刷新 LRU 顺序', () {
       final cache = ResponseCache(maxEntries: 2);

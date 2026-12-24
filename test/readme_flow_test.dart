@@ -12,6 +12,7 @@ import 'package:giteax/core/theme.dart';
 import 'package:giteax/pages/file_page.dart';
 import 'package:giteax/pages/repo_page.dart';
 import 'package:go_router/go_router.dart';
+import 'package:giteax/core/l10n.dart';
 
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.routes);
@@ -146,6 +147,9 @@ Future<void> _pumpCodeTab(WidgetTester tester, Session s, Repo repo) async {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('代码页：点「查看全文」进入文件页并显示完整 README', (tester) async {
     final md = _readme();
     final s = Session()..debugSetDio(_fakeDio(_routes(md)));

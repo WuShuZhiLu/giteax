@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/filters.dart';
+import '../core/l10n.dart';
 import '../core/theme.dart';
 
 /// 打开 Issue / PR 多维筛选面板；取消返回 null。
@@ -82,7 +83,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: Row(
                   children: [
                     Text(
-                      '筛选',
+                      t('widgets.filter.title'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -94,7 +95,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       onPressed: _f.hasExtra
                           ? () => setState(() => _f = _f.clearExtra())
                           : null,
-                      child: const Text('清除筛选'),
+                      child: Text(t('widgets.filter.clear')),
                     ),
                   ],
                 ),
@@ -102,7 +103,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               if (facets.labels.isNotEmpty)
                 _section(
                   context,
-                  '标签（需同时包含）',
+                  t('widgets.filter.labels'),
                   Wrap(
                     spacing: 7,
                     runSpacing: 7,
@@ -119,12 +120,12 @@ class _FilterSheetState extends State<_FilterSheet> {
               if (facets.authors.isNotEmpty)
                 _section(
                   context,
-                  '作者',
+                  t('widgets.filter.author'),
                   Wrap(
                     spacing: 7,
                     runSpacing: 7,
                     children: [
-                      _chip(context, '全部', _f.author.isEmpty, () {
+                      _chip(context, t('widgets.filter.all'), _f.author.isEmpty, () {
                         setState(() => _f = _f.copyWith(author: ''));
                       }),
                       ...facets.authors.map((a) {
@@ -139,12 +140,12 @@ class _FilterSheetState extends State<_FilterSheet> {
               if (facets.assignees.isNotEmpty)
                 _section(
                   context,
-                  '指派人',
+                  t('widgets.filter.assignee'),
                   Wrap(
                     spacing: 7,
                     runSpacing: 7,
                     children: [
-                      _chip(context, '全部', _f.assignee.isEmpty, () {
+                      _chip(context, t('widgets.filter.all'), _f.assignee.isEmpty, () {
                         setState(() => _f = _f.copyWith(assignee: ''));
                       }),
                       ...facets.assignees.map((a) {
@@ -162,7 +163,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Text(
-                    '当前列表里没有可筛选的标签、作者或指派人',
+                    t('widgets.filter.empty'),
                     style: TextStyle(fontSize: 12, color: c.faint),
                   ),
                 ),
@@ -175,7 +176,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   minimumSize: const Size.fromHeight(44),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('完成'),
+                child: Text(t('common.done')),
               ),
             ],
           ),

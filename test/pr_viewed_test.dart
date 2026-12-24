@@ -9,6 +9,7 @@ import 'package:giteax/pages/pr_page.dart';
 import 'package:giteax/widgets/diff_view.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 const _diffText = 'diff --git a/a.txt b/a.txt\n'
     '--- a/a.txt\n'
@@ -45,6 +46,9 @@ Widget _wrap(Session s, Widget child) => ProviderScope(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('Session 本地 viewed 标记可切换且按 PR 隔离', () async {
     final s = Session()..server = 'https://gitea.example.com';
     final key = s.prFileKey('o', 'r', 3);

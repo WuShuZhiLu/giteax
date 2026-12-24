@@ -13,8 +13,12 @@ import 'package:giteax/widgets/markdown_view.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('点 Markdown 里的同实例链接直接跳应用内页面', (tester) async {
     final router = GoRouter(
       routes: [

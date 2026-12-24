@@ -8,6 +8,7 @@ import 'package:giteax/core/theme.dart';
 import 'package:giteax/pages/notifs_tab.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 AppNotification _n({
   required int id,
@@ -51,6 +52,9 @@ Future<void> _pump(WidgetTester tester, Session s) async {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('通知按仓库分组并显示各组未读数', (tester) async {
     final s = _session([
       _n(id: 1, repo: 'o/r1', title: '仓库一的未读'),

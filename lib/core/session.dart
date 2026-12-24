@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'accounts.dart';
 import 'api.dart';
 import 'cache.dart';
+import 'l10n.dart';
 import 'models.dart';
 
 class Session extends ChangeNotifier {
@@ -28,6 +30,9 @@ class Session extends ChangeNotifier {
   bool trustSelf = true;
   bool allowHttp = true;
   String themeMode = 'system';
+
+  /// 界面语言：system（跟随系统）/ zh / en。
+  String localeMode = 'system';
   String serverVersion = '';
   bool ready = false;
   bool loggedIn = false;
@@ -153,6 +158,7 @@ class Session extends ChangeNotifier {
         trustSelf = p.getBool('trustSelf') ?? true;
         allowHttp = p.getBool('allowHttp') ?? true;
         themeMode = p.getString('themeMode') ?? 'system';
+        localeMode = p.getString('localeMode') ?? 'system';
         recentRepos = _parseRecents(p.getString('recentRepos'));
         searchHistory = _parseStringList(
           p.getString('searchHistory'),
@@ -167,7 +173,7 @@ class Session extends ChangeNotifier {
         savedToken = await _secure.read(key: 'token').timeout(_secureTimeout);
       } catch (e) {
         debugPrint('读取安全存储失败：$e');
-        autoLoginError = '读取本地登录信息失败，请重新登录';
+        autoLoginError = L10n.t('core.sessionReadStoredLoginFailed');
       }
       try {
         accounts = _parseAccounts(
@@ -235,22 +241,25 @@ class Session extends ChangeNotifier {
       _dio = _makeDio(server, '', trustSelf);
       if (err.status == 401 || err.status == 403) {
         await _secureDelete('token');
-        autoLoginError = '保存的登录已失效，请重新登录';
+        autoLoginError = L10n.t('core.sessionSavedLoginExpired');
       } else {
-        autoLoginError = '自动登录失败：${err.message}';
+        autoLoginError = L10n.t(
+          'core.sessionAutoLoginFailed',
+          {'message': err.message},
+        );
       }
     } on TimeoutException {
       token = '';
       user = null;
       loggedIn = false;
       _dio = _makeDio(server, '', trustSelf);
-      autoLoginError = '自动登录超时，请检查网络后重试';
+      autoLoginError = L10n.t('core.sessionAutoLoginTimeout');
     } catch (e) {
       token = '';
       user = null;
       loggedIn = false;
       _dio = _makeDio(server, '', trustSelf);
-      autoLoginError = '自动登录失败：$e';
+      autoLoginError = L10n.t('core.sessionAutoLoginFailed', {'message': e});
     } finally {
       autoLoggingIn = false;
       notifyListeners();
@@ -264,12 +273,12 @@ class Session extends ChangeNotifier {
     try {
       savedToken = await _secure.read(key: 'token').timeout(_secureTimeout);
     } catch (e) {
-      autoLoginError = '读取本地登录信息失败，请重新登录';
+      autoLoginError = L10n.t('core.sessionReadStoredLoginFailed');
       notifyListeners();
       return;
     }
     if (savedToken == null || savedToken.isEmpty) {
-      autoLoginError = '没有可用的已保存登录，请重新登录';
+      autoLoginError = L10n.t('core.sessionNoSavedLogin');
       notifyListeners();
       return;
     }
@@ -283,9 +292,11 @@ class Session extends ChangeNotifier {
     required bool allow,
   }) async {
     final raw = serverUrl.trim();
-    if (raw.isEmpty) throw ApiException('请填写服务器地址');
+    if (raw.isEmpty) throw ApiException(L10n.t('core.sessionServerRequired'));
     final t = tokenValue.trim();
-    if (t.isEmpty) throw ApiException('请填写访问令牌（Token）');
+    if (t.isEmpty) {
+      throw ApiException(L10n.t('core.sessionTokenRequired'));
+    }
 
     // 未写协议时优先 HTTPS；失败且允许明文时再回退 HTTP。
     final explicitScheme =
@@ -306,10 +317,10 @@ class Session extends ChangeNotifier {
       }
       final uri = Uri.tryParse(c);
       if (uri == null || uri.host.isEmpty) {
-        throw ApiException('服务器地址格式不正确');
+        throw ApiException(L10n.t('core.sessionInvalidServerUrl'));
       }
       if (uri.scheme == 'http' && !allow) {
-        final err = ApiException('该地址使用 HTTP 明文，请先开启“允许 HTTP 明文”');
+        final err = ApiException(L10n.t('core.sessionHttpNotAllowed'));
         if (explicitScheme) throw err;
         lastError = err;
         continue;
@@ -324,11 +335,13 @@ class Session extends ChangeNotifier {
       } on DioException catch (e) {
         lastError = mapDioError(e);
       } catch (e) {
-        lastError = ApiException('连接失败：$e');
+        lastError = ApiException(
+          L10n.t('core.sessionConnectFailed', {'e': e}),
+        );
       }
     }
     if (s == null || testDio == null || u == null) {
-      throw lastError ?? ApiException('连接失败');
+      throw lastError ?? ApiException(L10n.t('core.sessionConnectFailedShort'));
     }
 
     server = s;
@@ -422,7 +435,7 @@ class Session extends ChangeNotifier {
         break;
       }
     }
-    if (acc == null) throw ApiException('账号不存在');
+    if (acc == null) throw ApiException(L10n.t('core.sessionAccountNotFound'));
     final d = _makeDio(acc.server, acc.token, acc.trustSelf);
     GiteaUser u;
     try {
@@ -431,7 +444,9 @@ class Session extends ChangeNotifier {
     } on DioException catch (e) {
       throw mapDioError(e);
     } catch (e) {
-      throw ApiException('切换账号失败：$e');
+      throw ApiException(
+        L10n.t('core.sessionSwitchAccountFailed', {'e': e}),
+      );
     }
 
     server = acc.server;
@@ -534,6 +549,19 @@ class Session extends ChangeNotifier {
     return [];
   }
 
+  String get effectiveLang {
+    if (localeMode == 'zh' || localeMode == 'en') return localeMode;
+    final code = ui.PlatformDispatcher.instance.locale.languageCode;
+    return code == 'zh' ? 'zh' : 'en';
+  }
+
+  Future<void> setLocaleMode(String mode) async {
+    if (mode != 'system' && mode != 'zh' && mode != 'en') return;
+    localeMode = mode;
+    await _prefs?.setString('localeMode', mode);
+    notifyListeners();
+  }
+
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await _prefs?.setString('themeMode', mode);
@@ -621,7 +649,7 @@ class Session extends ChangeNotifier {
     } on ApiException catch (e) {
       reposError = e.message;
     } catch (e) {
-      reposError = '加载仓库失败：$e';
+      reposError = L10n.t('core.sessionLoadReposFailed', {'e': e});
     }
     reposLoading = false;
     notifyListeners();
@@ -640,7 +668,7 @@ class Session extends ChangeNotifier {
     } on ApiException catch (e) {
       orgsError = e.message;
     } catch (e) {
-      orgsError = '加载组织失败：$e';
+      orgsError = L10n.t('core.sessionLoadOrgsFailed', {'e': e});
     }
     orgsLoading = false;
     notifyListeners();
@@ -667,7 +695,7 @@ class Session extends ChangeNotifier {
     } on ApiException catch (e) {
       notifsError = e.message;
     } catch (e) {
-      notifsError = '加载通知失败：$e';
+      notifsError = L10n.t('core.sessionLoadNotifsFailed', {'e': e});
     }
     notifsLoading = false;
     notifyListeners();
@@ -690,7 +718,7 @@ class Session extends ChangeNotifier {
     } on ApiException catch (e) {
       todosError = e.message;
     } catch (e) {
-      todosError = '加载待办失败：$e';
+      todosError = L10n.t('core.sessionLoadTodosFailed', {'e': e});
     }
     todosLoading = false;
     notifyListeners();
@@ -761,7 +789,7 @@ class Session extends ChangeNotifier {
       if (m is Map) {
         return m.map((k, v) => MapEntry(
               '$k',
-              v is List ? v.where((e) => e is String).cast<String>().toList() : const <String>[],
+              v is List ? v.whereType<String>().toList() : const <String>[],
             ));
       }
     } catch (_) {}

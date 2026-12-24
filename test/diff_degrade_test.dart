@@ -9,6 +9,7 @@ import 'package:giteax/pages/pr_page.dart';
 import 'package:giteax/widgets/diff_view.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 const _diffText = 'diff --git a/a.txt b/a.txt\n'
     '--- a/a.txt\n'
@@ -39,6 +40,9 @@ Widget _wrap(Session s, Widget child) => ProviderScope(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('提交页：服务器不支持 diff 时给出明确提示且不显示空差异', (tester) async {
     final adapter = FakeGiteaAdapter((o) {
       if (o.path.endsWith('.diff')) {

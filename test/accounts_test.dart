@@ -17,6 +17,7 @@ import 'package:giteax/pages/me_tab.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 const _a = SavedAccount(
   server: 'https://a.example.com',
@@ -82,6 +83,9 @@ Session _session(FakeGiteaAdapter adapter) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('SavedAccount JSON 往返与 id 计算', () {
     final j = _a.toJson();
     final back = SavedAccount.fromJson(j);
@@ -193,8 +197,8 @@ void main() {
         return null;
       },
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const MeTab()),
-        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, _) => const MeTab()),
+        GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       ],
     );
     await tester.pumpWidget(
@@ -243,8 +247,8 @@ void main() {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: MeTab())),
-        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: MeTab())),
+        GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       ],
     );
     await tester.pumpWidget(
@@ -289,8 +293,8 @@ void main() {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: MeTab())),
-        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: MeTab())),
+        GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       ],
     );
     await tester.pumpWidget(
@@ -337,8 +341,8 @@ void main() {
     final router = GoRouter(
       initialLocation: '/login',
       routes: [
-        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+        GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('HOME'))),
       ],
     );
     await tester.pumpWidget(
@@ -385,8 +389,8 @@ void main() {
         return null;
       },
       routes: [
-        GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+        GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('HOME'))),
       ],
     );
     await tester.pumpWidget(

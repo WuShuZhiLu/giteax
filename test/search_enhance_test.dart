@@ -16,6 +16,7 @@ import 'package:giteax/pages/tree_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Session _session(FakeGiteaAdapter adapter) {
   final s = Session()
@@ -38,6 +39,9 @@ Widget _providerApp(Session s, GoRouter router) => ProviderScope(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('搜索历史去重置顶、上限 12 条、持久化与清除', () async {
@@ -234,7 +238,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: ReposTab())),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: ReposTab())),
         GoRoute(
           path: '/repo/:owner/:name',
           builder: (_, st) => Scaffold(
@@ -292,7 +296,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: ReposTab())),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: ReposTab())),
         GoRoute(
           path: '/repo/:owner/:name',
           builder: (_, st) => Scaffold(
@@ -366,7 +370,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, __) => Scaffold(
+          builder: (_, _) => Scaffold(
             body: CodeTab(
               owner: 'o',
               name: 'r',

@@ -9,6 +9,7 @@ import 'package:giteax/pages/issue_page.dart';
 import 'package:giteax/widgets/timeline_view.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Map<String, dynamic> _issueJson() => {
       'number': 13,
@@ -46,6 +47,9 @@ Widget _wrap(Session s, Widget child) => ProviderScope(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('TimelineView 渲染评论与标签事件', (tester) async {
     final events = [
       TimelineEvent.fromJson(_commentEvent(1, '时间线里的评论')),

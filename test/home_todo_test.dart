@@ -9,6 +9,7 @@ import 'package:giteax/pages/home_tab.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 AppNotification _notif() => AppNotification(
       id: 7,
@@ -45,7 +46,7 @@ Widget _wrap(Session s) {
   final router = GoRouter(
     initialLocation: '/',
     routes: [
-      GoRoute(path: '/', builder: (_, __) => HomeTab(onOpenTab: (_) {})),
+      GoRoute(path: '/', builder: (_, _) => HomeTab(onOpenTab: (_) {})),
       GoRoute(
         path: '/repo/:owner/:name/issue/:num',
         builder: (_, state) =>
@@ -64,6 +65,9 @@ Widget _wrap(Session s) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('首页展示未读通知与分配给我待办，点击通知标为已读', (tester) async {
     final adapter = FakeGiteaAdapter((o) => const FakeResponse(<dynamic>[]));
     final s = Session()

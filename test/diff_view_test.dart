@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:giteax/core/diff.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/diff_view.dart';
+import 'package:giteax/core/l10n.dart';
 
 const _diff = 'diff --git a/a.txt b/a.txt\n'
     '--- a/a.txt\n'
@@ -31,6 +32,9 @@ Future<void> _pump(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('Diff 文件块可折叠/展开，互不影响', (tester) async {
     await _pump(tester);
 

@@ -10,6 +10,7 @@ import 'package:giteax/pages/org_page.dart';
 import 'package:giteax/pages/repos_tab.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Map<String, dynamic> _repo(String owner, String name) => {
       'id': 1,
@@ -33,6 +34,9 @@ Map<String, dynamic> _repo(String owner, String name) => {
     };
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('userOrgs / orgRepos 解析组织与组织仓库', () async {
     final adapter = FakeGiteaAdapter((o) {
       if (o.path.endsWith('/user/orgs')) {
@@ -126,7 +130,7 @@ void main() {
     final router = GoRouter(
       initialLocation: '/',
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const Scaffold(body: ReposTab())),
+        GoRoute(path: '/', builder: (_, _) => const Scaffold(body: ReposTab())),
         GoRoute(
           path: '/org/:org',
           builder: (_, st) => OrgPage(org: st.pathParameters['org']!),

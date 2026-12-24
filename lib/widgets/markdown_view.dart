@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -28,7 +29,7 @@ class MarkdownView extends ConsumerWidget {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('链接已复制：$text'),
+        content: Text(t('widgets.markdown.linkCopied', {'url': text})),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -80,7 +81,9 @@ class MarkdownView extends ConsumerWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              (alt == null || alt.isEmpty) ? '图片加载失败' : '图片加载失败：$alt',
+              (alt == null || alt.isEmpty)
+                  ? t('widgets.image.loadFailed')
+                  : t('widgets.image.loadFailedAlt', {'alt': alt}),
               style: TextStyle(fontSize: 11.5, color: c.muted),
             ),
           ),

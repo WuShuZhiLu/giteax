@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/diff.dart';
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
@@ -116,7 +117,7 @@ class _PrPageState extends ConsumerState<PrPage> {
       body: p == null
           ? (_loading
               ? const LoadingView()
-              : ErrorView(message: _error ?? '加载失败', onRetry: _load))
+              : ErrorView(message: _error ?? t('detail.loadFailed'), onRetry: _load))
           : DefaultTabController(
               length: 3,
               initialIndex: initial,
@@ -130,10 +131,10 @@ class _PrPageState extends ConsumerState<PrPage> {
                     dividerColor: c.border,
                     labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                     unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-                    tabs: const [
-                      Tab(text: '对话'),
-                      Tab(text: '提交'),
-                      Tab(text: '文件'),
+                    tabs: [
+                      Tab(text: t('detail.tabConversation')),
+                      Tab(text: t('detail.tabCommits')),
+                      Tab(text: t('detail.tabFiles')),
                     ],
                   ),
                   Expanded(
@@ -155,7 +156,7 @@ class _PrPageState extends ConsumerState<PrPage> {
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
                           header: _header(context, p),
                           emptyIcon: Icons.commit,
-                          emptyText: '没有提交',
+                          emptyText: t('detail.noCommits'),
                           itemBuilder: (context, commit) => CommitRow(
                             commit: commit,
                             owner: widget.owner,
@@ -254,7 +255,10 @@ class _PrPageState extends ConsumerState<PrPage> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '${p.userLogin} 希望合并到 ${p.baseRef}',
+                t('detail.prMergeRequest', {
+                  'user': p.userLogin,
+                  'base': p.baseRef,
+                }),
                 style: TextStyle(fontSize: 11.5, color: c.muted),
               ),
             ),
@@ -347,7 +351,7 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
           else if (_error != null)
             _unsupported
                 ? InfoNote(
-                    '当前服务器版本不支持在线查看 PR 差异，可升级 Gitea 或在网页端查看。\n$_error',
+                    t('detail.prDiffUnsupported', {'error': _error!}),
                   )
                 : ErrorView(message: _error!, onRetry: () => _load())
           else if (doc != null) ...[
@@ -358,7 +362,9 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
                   TextSpan(
                     style: TextStyle(fontSize: 11.5, color: c.muted),
                     children: [
-                      TextSpan(text: '${sum.files} 个文件变更 · '),
+                      TextSpan(
+                        text: t('detail.filesChanged', {'count': sum.files}),
+                      ),
                       TextSpan(
                         text: '+${sum.additions}',
                         style: TextStyle(color: c.green, fontWeight: FontWeight.w600),
@@ -369,7 +375,10 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
                         style: TextStyle(color: c.red, fontWeight: FontWeight.w600),
                       ),
                       TextSpan(
-                        text: ' · 已读 ${viewed.length} / ${sum.files}',
+                        text: t('detail.viewedCount', {
+                          'viewed': viewed.length,
+                          'total': sum.files,
+                        }),
                         style: TextStyle(color: c.muted),
                       ),
                     ],

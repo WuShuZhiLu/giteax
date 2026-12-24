@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:giteax/core/api.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/paged_list.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -11,6 +12,9 @@ Widget _wrap(Widget child) => MaterialApp(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('客户端过滤（rawCount < pageSize 但未到 total）不会提前结束', (tester) async {
     // 第 1 页服务端返回 3 条（含 2 条被过滤掉的 PR），只显示 1 条；total=4
     final pages = <int, PageResult<String>>{

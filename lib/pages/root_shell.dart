@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import 'home_tab.dart';
@@ -52,10 +53,10 @@ class _RootShellState extends ConsumerState<RootShell> {
                 height: 58,
                 child: Row(
                   children: [
-                    _tab(0, Icons.home_outlined, Icons.home, '首页', 0),
-                    _tab(1, Icons.menu_book_outlined, Icons.menu_book, '仓库', 0),
-                    _tab(2, Icons.notifications_none, Icons.notifications, '通知', unread),
-                    _tab(3, Icons.person_outline, Icons.person, '我的', 0),
+                    _tab(0, Icons.home_outlined, Icons.home, t('nav.home'), 0),
+                    _tab(1, Icons.menu_book_outlined, Icons.menu_book, t('nav.repos'), 0),
+                    _tab(2, Icons.notifications_none, Icons.notifications, t('nav.notifs'), unread),
+                    _tab(3, Icons.person_outline, Icons.person, t('nav.me'), 0),
                   ],
                 ),
               ),

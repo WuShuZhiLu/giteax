@@ -3,6 +3,7 @@ import 'package:giteax/core/api.dart';
 import 'package:giteax/core/session.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Session _session(FakeGiteaAdapter adapter) => Session()
   ..server = 'https://gitea.example.com'
@@ -17,6 +18,9 @@ Map<String, dynamic> _issue(int num, {bool pull = false}) => {
     };
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   test('issueSearch 传递 type 与 assigned，解析 repository.full_name', () async {
     final adapter = FakeGiteaAdapter((o) => FakeResponse([_issue(1), _issue(2, pull: true)]));
     final api = _session(adapter).api;

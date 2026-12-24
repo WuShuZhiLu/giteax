@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'l10n.dart';
 import 'models.dart';
 import 'session.dart';
 
@@ -29,41 +30,73 @@ ApiException mapDioError(DioException e) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        msg = '连接超时，请检查服务器地址与网络';
+        msg = t('core.apiTimeout');
         break;
       case DioExceptionType.badCertificate:
-        msg = 'TLS 证书校验失败，请开启“信任自签证书”';
+        msg = t('core.apiTlsCert');
         break;
       case DioExceptionType.connectionError:
-        msg = '无法连接服务器，请检查地址、端口与 TLS 证书设置';
+        msg = t('core.apiConnError');
         break;
       case DioExceptionType.cancel:
-        msg = '请求已取消';
+        msg = t('core.apiCancelled');
         break;
       default:
-        msg = st != null ? '请求失败（HTTP $st）' : '网络请求失败';
+        msg = st != null
+            ? t('core.apiHttpFailed', {'status': st})
+            : t('core.apiNetworkFailed');
     }
   }
-  if (st == 401) return ApiException('认证失败：token 无效或已过期（$msg）', status: st);
-  if (st == 403) return ApiException('没有权限：$msg', status: st);
+  if (st == 401) {
+    return ApiException(
+      t('core.apiUnauthorized', {'msg': msg}),
+      status: st,
+    );
+  }
+  if (st == 403) {
+    return ApiException(
+      t('core.apiForbidden', {'msg': msg}),
+      status: st,
+    );
+  }
   if (st == 404) {
     return ApiException(
-      '资源不存在或该服务器版本不支持此接口：$msg',
+      t('core.apiNotFound', {'msg': msg}),
       status: st,
       unsupported: true,
     );
   }
   if (st == 405 || st == 501) {
     return ApiException(
-      '该服务器版本不支持此接口（HTTP $st）：$msg',
+      t('core.apiUnsupported', {'status': st, 'msg': msg}),
       status: st,
       unsupported: true,
     );
   }
-  if (st == 409) return ApiException('仓库为空或状态冲突：$msg', status: st);
-  if (st == 422) return ApiException('请求参数不被服务器接受：$msg', status: st);
-  if (st == 429) return ApiException('请求过于频繁，请稍后再试', status: st);
-  if (st != null && st >= 500) return ApiException('服务器错误（HTTP $st）：$msg', status: st);
+  if (st == 409) {
+    return ApiException(
+      t('core.apiConflict', {'msg': msg}),
+      status: st,
+    );
+  }
+  if (st == 422) {
+    return ApiException(
+      t('core.apiUnprocessable', {'msg': msg}),
+      status: st,
+    );
+  }
+  if (st == 429) {
+    return ApiException(
+      t('core.apiTooManyRequests'),
+      status: st,
+    );
+  }
+  if (st != null && st >= 500) {
+    return ApiException(
+      t('core.apiServerError', {'status': st, 'msg': msg}),
+      status: st,
+    );
+  }
   return ApiException(msg, status: st);
 }
 
@@ -106,7 +139,7 @@ class GiteaApi {
     } on DioException catch (e) {
       throw mapDioError(e);
     } catch (e) {
-      throw ApiException('请求失败：$e');
+      throw ApiException(t('core.apiRequestFailed', {'e': e}));
     }
   }
 
@@ -347,7 +380,9 @@ class GiteaApi {
       query: q.isEmpty ? null : q,
       cache: true,
     );
-    if (d is! Map) throw ApiException('无法读取文件：$path');
+    if (d is! Map) {
+      throw ApiException(t('core.apiReadFileFailed', {'path': path}));
+    }
     return FileData.fromContents(asMap(d), path);
   }
 
@@ -483,8 +518,8 @@ class GiteaApi {
     final query = <String, dynamic>{
       'state': state,
       if (keyword.isNotEmpty) 'q': keyword,
-      if (type != null) 'type': type,
-      if (assigned != null) 'assigned': assigned,
+      'type': ?type,
+      'assigned': ?assigned,
       'page': page,
       'limit': limit,
     };

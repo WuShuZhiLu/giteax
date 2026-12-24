@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
 import '../core/filters.dart';
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
@@ -42,7 +43,7 @@ Future<String?> pickBranch(
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
               child: Text(
-                '切换分支 / 标签',
+                t('repo.pickRefTitle'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
               ),
             ),
@@ -57,13 +58,18 @@ Future<String?> pickBranch(
                   if (snap.hasError) {
                     final e = snap.error;
                     return ErrorView(
-                      message: e is ApiException ? e.message : '加载分支失败：$e',
+                      message: e is ApiException
+                          ? e.message
+                          : t('repo.branchesLoadFailed', {'error': e}),
                     );
                   }
                   final branches = snap.data![0] as List<Branch>;
                   final tags = snap.data![1] as List<String>;
                   if (branches.isEmpty && tags.isEmpty) {
-                    return const EmptyView(icon: Icons.commit, text: '没有分支或标签');
+                    return EmptyView(
+                      icon: Icons.commit,
+                      text: t('repo.noBranchesOrTags'),
+                    );
                   }
                   final rows = <Widget>[];
                   for (final b in branches) {
@@ -73,7 +79,7 @@ Future<String?> pickBranch(
                     rows.add(Padding(
                       padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
                       child: Text(
-                        '标签',
+                        t('repo.tags'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -81,8 +87,8 @@ Future<String?> pickBranch(
                         ),
                       ),
                     ));
-                    for (final t in tags) {
-                      rows.add(_refTile(ctx, t, t == current, icon: Icons.sell_outlined));
+                    for (final tag in tags) {
+                      rows.add(_refTile(ctx, tag, tag == current, icon: Icons.sell_outlined));
                     }
                   }
                   return ListView(
@@ -236,7 +242,7 @@ class _RepoPageState extends ConsumerState<RepoPage> {
       body: repo == null
           ? (_loading
               ? const LoadingView()
-              : ErrorView(message: _error ?? '加载失败', onRetry: _load))
+              : ErrorView(message: _error ?? t('repo.loadFailed'), onRetry: _load))
           : _body(context, c, repo),
     );
   }
@@ -287,7 +293,7 @@ class _RepoPageState extends ConsumerState<RepoPage> {
                     const SizedBox(width: 12),
                     Flexible(
                       child: Text(
-                        '更新于 ${timeAgo(repo.updatedAt)}',
+                        t('repo.updatedAt', {'time': timeAgo(repo.updatedAt)}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: meta,
@@ -309,12 +315,12 @@ class _RepoPageState extends ConsumerState<RepoPage> {
             labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             labelPadding: const EdgeInsets.symmetric(horizontal: 8),
-            tabs: const [
-              Tab(text: '代码'),
-              Tab(text: '提交'),
-              Tab(text: 'Issues'),
-              Tab(text: 'PR'),
-              Tab(text: '关于'),
+            tabs: [
+              Tab(text: t('repo.tab.code')),
+              Tab(text: t('repo.tab.commits')),
+              const Tab(text: 'Issues'),
+              const Tab(text: 'PR'),
+              Tab(text: t('repo.tab.about')),
             ],
           ),
           Expanded(
@@ -451,7 +457,7 @@ class _CodeTabState extends ConsumerState<CodeTab> {
                 ),
               ),
               IconButton(
-                tooltip: '搜索文件',
+                tooltip: t('repo.searchFiles'),
                 visualDensity: VisualDensity.compact,
                 iconSize: 19,
                 color: c.muted,
@@ -466,7 +472,7 @@ class _CodeTabState extends ConsumerState<CodeTab> {
           if (_last != null) _commitCard(context, _last!),
           const SizedBox(height: 10),
           if (entries.isEmpty)
-            const InfoNote('空仓库')
+            InfoNote(t('repo.emptyRepo'))
           else
             CardBox(
               padding: EdgeInsets.zero,
@@ -492,7 +498,7 @@ class _CodeTabState extends ConsumerState<CodeTab> {
                   ),
                 ),
                 child: Text(
-                  '查看全文',
+                  t('repo.viewFull'),
                   style: TextStyle(color: c.accent),
                 ),
               ),
@@ -620,7 +626,7 @@ class CommitsTab extends ConsumerWidget {
         ),
       ),
       emptyIcon: Icons.commit,
-      emptyText: '还没有提交',
+      emptyText: t('repo.noCommits'),
       itemBuilder: (context, commit) =>
           CommitRow(commit: commit, owner: owner, name: name),
     );
@@ -718,8 +724,11 @@ class _IssuesTabState extends ConsumerState<IssuesTab> {
             padding: const EdgeInsets.only(top: 8, bottom: 4, left: 2),
             child: Text(
               _filter.hasExtra
-                  ? '筛选结果 ${shown.length} / ${list.length} 项'
-                  : '${shown.length} 项',
+                  ? t('repo.filteredCount', {
+                      'shown': shown.length,
+                      'total': list.length,
+                    })
+                  : t('repo.itemCount', {'count': shown.length}),
               style: TextStyle(fontSize: 11, color: c.faint),
             ),
           ),
@@ -727,14 +736,16 @@ class _IssuesTabState extends ConsumerState<IssuesTab> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                '刷新失败：$_error',
+                t('repo.refreshFailed', {'error': _error}),
                 style: TextStyle(fontSize: 12, color: c.red),
               ),
             ),
           if (shown.isEmpty)
             EmptyView(
               icon: Icons.adjust,
-              text: _filter.hasExtra ? '没有符合筛选条件的 Issue' : '没有 Issue',
+              text: _filter.hasExtra
+                  ? t('repo.empty.filteredIssues')
+                  : t('repo.empty.issues'),
             )
           else
             ...shown.map((issue) => _IssueRow(
@@ -757,10 +768,10 @@ class _StateChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.gc;
-    const opts = [
-      ['open', '打开'],
-      ['closed', '已关闭'],
-      ['all', '全部'],
+    final opts = [
+      ['open', t('repo.state.open')],
+      ['closed', t('repo.state.closed')],
+      ['all', t('repo.state.all')],
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -821,7 +832,7 @@ class _FilterButton extends StatelessWidget {
             Icon(Icons.tune, size: 14, color: on ? c.accent : c.muted),
             const SizedBox(width: 4),
             Text(
-              on ? '筛选 $count' : '筛选',
+              on ? t('repo.filterCount', {'count': count}) : t('repo.filter'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: on ? FontWeight.w600 : FontWeight.w400,
@@ -987,8 +998,11 @@ class _PrsTabState extends ConsumerState<PrsTab> {
             padding: const EdgeInsets.only(top: 8, bottom: 4, left: 2),
             child: Text(
               _filter.hasExtra
-                  ? '筛选结果 ${shown.length} / ${list.length} 项'
-                  : '${shown.length} 项',
+                  ? t('repo.filteredCount', {
+                      'shown': shown.length,
+                      'total': list.length,
+                    })
+                  : t('repo.itemCount', {'count': shown.length}),
               style: TextStyle(fontSize: 11, color: c.faint),
             ),
           ),
@@ -996,14 +1010,16 @@ class _PrsTabState extends ConsumerState<PrsTab> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                '刷新失败：$_error',
+                t('repo.refreshFailed', {'error': _error}),
                 style: TextStyle(fontSize: 12, color: c.red),
               ),
             ),
           if (shown.isEmpty)
             EmptyView(
               icon: Icons.call_merge,
-              text: _filter.hasExtra ? '没有符合筛选条件的 PR' : '没有 PR',
+              text: _filter.hasExtra
+                  ? t('repo.empty.filteredPrs')
+                  : t('repo.empty.prs'),
             )
           else
             ...shown.map((p) => _PrRow(owner: widget.owner, name: widget.name, pull: p)),
@@ -1130,16 +1146,16 @@ class _AboutTabState extends ConsumerState<AboutTab> {
       basePath: _readmePath ?? 'README.md',
     );
     final rows = <Widget>[
-      _infoRow(context, '描述', repo.description.isEmpty ? '—' : repo.description, c),
-      _infoRow(context, '默认分支', repo.defaultBranch, c),
-      _infoRow(context, '语言', repo.language.isEmpty ? '—' : repo.language, c),
-      _infoRow(context, '可见性', repo.isPrivate ? '私有' : '公开', c),
-      _infoRow(context, '星标 / Fork', '${repo.stars} / ${repo.forks}', c),
+      _infoRow(context, t('repo.about.description'), repo.description.isEmpty ? '—' : repo.description, c),
+      _infoRow(context, t('repo.about.defaultBranch'), repo.defaultBranch, c),
+      _infoRow(context, t('repo.about.language'), repo.language.isEmpty ? '—' : repo.language, c),
+      _infoRow(context, t('repo.about.visibility'), repo.isPrivate ? t('repo.about.private') : t('repo.about.public'), c),
+      _infoRow(context, t('repo.about.starsForks'), '${repo.stars} / ${repo.forks}', c),
       _infoRow(context, 'Issues / PR', '${repo.openIssues} / ${repo.openPulls}', c),
-      _infoRow(context, '创建时间', formatDateTime(repo.createdAt), c),
-      _infoRow(context, '最近更新', formatDateTime(repo.updatedAt), c),
+      _infoRow(context, t('repo.about.createdAt'), formatDateTime(repo.createdAt), c),
+      _infoRow(context, t('repo.about.updatedAt'), formatDateTime(repo.updatedAt), c),
       if (repo.topics.isNotEmpty)
-        _infoRow(context, '标签', repo.topics.join(', '), c),
+        _infoRow(context, t('repo.about.topics'), repo.topics.join(', '), c),
     ];
     return RefreshIndicator(
       onRefresh: () => _load(refresh: true),
@@ -1155,7 +1171,7 @@ class _AboutTabState extends ConsumerState<AboutTab> {
           if (_loading)
             const SkeletonView(rows: 2)
           else if (_readme == null)
-            const InfoNote('该仓库没有 README')
+            InfoNote(t('repo.about.noReadme'))
           else ...[
             if (_readmePath != null)
               Padding(

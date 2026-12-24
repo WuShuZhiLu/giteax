@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -105,7 +106,7 @@ class _TreePageState extends ConsumerState<TreePage> {
         ),
         actions: [
           IconButton(
-            tooltip: '搜索文件',
+            tooltip: t('detail.searchFiles'),
             icon: Icon(Icons.find_in_page_outlined, size: 20, color: c.muted),
             onPressed: () => context.push(
               fileSearchRoute(widget.owner, widget.name, widget.ref),
@@ -135,7 +136,7 @@ class _TreePageState extends ConsumerState<TreePage> {
                         ),
                       ),
                       if (entries.isEmpty)
-                        const InfoNote('空目录')
+                        InfoNote(t('detail.emptyDir'))
                       else
                         CardBox(
                           padding: EdgeInsets.zero,

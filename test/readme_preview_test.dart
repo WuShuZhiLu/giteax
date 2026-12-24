@@ -5,6 +5,7 @@ import 'package:giteax/core/providers.dart';
 import 'package:giteax/core/session.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/widgets/readme_preview.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrap(Widget child) {
   return ProviderScope(
@@ -23,6 +24,9 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('README 预览高度固定，正文在内部裁切', (tester) async {
     await tester.pumpWidget(_wrap(ReadmePreviewCard(
       text: '# giteax\n\n${List.generate(40, (i) => '第 ${i + 1} 行正文内容').join('\n\n')}',

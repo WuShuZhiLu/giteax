@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/highlighter.dart';
+import '../core/l10n.dart';
 import '../core/theme.dart';
 import 'common.dart';
 
@@ -122,7 +123,7 @@ class _CodeViewState extends State<CodeView> {
   Future<void> _copyAll(String src, int lineCount) async {
     await Clipboard.setData(ClipboardData(text: src));
     if (!mounted) return;
-    showToast(context, '已复制 $lineCount 行代码');
+    showToast(context, t('widgets.code.copied', {'count': lineCount}));
   }
 
   /// 匹配行用带高亮的纯文本 span 渲染（匹配片段黄底加粗），保证跨语法分词的
@@ -276,11 +277,11 @@ class _CodeViewState extends State<CodeView> {
                       ),
                     ),
                     Text(
-                      '${lines.length} 行',
+                      t('widgets.code.lineCount', {'count': lines.length}),
                       style: TextStyle(fontSize: 11, color: c.faint),
                     ),
                     IconButton(
-                      tooltip: '搜索',
+                      tooltip: t('widgets.code.search'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 17,
                       color: _searching ? c.accent : c.muted,
@@ -288,7 +289,7 @@ class _CodeViewState extends State<CodeView> {
                       onPressed: _toggleSearch,
                     ),
                     IconButton(
-                      tooltip: '复制代码',
+                      tooltip: t('widgets.code.copyCode'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 17,
                       color: c.muted,
@@ -319,7 +320,7 @@ class _CodeViewState extends State<CodeView> {
                         decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
-                          hintText: '搜索当前文件…',
+                          hintText: t('widgets.code.searchHint'),
                           hintStyle: TextStyle(fontSize: 12.5, color: c.faint),
                         ),
                       ),
@@ -332,7 +333,7 @@ class _CodeViewState extends State<CodeView> {
                         style: TextStyle(fontSize: 11.5, color: c.muted),
                       ),
                     IconButton(
-                      tooltip: '上一个',
+                      tooltip: t('widgets.code.prevMatch'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 17,
                       color: _matchLines.isEmpty ? c.faint : c.muted,
@@ -340,7 +341,7 @@ class _CodeViewState extends State<CodeView> {
                       onPressed: _matchLines.isEmpty ? null : () => _stepMatch(-1),
                     ),
                     IconButton(
-                      tooltip: '下一个',
+                      tooltip: t('widgets.code.nextMatch'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 17,
                       color: _matchLines.isEmpty ? c.faint : c.muted,
@@ -348,7 +349,7 @@ class _CodeViewState extends State<CodeView> {
                       onPressed: _matchLines.isEmpty ? null : () => _stepMatch(1),
                     ),
                     IconButton(
-                      tooltip: '关闭搜索',
+                      tooltip: t('widgets.code.closeSearch'),
                       visualDensity: VisualDensity.compact,
                       iconSize: 17,
                       color: c.muted,
@@ -364,7 +365,7 @@ class _CodeViewState extends State<CodeView> {
                 padding: const EdgeInsets.all(10),
                 alignment: Alignment.center,
                 child: Text(
-                  '文件过大，仅显示前 ${widget.maxLines} 行',
+                  t('widgets.code.truncated', {'max': widget.maxLines}),
                   style: TextStyle(fontSize: 12, color: c.faint),
                 ),
               )

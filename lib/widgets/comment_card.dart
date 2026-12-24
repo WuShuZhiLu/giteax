@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
@@ -49,7 +50,7 @@ class CommentCard extends StatelessWidget {
             child: Divider(height: 1, color: c.border),
           ),
           if (comment.body.trim().isEmpty)
-            Text('（空评论）', style: TextStyle(fontSize: 12, color: c.faint))
+            Text(t('widgets.comment.empty'), style: TextStyle(fontSize: 12, color: c.faint))
           else
             MarkdownView(data: comment.body, linkContext: linkContext),
         ],

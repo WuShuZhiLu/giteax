@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -69,14 +70,14 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
       setState(() {
         _unsupported = e.unsupported;
         _error = e.unsupported
-            ? '当前服务器不支持文件搜索：该 Gitea 版本未提供递归文件树接口'
+            ? t('detail.searchUnsupported')
             : e.message;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '加载文件树失败：$e';
+        _error = t('detail.treeLoadFailed', {'error': '$e'});
         _loading = false;
       });
     }
@@ -109,7 +110,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '文件搜索',
+              t('detail.fileSearch'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -142,7 +143,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
               textInputAction: TextInputAction.search,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText: '搜索文件路径或文件名…',
+                hintText: t('detail.searchHint'),
                 hintStyle: TextStyle(fontSize: 13, color: c.faint),
                 prefixIcon: Icon(Icons.search, size: 18, color: c.muted),
                 prefixIconConstraints:
@@ -150,7 +151,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
                 suffixIcon: query.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: '清空',
+                        tooltip: t('detail.clear'),
                         icon: Icon(Icons.cancel, size: 17, color: c.faint),
                         onPressed: () {
                           _query.clear();
@@ -197,8 +198,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [
           InfoNote(
-            '输入关键字搜索仓库内 ${files.length} 个文件；'
-            '多个关键字用空格分隔，需同时出现在路径中（大小写不敏感）。',
+            t('detail.searchTip', {'count': files.length}),
           ),
         ],
       );
@@ -208,7 +208,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
         children: [
-          EmptyView(icon: Icons.search_off, text: '没有找到匹配“$query”的文件'),
+          EmptyView(icon: Icons.search_off, text: t('detail.noSearchResults', {'query': query})),
         ],
       );
     }
@@ -220,7 +220,7 @@ class _FileSearchPageState extends ConsumerState<FileSearchPage> {
           return Padding(
             padding: const EdgeInsets.only(left: 2, bottom: 6),
             child: Text(
-              '找到 ${res.length} 个文件',
+              t('detail.searchResultCount', {'count': res.length}),
               style: TextStyle(fontSize: 11.5, color: c.faint),
             ),
           );

@@ -12,6 +12,7 @@ import 'package:giteax/widgets/image_viewer.dart';
 import 'package:giteax/widgets/markdown_view.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Widget _wrapCode(Widget child) => MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -38,6 +39,9 @@ const _ctx = LinkContext(
 );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   testWidgets('代码视图文件内搜索：大小写不敏感、高亮、上下跳转与计数', (tester) async {
     final lines = List.generate(
       100,

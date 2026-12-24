@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/links.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
@@ -108,7 +109,7 @@ class _IssuePageState extends ConsumerState<IssuePage> {
       body: _loading
           ? const LoadingView()
           : (_error != null || issue == null
-              ? ErrorView(message: _error ?? '加载失败', onRetry: _load)
+              ? ErrorView(message: _error ?? t('detail.loadFailed'), onRetry: _load)
               : _body(context, c, issue)),
     );
   }
@@ -146,11 +147,14 @@ class _IssuePageState extends ConsumerState<IssuePage> {
             children: [
               StatePill(kind: 'issue', state: issue.state),
               Text(
-                '${issue.userLogin} 创建于 ${timeAgo(issue.createdAt)}',
+                t('detail.issueCreatedBy', {
+                  'user': issue.userLogin,
+                  'time': timeAgo(issue.createdAt),
+                }),
                 style: TextStyle(fontSize: 11.5, color: c.muted),
               ),
               Text(
-                '· $commentCount 条评论',
+                t('detail.commentCount', {'count': commentCount}),
                 style: TextStyle(fontSize: 11.5, color: c.muted),
               ),
               ...issue.labels.map((l) => LabelChip(label: l)),
@@ -159,7 +163,7 @@ class _IssuePageState extends ConsumerState<IssuePage> {
           const SizedBox(height: 10),
           CardBox(
             child: issue.body.trim().isEmpty
-                ? Text('（没有描述）', style: TextStyle(fontSize: 12, color: c.faint))
+                ? Text(t('detail.noDescription'), style: TextStyle(fontSize: 12, color: c.faint))
                 : MarkdownView(data: issue.body, linkContext: linkCtx),
           ),
           if (timeline != null)

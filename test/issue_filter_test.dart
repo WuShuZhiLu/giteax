@@ -9,6 +9,7 @@ import 'package:giteax/core/theme.dart';
 import 'package:giteax/pages/repo_page.dart';
 
 import 'fake_gitea.dart';
+import 'package:giteax/core/l10n.dart';
 
 Issue _issue(
   int n, {
@@ -63,6 +64,9 @@ Pull _pull(
     );
 
 void main() {
+  setUp(() {
+    L10n.lang = 'zh';
+  });
   group('客户端筛选纯函数', () {
     final all = [
       _issue(1, labels: ['bug', 'ui'], author: 'alice', assignees: ['bob']),

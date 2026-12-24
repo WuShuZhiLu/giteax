@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -140,7 +141,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
   InputDecoration _searchDec(BuildContext context) {
     final c = context.gc;
     return InputDecoration(
-      hintText: '搜索仓库…',
+      hintText: t('repos.hint.searchRepo'),
       hintStyle: TextStyle(fontSize: 13, color: c.faint),
       prefixIcon: Icon(Icons.search, size: 18, color: c.muted),
       prefixIconConstraints: const BoxConstraints(minWidth: 38, minHeight: 38),
@@ -234,13 +235,16 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         final label = _scope == 'issues' ? 'Issue' : 'PR';
         if (res.isEmpty) {
           return _scrollBody(context, [
-            EmptyView(icon: Icons.search_off, text: '没有找到匹配“$query”的$label'),
+            EmptyView(
+              icon: Icons.search_off,
+              text: t('repos.empty.searchNoMatch', {'query': query, 'label': label}),
+            ),
           ], () async => _search(query));
         }
         return _scrollBody(context, [
           SectionHeader(
-            '搜索结果',
-            trailing: Text('${res.length} 个',
+            t('repos.searchResults'),
+            trailing: Text(t('repos.count', {'count': res.length}),
                 style: TextStyle(fontSize: 11, color: context.gc.faint)),
           ),
           ...res.map((i) => _IssueResultRow(
@@ -264,11 +268,14 @@ class _ReposTabState extends ConsumerState<ReposTab> {
       final res = _repoResults ?? const <Repo>[];
       if (res.isEmpty) {
         return _scrollBody(context, [
-          EmptyView(icon: Icons.search_off, text: '没有找到匹配“$query”的仓库'),
+          EmptyView(
+            icon: Icons.search_off,
+            text: t('repos.empty.searchNoRepoMatch', {'query': query}),
+          ),
         ], () async => _search(query));
       }
       return _scrollBody(context, [
-        SectionHeader('搜索结果', trailing: Text('${res.length} 个', style: TextStyle(fontSize: 11, color: context.gc.faint))),
+        SectionHeader(t('repos.searchResults'), trailing: Text(t('repos.count', {'count': res.length}), style: TextStyle(fontSize: 11, color: context.gc.faint))),
         ...res.map((r) => RepoRow(
               repo: r,
               onTap: () => _openResult(
@@ -287,12 +294,12 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     if (_filter == 'recent') {
       final recents = s.recentRepos;
       if (recents.isEmpty) {
-        return _scrollBody(context, const [
-          EmptyView(icon: Icons.history, text: '还没有最近访问记录'),
+        return _scrollBody(context, [
+          EmptyView(icon: Icons.history, text: t('repos.empty.noRecent')),
         ], refresh);
       }
       return _scrollBody(context, [
-        SectionHeader('最近访问', trailing: Text('${recents.length} 个', style: TextStyle(fontSize: 11, color: context.gc.faint))),
+        SectionHeader(t('repos.section.recent'), trailing: Text(t('repos.count', {'count': recents.length}), style: TextStyle(fontSize: 11, color: context.gc.faint))),
         ...recents.map((r) => RepoRow(repo: r)),
       ], refresh);
     }
@@ -308,13 +315,13 @@ class _ReposTabState extends ConsumerState<ReposTab> {
       if (s.reposLoading) return const LoadingView();
       return _scrollBody(context, [
         ..._orgSection(context, s),
-        const EmptyView(text: '下拉刷新仓库列表'),
+        EmptyView(text: t('repos.empty.pullToRefresh')),
       ], refresh);
     }
     if (repos.isEmpty) {
       return _scrollBody(context, [
         ..._orgSection(context, s),
-        const EmptyView(text: '这个账号下还没有仓库'),
+        EmptyView(text: t('repos.empty.noRepos')),
       ], refresh);
     }
     return _scrollBody(context, [
@@ -323,7 +330,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            '刷新失败：${s.reposError}',
+            t('repos.refreshFailed', {'error': s.reposError}),
             style: TextStyle(fontSize: 12, color: context.gc.red),
           ),
         ),
@@ -339,11 +346,11 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     }
     final out = <Widget>[
       SectionHeader(
-        '组织',
+        t('repos.section.orgs'),
         trailing: orgs == null
             ? null
             : Text(
-                '${orgs.length} 个',
+                t('repos.count', {'count': orgs.length}),
                 style: TextStyle(fontSize: 11, color: c.faint),
               ),
       ),
@@ -362,13 +369,13 @@ class _ReposTabState extends ConsumerState<ReposTab> {
           children: [
             Expanded(
               child: Text(
-                '加载组织失败：${s.orgsError}',
+                t('repos.orgsLoadFailed', {'error': s.orgsError}),
                 style: TextStyle(fontSize: 12, color: c.muted),
               ),
             ),
             TextButton(
               onPressed: s.refreshOrgs,
-              child: const Text('重试'),
+              child: Text(t('common.retry')),
             ),
           ],
         ),
@@ -385,7 +392,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: orgs.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (context, i) {
             final o = orgs[i];
             return InkWell(
@@ -440,9 +447,9 @@ class _ReposTabState extends ConsumerState<ReposTab> {
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
               child: Row(
                 children: [
-                  const Text(
-                    '仓库',
-                    style: TextStyle(
+                  Text(
+                    t('repos.title'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -450,7 +457,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                   ),
                   const Spacer(),
                   IconButton(
-                    tooltip: '刷新',
+                    tooltip: t('common.refresh'),
                     onPressed: () {
                       _query.clear();
                       _search('');
@@ -474,8 +481,10 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                       style: const TextStyle(fontSize: 13),
                       decoration: _searchDec(context).copyWith(
                         hintText: _scope == 'repos'
-                            ? '搜索仓库…'
-                            : (_scope == 'issues' ? '搜索 Issue…' : '搜索 PR…'),
+                            ? t('repos.hint.searchRepo')
+                            : (_scope == 'issues'
+                                ? t('repos.hint.searchIssue')
+                                : t('repos.hint.searchPr')),
                         suffixIcon: query.isEmpty
                             ? null
                             : IconButton(
@@ -490,7 +499,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                   ),
                   const SizedBox(width: 6),
                   IconButton(
-                    tooltip: '筛选',
+                    tooltip: t('repos.filter'),
                     onPressed: () => setState(
                       () => _filtersExpanded = !_filtersExpanded,
                     ),
@@ -532,7 +541,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                   children: [
                     Row(
                       children: [
-                        _scopeChip(context, 'repos', '仓库'),
+                        _scopeChip(context, 'repos', t('repos.scope.repos')),
                         const SizedBox(width: 7),
                         _scopeChip(context, 'issues', 'Issue'),
                         const SizedBox(width: 7),
@@ -544,9 +553,9 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                         padding: const EdgeInsets.only(top: 8),
                         child: Row(
                           children: [
-                            _chip(context, 'all', '全部'),
+                            _chip(context, 'all', t('repos.filter.all')),
                             const SizedBox(width: 7),
-                            _chip(context, 'recent', '最近访问'),
+                            _chip(context, 'recent', t('repos.filter.recent')),
                           ],
                         ),
                       ),
@@ -564,7 +573,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                         Icon(Icons.history, size: 13, color: c.faint),
                         const SizedBox(width: 4),
                         Text(
-                          '搜索历史',
+                          t('repos.searchHistory'),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,
@@ -581,7 +590,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                               vertical: 2,
                             ),
                             child: Text(
-                              '清除',
+                              t('common.clear'),
                               style: TextStyle(fontSize: 11.5, color: c.accent),
                             ),
                           ),
@@ -663,7 +672,7 @@ class _IssueResultRow extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '${issue.repoFullName.isEmpty ? '未知仓库' : issue.repoFullName} · #${issue.number} · ${timeAgo(issue.updatedAt)}',
+            '${issue.repoFullName.isEmpty ? t('repos.unknownRepo') : issue.repoFullName} · #${issue.number} · ${timeAgo(issue.updatedAt)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11, color: c.muted),

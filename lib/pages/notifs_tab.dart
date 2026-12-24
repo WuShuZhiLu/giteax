@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/nav.dart';
 import '../core/providers.dart';
@@ -65,9 +66,12 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
             onRefresh: s.refreshNotifications,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 80),
-                EmptyView(icon: Icons.notifications_none, text: '没有通知'),
+              children: [
+                const SizedBox(height: 80),
+                EmptyView(
+                  icon: Icons.notifications_none,
+                  text: t('tabs.notifs.empty'),
+                ),
               ],
             ),
           );
@@ -82,14 +86,14 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                     child: Text(
-                      '刷新失败：${s.notifsError}',
+                      t('tabs.refreshFailed', {'error': s.notifsError}),
                       style: TextStyle(fontSize: 12, color: c.red),
                     ),
                   ),
                 if (shown.isEmpty)
-                  const EmptyView(
+                  EmptyView(
                     icon: Icons.check_circle_outline,
-                    text: '没有未读通知',
+                    text: t('tabs.notifs.emptyUnread'),
                   )
                 else
                   ..._grouped(context, s, shown),
@@ -103,9 +107,9 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
               padding: const EdgeInsets.fromLTRB(14, 4, 14, 2),
               child: Row(
                 children: [
-                  const Text(
-                    '通知',
-                    style: TextStyle(
+                  Text(
+                    t('nav.notifs'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -116,9 +120,11 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                     TextButton(
                       onPressed: () async {
                         await s.markAllRead();
-                        if (mounted && context.mounted) showToast(context, '已全部标为已读');
+                        if (mounted && context.mounted) {
+                          showToast(context, t('tabs.notifs.markedAllRead'));
+                        }
                       },
-                      child: const Text('全部已读'),
+                      child: Text(t('tabs.notifs.markAllRead')),
                     ),
                 ],
               ),
@@ -128,9 +134,9 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
                 child: Row(
                   children: [
-                    _chip(context, 'all', '全部', all.length),
+                    _chip(context, 'all', t('tabs.notifs.filterAll'), all.length),
                     const SizedBox(width: 7),
-                    _chip(context, 'unread', '未读', unreadTotal),
+                    _chip(context, 'unread', t('tabs.notifs.filterUnread'), unreadTotal),
                   ],
                 ),
               ),
@@ -173,7 +179,9 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
     final c = context.gc;
     final map = <String, List<AppNotification>>{};
     for (final n in list) {
-      final key = n.repoFullName.isEmpty ? '其他' : n.repoFullName;
+      final key = n.repoFullName.isEmpty
+          ? t('tabs.notifs.otherGroup')
+          : n.repoFullName;
       map.putIfAbsent(key, () => []).add(n);
     }
     final out = <Widget>[];
@@ -199,7 +207,7 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
             ),
             if (unread > 0)
               Text(
-                '$unread 条未读',
+                t('tabs.notifs.groupUnread', {'count': unread}),
                 style: TextStyle(fontSize: 11, color: c.accent),
               ),
           ],
@@ -226,7 +234,7 @@ class _NotifsTabState extends ConsumerState<NotifsTab> {
                   Icon(Icons.done_all, size: 18, color: c.accent),
                   const SizedBox(width: 6),
                   Text(
-                    '标为已读',
+                    t('tabs.notifs.markRead'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -277,7 +285,9 @@ class _NotifRow extends StatelessWidget {
     }
     final title = n.subjectTitle.isNotEmpty
         ? n.subjectTitle
-        : (n.repoName.isNotEmpty ? n.repoName : '通知');
+        : (n.repoName.isNotEmpty
+            ? n.repoName
+            : t('tabs.notifs.fallbackTitle'));
     return Material(
       color: unread ? c.accent.withValues(alpha: 0.05) : Colors.transparent,
       child: InkWell(

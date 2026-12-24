@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api.dart';
 import '../core/diff.dart';
+import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
@@ -123,7 +124,7 @@ class _CommitPageState extends ConsumerState<CommitPage> {
       body: _loading
           ? const SkeletonView(rows: 3)
           : (_error != null || commit == null
-              ? ErrorView(message: _error ?? '加载失败', onRetry: () => _load())
+              ? ErrorView(message: _error ?? t('detail.loadFailed'), onRetry: () => _load())
               : _body(context, c, commit)),
     );
   }
@@ -194,7 +195,9 @@ class _CommitPageState extends ConsumerState<CommitPage> {
                   TextSpan(
                     style: TextStyle(fontSize: 11.5, color: c.muted),
                     children: [
-                      TextSpan(text: '$files 个文件变更 · '),
+                      TextSpan(
+                        text: t('detail.filesChanged', {'count': files}),
+                      ),
                       TextSpan(
                         text: '+$additions',
                         style: TextStyle(color: c.green, fontWeight: FontWeight.w600),
@@ -216,23 +219,23 @@ class _CommitPageState extends ConsumerState<CommitPage> {
             const SizedBox(height: 10),
             if (_diffUnsupported)
               InfoNote(
-                '当前服务器版本不支持在线查看差异，可升级 Gitea 或在网页端查看该提交。\n$_diffError',
+                t('detail.diffUnsupported', {'error': _diffError!}),
               )
             else ...[
-              InfoNote('差异加载失败：$_diffError'),
+              InfoNote(t('detail.diffLoadFailed', {'error': _diffError!})),
               Center(
                 child: TextButton(
                   onPressed: () =>
                       _loadDiff(ref.read(sessionProvider).api),
-                  child: const Text('重试'),
+                  child: Text(t('common.retry')),
                 ),
               ),
             ],
           ] else if (hasDiff) ...[
-            const SectionHeader('文件变更'),
+            SectionHeader(t('detail.changedFiles')),
             DiffView(doc: doc),
           ] else
-            const InfoNote('没有可显示的文件差异'),
+            InfoNote(t('detail.noDiff')),
         ],
       ),
     );

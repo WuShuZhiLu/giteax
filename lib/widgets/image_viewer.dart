@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/theme.dart';
 
 /// 全屏图片查看器：支持双指缩放与拖动，顶部显示说明与关闭按钮。
@@ -28,7 +29,9 @@ class ImagePreviewDialog extends StatelessWidget {
             Icon(Icons.broken_image_outlined, size: 36, color: c.faint),
             const SizedBox(height: 8),
             Text(
-              alt.isEmpty ? '图片加载失败' : '图片加载失败：$alt',
+              alt.isEmpty
+                  ? t('widgets.image.loadFailed')
+                  : t('widgets.image.loadFailedAlt', {'alt': alt}),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: c.muted),
             ),
@@ -84,7 +87,7 @@ class ImagePreviewDialog extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.only(left: 16),
                         child: Text(
-                          alt.isEmpty ? '图片预览' : alt,
+                          alt.isEmpty ? t('widgets.image.preview') : alt,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -96,7 +99,7 @@ class ImagePreviewDialog extends StatelessWidget {
                       ),
                     ),
                     IconButton(
-                      tooltip: '关闭',
+                      tooltip: t('common.close'),
                       onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(Icons.close, color: Colors.white),
                     ),

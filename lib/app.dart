@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/l10n.dart';
 import 'core/providers.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
@@ -134,16 +135,20 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
     final mode = _s.themeMode == 'dark'
         ? ThemeMode.dark
         : (_s.themeMode == 'light' ? ThemeMode.light : ThemeMode.system);
+    final lang = _s.effectiveLang;
+    L10n.lang = lang;
     // 启动页只在读取本地偏好 / 已保存 Token 期间短暂显示；读取都有超时，
     // 不会等待网络自动登录，也不会无限卡住。
     if (!_s.ready) {
       return MaterialApp(
+        key: ValueKey('splash-$lang'),
         debugShowCheckedModeBanner: false,
         theme: buildGiteaxTheme(Brightness.dark),
         home: const _Splash(),
       );
     }
     return MaterialApp.router(
+      key: ValueKey('app-$lang'),
       title: 'giteax',
       debugShowCheckedModeBanner: false,
       theme: buildGiteaxTheme(Brightness.light),

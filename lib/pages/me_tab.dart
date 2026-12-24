@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/accounts.dart';
 import '../core/api.dart';
+import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
@@ -30,14 +31,14 @@ class _MeTabState extends ConsumerState<MeTab> {
         final user = s.user;
         final name = (user?.fullName.isNotEmpty ?? false)
             ? user!.fullName
-            : (user?.login ?? '未登录');
+            : (user?.login ?? t('me.notLoggedIn'));
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 28),
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(
-                '我的',
+                t('nav.me'),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -73,10 +74,10 @@ class _MeTabState extends ConsumerState<MeTab> {
                       const SizedBox(height: 3),
                       Text(
                         s.loggedIn
-                            ? '${user?.login ?? ''} · 已连接'
+                            ? '${user?.login ?? ''} · ${t('me.connected')}'
                                 '${s.serverVersion.isEmpty ? '' : ' · Gitea ${s.serverVersion}'}'
-                                ' · token 有效'
-                            : '未连接',
+                                ' · ${t('me.tokenValid')}'
+                            : t('me.disconnected'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: s.loggedIn ? c.green : c.muted,
@@ -87,7 +88,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                 ),
               ],
             ),
-            const SectionHeader('账号'),
+            SectionHeader(t('me.sectionAccount')),
             CardBox(
               padding: EdgeInsets.zero,
               child: Column(
@@ -108,7 +109,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                           Icon(Icons.add_circle_outline, size: 18, color: c.accent),
                           const SizedBox(width: 12),
                           Text(
-                            '添加账号',
+                            t('me.addAccount'),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -117,7 +118,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                           ),
                           const Spacer(),
                           Text(
-                            '${s.accounts.length} 个已保存',
+                            t('me.savedCount', {'count': s.accounts.length}),
                             style: TextStyle(fontSize: 11.5, color: c.faint),
                           ),
                         ],
@@ -127,17 +128,27 @@ class _MeTabState extends ConsumerState<MeTab> {
                 ],
               ),
             ),
-            const SectionHeader('外观'),
+            SectionHeader(t('me.sectionAppearance')),
             _Seg(
-              opts: const [
-                ['system', '跟随系统'],
-                ['dark', '暗色'],
-                ['light', '亮色'],
+              opts: [
+                ['system', t('lang.system')],
+                ['dark', t('me.dark')],
+                ['light', t('me.light')],
               ],
               current: s.themeMode,
               onSelect: s.setThemeMode,
             ),
-            const SectionHeader('连接'),
+            SectionHeader(t('lang.section')),
+            _Seg(
+              opts: [
+                ['system', t('lang.system')],
+                ['zh', t('lang.zh')],
+                ['en', t('lang.en')],
+              ],
+              current: s.localeMode,
+              onSelect: s.setLocaleMode,
+            ),
+            SectionHeader(t('me.sectionConnection')),
             CardBox(
               padding: EdgeInsets.zero,
               child: Column(
@@ -145,16 +156,16 @@ class _MeTabState extends ConsumerState<MeTab> {
                   _row(
                     context,
                     icon: Icons.dns_outlined,
-                    title: '服务器',
-                    subtitle: '${s.server} · 自定义端口',
-                    onTap: () => showToast(context, '可在上方账号列表切换或添加账号'),
+                    title: t('me.server'),
+                    subtitle: t('me.serverSubtitle', {'server': s.server}),
+                    onTap: () => showToast(context, t('me.serverTapToast')),
                   ),
                   Divider(height: 1, color: c.border),
                   _switchRow(
                     context,
                     icon: Icons.lock_outline,
-                    title: '信任自签证书',
-                    subtitle: '仅对此实例生效',
+                    title: t('login.trustSelf'),
+                    subtitle: t('login.trustSelfSub'),
                     value: s.trustSelf,
                     onChanged: s.setTrustSelf,
                   ),
@@ -162,15 +173,15 @@ class _MeTabState extends ConsumerState<MeTab> {
                   _switchRow(
                     context,
                     icon: Icons.link_outlined,
-                    title: '允许 HTTP 明文',
-                    subtitle: '用于非标端口的内网实例',
+                    title: t('me.allowHttp'),
+                    subtitle: t('me.allowHttpSub'),
                     value: s.allowHttp,
                     onChanged: s.setAllowHttp,
                   ),
                 ],
               ),
             ),
-            const SectionHeader('数据'),
+            SectionHeader(t('me.sectionData')),
             CardBox(
               padding: EdgeInsets.zero,
               child: Column(
@@ -178,22 +189,22 @@ class _MeTabState extends ConsumerState<MeTab> {
                   _row(
                     context,
                     icon: Icons.history,
-                    title: '最近访问',
-                    subtitle: '${s.recentRepos.length} 个仓库',
+                    title: t('me.recent'),
+                    subtitle: t('me.recentCount', {'count': s.recentRepos.length}),
                     trailing: TextButton(
                       onPressed: s.recentRepos.isEmpty
                           ? null
                           : () async {
                               await s.clearRecents();
-                              if (context.mounted) showToast(context, '已清除最近访问');
+                              if (context.mounted) showToast(context, t('me.recentsCleared'));
                             },
-                      child: const Text('清除'),
+                      child: Text(t('common.clear')),
                     ),
                   ),
                 ],
               ),
             ),
-            const SectionHeader('关于'),
+            SectionHeader(t('me.sectionAbout')),
             CardBox(
               padding: EdgeInsets.zero,
               child: Column(
@@ -202,8 +213,8 @@ class _MeTabState extends ConsumerState<MeTab> {
                     context,
                     icon: Icons.info_outline,
                     title: 'giteax',
-                    subtitle: 'Gitea 客户端',
-                    onTap: () => showToast(context, 'giteax · Gitea 客户端'),
+                    subtitle: t('me.appSubtitle'),
+                    onTap: () => showToast(context, t('me.appToast')),
                   ),
                   Divider(height: 1, color: c.border),
                   InkWell(
@@ -215,7 +226,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                           Icon(Icons.logout, size: 18, color: c.red),
                           const SizedBox(width: 12),
                           Text(
-                            '退出登录',
+                            t('me.logout'),
                             style: TextStyle(
                               fontSize: 13,
                               color: c.red,
@@ -240,8 +251,8 @@ class _MeTabState extends ConsumerState<MeTab> {
     setState(() => _switchingId = a.id);
     try {
       await s.switchAccount(a.id);
-      if (!mounted) return;
-      if (context.mounted) context.go('/');
+      if (!context.mounted) return;
+      context.go('/');
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _switchingId = null);
@@ -252,7 +263,9 @@ class _MeTabState extends ConsumerState<MeTab> {
       }
     } catch (e) {
       if (mounted) setState(() => _switchingId = null);
-      if (context.mounted) showToast(context, '切换失败：$e');
+      if (context.mounted) {
+        showToast(context, t('me.switchFailed', {'error': e}));
+      }
     } finally {
       if (mounted && _switchingId != null) {
         setState(() => _switchingId = null);
@@ -269,25 +282,30 @@ class _MeTabState extends ConsumerState<MeTab> {
     final remove = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Token 已失效'),
+        title: Text(t('login.tokenInvalidTitle')),
         content: Text(
-          '${a.login}（${a.server}）的访问令牌已失效或权限不足，是否从已保存账号中移除？',
+          t('login.tokenInvalidBody', {
+            'login': a.login,
+            'server': a.server,
+          }),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(t('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('移除账号'),
+            child: Text(t('login.removeAccount')),
           ),
         ],
       ),
     );
     if (remove == true) {
       await s.removeAccount(a.id);
-      if (context.mounted) showToast(context, '已移除 ${a.login}');
+      if (context.mounted) {
+        showToast(context, t('me.accountRemoved', {'login': a.login}));
+      }
     }
   }
 
@@ -295,23 +313,30 @@ class _MeTabState extends ConsumerState<MeTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('移除账号'),
-        content: Text('将从本机移除 ${a.login}（${a.server}）的登录信息。'),
+        title: Text(t('login.removeAccount')),
+        content: Text(
+          t('me.removeConfirmBody', {
+            'login': a.login,
+            'server': a.server,
+          }),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(t('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('移除'),
+            child: Text(t('me.remove')),
           ),
         ],
       ),
     );
     if (ok == true) {
       await s.removeAccount(a.id);
-      if (context.mounted) showToast(context, '已移除 ${a.login}');
+      if (context.mounted) {
+        showToast(context, t('me.accountRemoved', {'login': a.login}));
+      }
     }
   }
 
@@ -342,7 +367,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      switching ? '正在验证并切换…' : '${a.login} · ${a.server}',
+                      switching ? t('login.switching') : '${a.login} · ${a.server}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: c.muted),
@@ -363,7 +388,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: Text(
-                    '当前',
+                    t('login.current'),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
@@ -373,7 +398,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                 )
               else
                 IconButton(
-                  tooltip: '移除账号',
+                  tooltip: t('login.removeAccount'),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(Icons.close, size: 16, color: c.faint),
                   onPressed: busy ? null : () => _remove(context, s, a),
@@ -473,16 +498,16 @@ class _MeTabState extends ConsumerState<MeTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('退出登录'),
-        content: const Text('将清除当前账号在本机保存的 Token、最近访问记录与本地已读标记，并从已保存账号中移除当前账号；其他已保存账号保留。'),
+        title: Text(t('me.logout')),
+        content: Text(t('me.logoutConfirmBody')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(t('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('退出'),
+            child: Text(t('me.logoutConfirm')),
           ),
         ],
       ),
