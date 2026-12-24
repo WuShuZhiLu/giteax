@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../core/l10n.dart';
 import '../core/links.dart';
+import '../core/markdown_html.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
 import 'image_viewer.dart';
@@ -159,7 +160,7 @@ class MarkdownView extends ConsumerWidget {
       ),
     );
     return MarkdownBody(
-      data: data,
+      data: preprocessMarkdownHtml(data),
       selectable: true,
       shrinkWrap: shrinkWrap,
       styleSheet: sheet,

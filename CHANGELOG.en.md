@@ -131,6 +131,10 @@ Format:
 - Migrated all UI strings across sign-in, home, repositories, organizations, notifications, issues / PRs, commits, files, dialogs, errors and relative timestamps to keys (Issue, PR); completed the English translations (`bbc0cb0`)
 - Tests now pin the Chinese locale; added `i18n_test` covering zh/en key and placeholder parity, language switching, and English sign-in / Diff copy (`bbc0cb0`)
 
+**Reading**
+
+- SVG images now render in Markdown, file pages and fullscreen preview: detected by `.svg` path or byte header and rendered with `flutter_svg`, keeping same-origin auth headers, loading placeholders and error fallbacks (`f4af8fc`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
