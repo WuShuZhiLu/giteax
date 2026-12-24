@@ -125,6 +125,12 @@ Format:
 - Removed "read-only mode / v1 read-only" copy and the star placeholder across UI and docs; fixed branch row overflow on long branch names in Code / Commits tabs (`030f0ee`)
 - Home notification section now shows loading errors with retry; added `orgs_test` and updated login, filter and file page tests (`030f0ee`)
 
+**Internationalization**
+
+- Added the key-based `core/l10n.dart` zh/en resource table with named placeholders, wired `Session.localeMode` / `effectiveLang` / `setLocaleMode` (system / Simplified Chinese / English), and added an in-app language switch in the Me tab that rebuilds the UI immediately (`bbc0cb0`)
+- Migrated all UI strings across sign-in, home, repositories, organizations, notifications, issues / PRs, commits, files, dialogs, errors and relative timestamps to keys (Issue, PR); completed the English translations (`bbc0cb0`)
+- Tests now pin the Chinese locale; added `i18n_test` covering zh/en key and placeholder parity, language switching, and English sign-in / Diff copy (`bbc0cb0`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

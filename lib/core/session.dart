@@ -127,7 +127,7 @@ class Session extends ChangeNotifier {
     try {
       await _secure.write(key: key, value: value).timeout(_secureTimeout);
     } catch (e) {
-      debugPrint('安全存储写入失败（$key）：$e');
+      debugPrint('secure storage write failed（$key）：$e');
     }
   }
 
@@ -135,7 +135,7 @@ class Session extends ChangeNotifier {
     try {
       await _secure.delete(key: key).timeout(_secureTimeout);
     } catch (e) {
-      debugPrint('安全存储删除失败（$key）：$e');
+      debugPrint('secure storage delete failed（$key）：$e');
     }
   }
 
@@ -150,7 +150,7 @@ class Session extends ChangeNotifier {
             .timeout(const Duration(seconds: 2));
       } catch (e) {
         _prefs = null;
-        debugPrint('初始化本地配置失败：$e');
+        debugPrint('failed to initialize local preferences：$e');
       }
       final p = _prefs;
       if (p != null) {
@@ -172,7 +172,7 @@ class Session extends ChangeNotifier {
       try {
         savedToken = await _secure.read(key: 'token').timeout(_secureTimeout);
       } catch (e) {
-        debugPrint('读取安全存储失败：$e');
+        debugPrint('failed to read secure storage：$e');
         autoLoginError = L10n.t('core.sessionReadStoredLoginFailed');
       }
       try {
@@ -189,7 +189,7 @@ class Session extends ChangeNotifier {
         await _autoLogin(savedToken);
       }
     } catch (e) {
-      debugPrint('初始化失败：$e');
+      debugPrint('initialization failed：$e');
     } finally {
       ready = true;
       autoLoggingIn = false;
