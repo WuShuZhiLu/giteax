@@ -42,6 +42,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 
 - Added bilingual changelogs (this file)
 - Updated the clickable prototype `giteax-prototype.html`: aligned repositories tab and Me page information architecture with the Flutter implementation, redesigned the centered floating About popup, uses fictional demo data and the official Gitea app icon, and is decoupled from a fixed release version
+- Rebuilt the README as a bilingual entry point: `README.md` is the default English version and `README.zh-CN.md` is Simplified Chinese, switchable at the top; added a centered tagline, badges, quick overview, feature list and prototype-rendered UI screenshots (`docs/screenshots`), with no fixed release version (`0da25bf`)
 
 ### Chores
 
