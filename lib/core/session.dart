@@ -41,6 +41,17 @@ class Session extends ChangeNotifier {
 
   /// 界面语言：system（跟随系统）/ zh / en。
   String localeMode = 'system';
+
+  /// 后台通知偏好（本机级）：开关、检查间隔（分钟）、免打扰时段（当天分钟数）。
+  bool notifEnabled = false;
+  int notifInterval = 30;
+  bool notifQuietEnabled = false;
+  int notifQuietStart = 22 * 60;
+  int notifQuietEnd = 7 * 60;
+
+  /// 通知偏好 / 登录态变化后的回调，由 main.dart 接到后台任务调度器。
+  void Function()? onNotificationPrefsChanged;
+
   String serverVersion = '';
   bool ready = false;
   bool loggedIn = false;
@@ -183,6 +194,11 @@ class Session extends ChangeNotifier {
         localReadNotifs = _parseIntSet(p.getString('localRead'));
         prViewedFiles = _parsePrViewed(p.getString('prViewed'));
         drafts = _parseDrafts(p.getString('drafts'));
+        notifEnabled = p.getBool('notifEnabled') ?? false;
+        notifInterval = p.getInt('notifInterval') ?? 30;
+        notifQuietEnabled = p.getBool('notifQuietEnabled') ?? false;
+        notifQuietStart = p.getInt('notifQuietStart') ?? 22 * 60;
+        notifQuietEnd = p.getInt('notifQuietEnd') ?? 7 * 60;
       }
 
       // Token 只存在系统加密存储（flutter_secure_storage，Android 上由 Keystore 保护）。
@@ -212,6 +228,34 @@ class Session extends ChangeNotifier {
       autoLoggingIn = false;
       _dio ??= _makeDio(server, token, trustSelf);
       notifyListeners();
+    }
+  }
+
+  /// 供 WorkManager 后台 isolate 使用：只读取已保存的服务器、Token 与证书偏好，
+  /// 不修改界面状态；缺少必要信息时返回 null。
+  static Future<Session?> loadForBackground() async {
+    try {
+      final s = Session();
+      final prefs = await SharedPreferences.getInstance();
+      s._prefs = prefs;
+      final token = await s._secure.read(key: 'token').timeout(_secureTimeout);
+      final server = prefs.getString('server') ?? '';
+      if (token == null || token.isEmpty || server.isEmpty) return null;
+      s.server = server;
+      s.token = token;
+      s.trustSelf = prefs.getBool('trustSelf') ?? true;
+      s.allowHttp = prefs.getBool('allowHttp') ?? true;
+      s._dio = s._makeDio(server, token, s.trustSelf);
+      s.loggedIn = true;
+      final userRaw = prefs.getString('user');
+      if (userRaw != null && userRaw.isNotEmpty) {
+        try {
+          s.user = GiteaUser.fromJson(asMap(jsonDecode(userRaw)));
+        } catch (_) {}
+      }
+      return s;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -246,6 +290,7 @@ class Session extends ChangeNotifier {
       }
       await _rememberCurrentAccount();
       notifyListeners();
+      onNotificationPrefsChanged?.call();
       unawaited(refreshRepos(silent: true));
       unawaited(refreshOrgs());
       unawaited(refreshNotifications());
@@ -405,6 +450,7 @@ class Session extends ChangeNotifier {
     autoLoginError = null;
     await _rememberCurrentAccount();
     notifyListeners();
+    onNotificationPrefsChanged?.call();
     unawaited(refreshRepos(silent: true));
     unawaited(refreshOrgs());
     unawaited(refreshNotifications());
@@ -447,6 +493,7 @@ class Session extends ChangeNotifier {
     }
     _dio = _makeDio(server, '', trustSelf);
     notifyListeners();
+    onNotificationPrefsChanged?.call();
   }
 
   /// 切换到已保存的另一个账号（多实例 / 多账号）：先验证 Token，再切换状态。
@@ -521,6 +568,7 @@ class Session extends ChangeNotifier {
     ];
     await _saveAccounts();
     notifyListeners();
+    onNotificationPrefsChanged?.call();
     unawaited(refreshRepos(silent: true));
     unawaited(refreshOrgs());
     unawaited(refreshNotifications());
@@ -592,6 +640,35 @@ class Session extends ChangeNotifier {
   Future<void> setThemeMode(String mode) async {
     themeMode = mode;
     await _prefs?.setString('themeMode', mode);
+    notifyListeners();
+  }
+
+  Future<void> setNotifEnabled(bool v) async {
+    notifEnabled = v;
+    await _prefs?.setBool('notifEnabled', v);
+    notifyListeners();
+    onNotificationPrefsChanged?.call();
+  }
+
+  Future<void> setNotifInterval(int minutes) async {
+    final m = [15, 30, 60].contains(minutes) ? minutes : 30;
+    notifInterval = m;
+    await _prefs?.setInt('notifInterval', m);
+    notifyListeners();
+    onNotificationPrefsChanged?.call();
+  }
+
+  Future<void> setNotifQuietEnabled(bool v) async {
+    notifQuietEnabled = v;
+    await _prefs?.setBool('notifQuietEnabled', v);
+    notifyListeners();
+  }
+
+  Future<void> setNotifQuiet(int startMinutes, int endMinutes) async {
+    notifQuietStart = startMinutes.clamp(0, 24 * 60 - 1);
+    notifQuietEnd = endMinutes.clamp(0, 24 * 60 - 1);
+    await _prefs?.setInt('notifQuietStart', notifQuietStart);
+    await _prefs?.setInt('notifQuietEnd', notifQuietEnd);
     notifyListeners();
   }
 

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/background.dart';
 import 'core/l10n.dart';
 import 'core/providers.dart';
 import 'core/session.dart';
@@ -146,19 +149,41 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
     super.initState();
     _s = ref.read(sessionProvider);
     _s.addListener(_onSession);
+    _s.onNotificationPrefsChanged =
+        () => unawaited(NotificationScheduler.sync(_s));
     // 首帧就创建路由：有登录记录直接进主页，未登录直接进登录页；
     // 不再等待 init / 网络校验，避免卡在启动页。
     _router = buildRouter(_s);
-    _s.init();
+    SystemNotifications.init();
+    SystemNotifications.pendingPayload.addListener(_onNotificationPayload);
+    unawaited(_s.init().then((_) {
+      if (!mounted) return;
+      unawaited(NotificationScheduler.sync(_s));
+      _consumePendingNotification();
+    }));
   }
 
   void _onSession() {
     if (mounted) setState(() {});
+    _consumePendingNotification();
+  }
+
+  void _onNotificationPayload() => _consumePendingNotification();
+
+  /// 点击系统通知后打开对应页面；未登录时保留到登录完成后再跳转。
+  void _consumePendingNotification() {
+    final payload = SystemNotifications.pendingPayload.value;
+    if (payload == null || payload.isEmpty || !_s.loggedIn) return;
+    SystemNotifications.pendingPayload.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _router.push(payload);
+    });
   }
 
   @override
   void dispose() {
     _s.removeListener(_onSession);
+    SystemNotifications.pendingPayload.removeListener(_onNotificationPayload);
     super.dispose();
   }
 

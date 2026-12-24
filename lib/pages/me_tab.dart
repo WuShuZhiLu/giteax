@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/accounts.dart';
 import '../core/api.dart';
+import '../core/background.dart';
 import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/session.dart';
@@ -204,6 +205,7 @@ class _MeTabState extends ConsumerState<MeTab> {
                 ],
               ),
             ),
+            _buildNotificationSection(context, c, s),
             SectionHeader(t('me.sectionAbout')),
             CardBox(
               padding: EdgeInsets.zero,
@@ -243,6 +245,137 @@ class _MeTabState extends ConsumerState<MeTab> {
           ],
         );
       },
+    );
+  }
+
+  static String _hhmm(int minutes) {
+    final h = (minutes ~/ 60).clamp(0, 23).toString().padLeft(2, '0');
+    final m = (minutes % 60).clamp(0, 59).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  Future<void> _pickQuietTime(
+    BuildContext context,
+    Session s, {
+    required bool start,
+  }) async {
+    final cur = start ? s.notifQuietStart : s.notifQuietEnd;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
+    );
+    if (picked == null) return;
+    final m = picked.hour * 60 + picked.minute;
+    await s.setNotifQuiet(
+      start ? m : s.notifQuietStart,
+      start ? s.notifQuietEnd : m,
+    );
+  }
+
+  Widget _buildNotificationSection(
+    BuildContext context,
+    GiteaxColors c,
+    Session s,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(t('me.sectionNotifications')),
+        CardBox(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _switchRow(
+                context,
+                icon: Icons.notifications_active_outlined,
+                title: t('me.notifBackground'),
+                subtitle: t('me.notifBackgroundSub'),
+                value: s.notifEnabled,
+                onChanged: (v) async {
+                  if (v) {
+                    final ok = await SystemNotifications.requestPermission();
+                    if (!ok && context.mounted) {
+                      showToast(context, t('me.notifPermissionDenied'));
+                    }
+                  }
+                  await s.setNotifEnabled(v);
+                },
+              ),
+              if (s.notifEnabled) ...[
+                Divider(height: 1, color: c.border),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 10, 13, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t('me.notifInterval'),
+                        style: TextStyle(fontSize: 12, color: c.muted),
+                      ),
+                      const SizedBox(height: 6),
+                      _Seg(
+                        opts: [
+                          ['15', t('me.notifEvery15')],
+                          ['30', t('me.notifEvery30')],
+                          ['60', t('me.notifEvery60')],
+                        ],
+                        current: '${s.notifInterval}',
+                        onSelect: (v) => s.setNotifInterval(int.parse(v)),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: c.border),
+                _switchRow(
+                  context,
+                  icon: Icons.do_not_disturb_on_outlined,
+                  title: t('me.notifQuiet'),
+                  subtitle: t('me.notifQuietSub'),
+                  value: s.notifQuietEnabled,
+                  onChanged: s.setNotifQuietEnabled,
+                ),
+                if (s.notifQuietEnabled)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(13, 0, 13, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const ValueKey('quiet-start'),
+                            onPressed: () =>
+                                _pickQuietTime(context, s, start: true),
+                            child: Text(
+                              '${t('me.notifQuietStart')} ${_hhmm(s.notifQuietStart)}',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const ValueKey('quiet-end'),
+                            onPressed: () =>
+                                _pickQuietTime(context, s, start: false),
+                            child: Text(
+                              '${t('me.notifQuietEnd')} ${_hhmm(s.notifQuietEnd)}',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(13, 4, 13, 12),
+                  child: Text(
+                    t('me.notifNote'),
+                    style: TextStyle(fontSize: 11.5, color: c.muted, height: 1.5),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 
