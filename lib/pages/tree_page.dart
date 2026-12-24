@@ -103,6 +103,15 @@ class _TreePageState extends ConsumerState<TreePage> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: '搜索文件',
+            icon: Icon(Icons.find_in_page_outlined, size: 20, color: c.muted),
+            onPressed: () => context.push(
+              fileSearchRoute(widget.owner, widget.name, widget.ref),
+            ),
+          ),
+        ],
       ),
       body: _loading
           ? const SkeletonView()

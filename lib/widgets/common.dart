@@ -575,9 +575,12 @@ class CodeChip extends StatelessWidget {
 }
 
 class RepoRow extends StatelessWidget {
-  const RepoRow({super.key, required this.repo});
+  const RepoRow({super.key, required this.repo, this.onTap});
 
   final Repo repo;
+
+  /// 自定义点击行为；为空时默认打开仓库页。
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -586,7 +589,7 @@ class RepoRow extends StatelessWidget {
     return CardBox(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(11),
-      onTap: () => context.push(repoRoute(repo.owner, repo.name)),
+      onTap: onTap ?? () => context.push(repoRoute(repo.owner, repo.name)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

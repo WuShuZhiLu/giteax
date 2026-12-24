@@ -457,6 +457,17 @@ class _CodeTabState extends ConsumerState<CodeTab> {
               BranchChip(name: widget.branch, onTap: widget.onPickBranch),
               const SizedBox(width: 8),
               Text('只读浏览', style: TextStyle(fontSize: 11.5, color: c.muted)),
+              const Spacer(),
+              IconButton(
+                tooltip: '搜索文件',
+                visualDensity: VisualDensity.compact,
+                iconSize: 19,
+                color: c.muted,
+                icon: const Icon(Icons.find_in_page_outlined),
+                onPressed: () => context.push(
+                  fileSearchRoute(widget.owner, widget.name, widget.branch),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),

@@ -263,6 +263,37 @@ class GiteaApi {
         .toList();
   }
 
+  /// 递归读取仓库指定 ref 下的完整文件树（`GET /repos/{o}/{r}/git/trees/{ref}`）。
+  /// 只返回 `blob`（文件）条目；服务端支持 `page` / `per_page` 时自动翻页，
+  /// 忽略分页参数的旧版本会因后续页无新条目而停止。
+  /// 接口不存在或不支持时抛出带 `unsupported` 的 [ApiException]。
+  Future<List<TreeEntry>> treeRecursive(String o, String r, {String? ref}) async {
+    final treeRef = (ref == null || ref.isEmpty) ? 'HEAD' : ref;
+    const pageSize = 1000;
+    final seen = <String>{};
+    final out = <TreeEntry>[];
+    for (var page = 1; page <= 20; page++) {
+      final d = await _get(
+        '${_repo(o, r)}/git/trees/${_seg(treeRef)}',
+        query: {'recursive': 1, 'per_page': pageSize, 'page': page},
+      );
+      if (d is! Map || d['tree'] is! List) break;
+      final raw = d['tree'] as List;
+      if (raw.isEmpty) break;
+      var added = 0;
+      for (final e in raw) {
+        final entry = TreeEntry.fromJson(asMap(e));
+        if (entry.type != 'blob') continue;
+        final key = entry.path.isNotEmpty ? entry.path : entry.sha;
+        if (key.isEmpty || !seen.add(key)) continue;
+        out.add(entry);
+        added++;
+      }
+      if (added == 0) break;
+    }
+    return out;
+  }
+
   Future<List<TreeEntry>> contents(String o, String r, String path, {String? ref}) async {
     final p = path.isEmpty ? '' : _encPath(path);
     final q = _q({'ref': ref});

@@ -40,6 +40,10 @@ class Session extends ChangeNotifier {
   List<Repo> recentRepos = [];
   Set<int> localReadNotifs = {};
 
+  /// 全局搜索历史（本机保存，最新在前，最多 [maxSearchHistory] 条，跨账号共享）。
+  static const int maxSearchHistory = 12;
+  List<String> searchHistory = [];
+
   /// PR 文件「已读」标记（仅本地记录，不向服务端写入，符合 v1 只读）。
   /// key 为 `$server|$owner/$name#$number`。
   Map<String, List<String>> prViewedFiles = {};
@@ -107,6 +111,7 @@ class Session extends ChangeNotifier {
     themeMode = p.getString('themeMode') ?? 'system';
     serverVersion = p.getString('serverVersion') ?? '';
     recentRepos = _parseRecents(p.getString('recentRepos'));
+    searchHistory = _parseStringList(p.getString('searchHistory'), maxSearchHistory);
     localReadNotifs = _parseIntSet(p.getString('localRead'));
     prViewedFiles = _parsePrViewed(p.getString('prViewed'));
     final cachedUser = p.getString('user');
@@ -469,6 +474,27 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 记录一次全局搜索：去重并置顶，最多保留 12 条。输入防抖不调用此方法。
+  Future<void> recordSearch(String q) async {
+    final v = q.trim();
+    if (v.isEmpty) return;
+    searchHistory = [
+      v,
+      ...searchHistory.where((e) => e != v),
+    ];
+    if (searchHistory.length > maxSearchHistory) {
+      searchHistory = searchHistory.sublist(0, maxSearchHistory);
+    }
+    await _prefs?.setString('searchHistory', jsonEncode(searchHistory));
+    notifyListeners();
+  }
+
+  Future<void> clearSearchHistory() async {
+    searchHistory = [];
+    await _prefs?.remove('searchHistory');
+    notifyListeners();
+  }
+
   Future<void> refreshRepos({bool silent = false}) async {
     if (!loggedIn) return;
     if (reposLoading) return;
@@ -610,6 +636,24 @@ class Session extends ChangeNotifier {
       }
     } catch (_) {}
     return {};
+  }
+
+  List<String> _parseStringList(String? raw, int max) {
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        final out = <String>[];
+        for (final e in list) {
+          final s = '$e'.trim();
+          if (s.isEmpty || out.contains(s)) continue;
+          out.add(s);
+          if (out.length >= max) break;
+        }
+        return out;
+      }
+    } catch (_) {}
+    return [];
   }
 
   List<Repo> _parseRecents(String? raw) {

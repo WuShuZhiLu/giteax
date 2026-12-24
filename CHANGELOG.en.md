@@ -103,6 +103,14 @@ Format:
 - A 401/403 on switch opens a "Token expired" dialog that can remove the stale account directly or cancel; the loading state is cleared before the dialog opens so the spinner never blocks interaction (`5ab25f2`)
 - Extended `accounts_test`: in-flight loading state and duplicate-tap guard, invalid-token dialog removal, and login page invalid-token removal (`5ab25f2`)
 
+**Reading enhancements**
+
+- Added in-file search to the code view header: case-insensitive, highlights matched lines and substrings, shows the current / total count, steps through matches with up/down arrows and auto-scrolls to the line, and clears state when closed (`7536c2d`)
+- Added a "Copy code" button to the code view header that copies the displayed code and reports the copied line count (`7536c2d`)
+- Added `ImagePreviewDialog` / `showImagePreview` (`widgets/image_viewer.dart`): fullscreen black backdrop, pinch-to-zoom (`InteractiveViewer`, 1–5x), top caption and close button, with loading and error placeholders (`7536c2d`)
+- Markdown images (README / Issue / PR / comments) and file page images can now be tapped for fullscreen preview; file page images show a zoom badge (`7536c2d`)
+- Added `reading_enhance_test`: covers in-file search highlighting/counting/navigation, copy code, and fullscreen preview from Markdown and the file page (`7536c2d`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)

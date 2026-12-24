@@ -20,6 +20,9 @@ String treeRoute(String owner, String name, String path, String? ref) =>
 String fileRoute(String owner, String name, String path, String? ref) =>
     _q('/repo/$owner/$name/blob', {'path': path, 'ref': ref ?? ''});
 
+String fileSearchRoute(String owner, String name, String? ref) =>
+    _q('/repo/$owner/$name/files', {'ref': ref ?? ''});
+
 String commitRoute(String owner, String name, String sha) =>
     _q('/repo/$owner/$name/commit', {'sha': sha});
 

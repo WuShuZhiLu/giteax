@@ -7,6 +7,7 @@ import 'core/session.dart';
 import 'core/theme.dart';
 import 'pages/commit_page.dart';
 import 'pages/file_page.dart';
+import 'pages/file_search_page.dart';
 import 'pages/issue_page.dart';
 import 'pages/login_page.dart';
 import 'pages/pr_page.dart';
@@ -51,6 +52,14 @@ GoRouter buildRouter(Session s) {
           owner: st.pathParameters['owner']!,
           name: st.pathParameters['name']!,
           path: st.uri.queryParameters['path'] ?? '',
+          ref: st.uri.queryParameters['ref'],
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/files',
+        builder: (c, st) => FileSearchPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
           ref: st.uri.queryParameters['ref'],
         ),
       ),

@@ -57,7 +57,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
     if (q.isNotEmpty) _search(q);
   }
 
-  Future<void> _search(String q) async {
+  Future<void> _search(String q, {bool record = false}) async {
     final key = '$_scope|$q';
     _lastSearch = key;
     if (q.isEmpty) {
@@ -68,6 +68,9 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         _searching = false;
       });
       return;
+    }
+    if (record) {
+      unawaited(ref.read(sessionProvider).recordSearch(q));
     }
     setState(() {
       _searching = true;
@@ -102,6 +105,25 @@ class _ReposTabState extends ConsumerState<ReposTab> {
         _searching = false;
       });
     }
+  }
+
+  void _submit(String v) {
+    _debounce?.cancel();
+    _search(v.trim(), record: true);
+  }
+
+  void _openResult(Session s, String query, VoidCallback open) {
+    unawaited(s.recordSearch(query));
+    open();
+  }
+
+  void _applyHistory(String h) {
+    _debounce?.cancel();
+    _query.value = TextEditingValue(
+      text: h,
+      selection: TextSelection.collapsed(offset: h.length),
+    );
+    _search(h, record: true);
   }
 
   InputDecoration _searchDec(BuildContext context) {
@@ -210,7 +232,22 @@ class _ReposTabState extends ConsumerState<ReposTab> {
             trailing: Text('${res.length} 个',
                 style: TextStyle(fontSize: 11, color: context.gc.faint)),
           ),
-          ...res.map((i) => _IssueResultRow(issue: i)),
+          ...res.map((i) => _IssueResultRow(
+                issue: i,
+                onTap: () => _openResult(s, query, () {
+                  final parts = i.repoFullName.split('/');
+                  if (parts.length != 2 ||
+                      parts[0].isEmpty ||
+                      parts[1].isEmpty) {
+                    return;
+                  }
+                  context.push(
+                    i.isPull
+                        ? prRoute(parts[0], parts[1], i.number)
+                        : issueRoute(parts[0], parts[1], i.number),
+                  );
+                }),
+              )),
         ], () async => _search(query));
       }
       final res = _repoResults ?? const <Repo>[];
@@ -221,7 +258,14 @@ class _ReposTabState extends ConsumerState<ReposTab> {
       }
       return _scrollBody(context, [
         SectionHeader('搜索结果', trailing: Text('${res.length} 个', style: TextStyle(fontSize: 11, color: context.gc.faint))),
-        ...res.map((r) => RepoRow(repo: r)),
+        ...res.map((r) => RepoRow(
+              repo: r,
+              onTap: () => _openResult(
+                s,
+                query,
+                () => context.push(repoRoute(r.owner, r.name)),
+              ),
+            )),
       ], () async => _search(query));
     }
 
@@ -307,7 +351,7 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                 controller: _query,
                 onChanged: _onChanged,
                 textInputAction: TextInputAction.search,
-                onSubmitted: (v) => _search(v.trim()),
+                onSubmitted: _submit,
                 style: const TextStyle(fontSize: 13),
                 decoration: _searchDec(context).copyWith(
                   hintText: _scope == 'repos'
@@ -337,6 +381,58 @@ class _ReposTabState extends ConsumerState<ReposTab> {
                 ],
               ),
             ),
+            if (query.isEmpty && s.searchHistory.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.history, size: 13, color: c.faint),
+                        const SizedBox(width: 4),
+                        Text(
+                          '搜索历史',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: c.muted,
+                          ),
+                        ),
+                        const Spacer(),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => unawaited(s.clearSearchHistory()),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '清除',
+                              style: TextStyle(fontSize: 11.5, color: c.accent),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 7,
+                      runSpacing: 6,
+                      children: [
+                        for (final h in s.searchHistory)
+                          _pillChip(
+                            context,
+                            on: false,
+                            label: h,
+                            onTap: () => _applyHistory(h),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             if (_scope == 'repos' && query.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
@@ -357,24 +453,32 @@ class _ReposTabState extends ConsumerState<ReposTab> {
 }
 
 class _IssueResultRow extends StatelessWidget {
-  const _IssueResultRow({required this.issue});
+  const _IssueResultRow({required this.issue, this.onTap});
 
   final Issue issue;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.gc;
     final parts = issue.repoFullName.split('/');
     final canOpen = parts.length == 2 && parts[0].isNotEmpty && parts[1].isNotEmpty;
+    final open = onTap;
     return CardBox(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       onTap: canOpen
-          ? () => context.push(
+          ? () {
+              if (open != null) {
+                open();
+                return;
+              }
+              context.push(
                 issue.isPull
                     ? prRoute(parts[0], parts[1], issue.number)
                     : issueRoute(parts[0], parts[1], issue.number),
-              )
+              );
+            }
           : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
