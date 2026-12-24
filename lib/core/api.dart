@@ -226,6 +226,15 @@ class GiteaApi {
     return raw.map((e) => Branch.fromJson(asMap(e))).toList();
   }
 
+  /// 标签名列表（`/repos/{o}/{r}/tags`）。
+  Future<List<String>> tags(String o, String r) async {
+    final raw = await _collect('${_repo(o, r)}/tags', limit: 50, maxPages: 3);
+    return raw
+        .map((e) => '${asMap(e)['name'] ?? ''}')
+        .where((n) => n.isNotEmpty)
+        .toList();
+  }
+
   Future<List<TreeEntry>> contents(String o, String r, String path, {String? ref}) async {
     final p = path.isEmpty ? '' : _encPath(path);
     final q = _q({'ref': ref});

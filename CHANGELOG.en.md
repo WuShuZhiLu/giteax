@@ -41,6 +41,12 @@ Format:
 - `MarkdownView` now provides `imageBuilder`, so images in the file page, About README, issue / PR bodies and comments all use the new logic; failed loads show a placeholder with the alt text (`87ec263`)
 - Added `markdown_image_test` and image resolution cases in `links_test` (`87ec263`)
 
+**Notification center**
+
+- Notifications are grouped by repository with per-group unread counts; added "All / Unread" filter chips and an empty state when nothing is unread (`3f459de`)
+- Unread notifications can be swiped to mark as read; the row updates in place and stays in the list (`3f459de`)
+- Added `notif_tab_test` covering grouping counts, filter switching, the unread empty state and swipe-to-read (`3f459de`)
+
 ### Fixed
 
 **Diff viewing & server version**

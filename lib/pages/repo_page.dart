@@ -22,7 +22,11 @@ Future<String?> pickBranch(
   String name,
   String current,
 ) {
-  final future = s.api.branches(owner, name);
+  final future = Future.wait<dynamic>([
+    s.api.branches(owner, name),
+    // 标签是增强项：旧版或不支持时不影响分支列表
+    s.api.tags(owner, name).catchError((_) => <String>[]),
+  ]);
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -36,13 +40,13 @@ Future<String?> pickBranch(
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
               child: Text(
-                '切换分支',
+                '切换分支 / 标签',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
               ),
             ),
             Divider(height: 1, color: c.border),
             Expanded(
-              child: FutureBuilder<List<Branch>>(
+              child: FutureBuilder<List<dynamic>>(
                 future: future,
                 builder: (ctx, snap) {
                   if (snap.connectionState != ConnectionState.done) {
@@ -54,30 +58,33 @@ Future<String?> pickBranch(
                       message: e is ApiException ? e.message : '加载分支失败：$e',
                     );
                   }
-                  final list = snap.data ?? const <Branch>[];
-                  if (list.isEmpty) {
-                    return const EmptyView(icon: Icons.commit, text: '没有分支');
+                  final branches = snap.data![0] as List<Branch>;
+                  final tags = snap.data![1] as List<String>;
+                  if (branches.isEmpty && tags.isEmpty) {
+                    return const EmptyView(icon: Icons.commit, text: '没有分支或标签');
                   }
-                  return ListView.separated(
-                    itemCount: list.length,
-                    separatorBuilder: (_, __) => Divider(height: 1, color: c.border),
-                    itemBuilder: (ctx, i) {
-                      final b = list[i];
-                      final on = b.name == current;
-                      return ListTile(
-                        dense: true,
-                        title: Text(
-                          b.name,
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 13,
-                            fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-                          ),
+                  final rows = <Widget>[];
+                  for (final b in branches) {
+                    rows.add(_refTile(ctx, b.name, b.name == current));
+                  }
+                  if (tags.isNotEmpty) {
+                    rows.add(Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+                      child: Text(
+                        '标签',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: c.muted,
                         ),
-                        trailing: on ? Icon(Icons.check, size: 18, color: c.accent) : null,
-                        onTap: () => Navigator.pop(ctx, b.name),
-                      );
-                    },
+                      ),
+                    ));
+                    for (final t in tags) {
+                      rows.add(_refTile(ctx, t, t == current, icon: Icons.sell_outlined));
+                    }
+                  }
+                  return ListView(
+                    children: withDividers(rows, c.border),
                   );
                 },
               ),
@@ -86,6 +93,25 @@ Future<String?> pickBranch(
         ),
       );
     },
+  );
+}
+
+Widget _refTile(BuildContext ctx, String ref, bool selected,
+    {IconData? icon}) {
+  final c = ctx.gc;
+  return ListTile(
+    dense: true,
+    leading: icon == null ? null : Icon(icon, size: 16, color: c.muted),
+    title: Text(
+      ref,
+      style: TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 13,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+      ),
+    ),
+    trailing: selected ? Icon(Icons.check, size: 18, color: c.accent) : null,
+    onTap: () => Navigator.pop(ctx, ref),
   );
 }
 
