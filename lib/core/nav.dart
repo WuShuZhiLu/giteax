@@ -13,6 +13,9 @@ String _q(String base, Map<String, String> params) {
 
 String orgRoute(String org) => '/org/${Uri.encodeComponent(org)}';
 
+String newIssueRoute(String owner, String name) =>
+    '/repo/$owner/$name/issues/new';
+
 String repoRoute(String owner, String name, {String? tab}) =>
     _q('/repo/$owner/$name', {'tab': ?tab});
 

@@ -11,6 +11,7 @@ import 'pages/file_page.dart';
 import 'pages/file_search_page.dart';
 import 'pages/issue_page.dart';
 import 'pages/login_page.dart';
+import 'pages/new_issue_page.dart';
 import 'pages/org_page.dart';
 import 'pages/pr_page.dart';
 import 'pages/repo_page.dart';
@@ -75,6 +76,13 @@ GoRouter buildRouter(Session s) {
           owner: st.pathParameters['owner']!,
           name: st.pathParameters['name']!,
           sha: st.uri.queryParameters['sha'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/issues/new',
+        builder: (c, st) => NewIssuePage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
         ),
       ),
       GoRoute(

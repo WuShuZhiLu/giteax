@@ -552,6 +552,49 @@ class GiteaApi {
     return raw.map((e) => Comment.fromJson(asMap(e))).toList();
   }
 
+  Future<Comment> createComment(
+    String o,
+    String r,
+    int num,
+    String body,
+  ) async {
+    final resp = await _request(() => _d.post(
+          '${_repo(o, r)}/issues/$num/comments',
+          data: {'body': body},
+        ));
+    return Comment.fromJson(asMap(resp.data));
+  }
+
+  /// 关闭 / 重新打开工单（`PATCH /repos/{o}/{r}/issues/{num}`）。
+  Future<void> setIssueState(String o, String r, int num, String state) async {
+    await _request(() => _d.patch(
+          '${_repo(o, r)}/issues/$num',
+          data: {'state': state},
+        ));
+  }
+
+  /// 新建工单（`POST /repos/{o}/{r}/issues`）。
+  Future<Issue> createIssue(
+    String o,
+    String r, {
+    required String title,
+    String body = '',
+  }) async {
+    final resp = await _request(() => _d.post(
+          '${_repo(o, r)}/issues',
+          data: {'title': title, 'body': body},
+        ));
+    return Issue.fromJson(asMap(resp.data));
+  }
+
+  /// 合并合并请求（`PUT /repos/{o}/{r}/pulls/{num}/merge`）。
+  Future<void> mergePull(String o, String r, int num) async {
+    await _request(() => _d.put(
+          '${_repo(o, r)}/pulls/$num/merge',
+          data: {'Do': 'merge'},
+        ));
+  }
+
   /// Issue / PR 事件时间线；旧版 Gitea 不支持时抛出 unsupported 异常。
   Future<List<TimelineEvent>> timeline(String o, String r, int num) async {
     final d = await _get('${_repo(o, r)}/issues/$num/timeline');

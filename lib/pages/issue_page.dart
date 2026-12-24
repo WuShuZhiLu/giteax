@@ -34,12 +34,137 @@ class _IssuePageState extends ConsumerState<IssuePage> {
   List<Comment>? _comments;
   List<TimelineEvent>? _timeline;
   bool _loading = true;
+  bool _busy = false;
   String? _error;
+  final TextEditingController _comment = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendComment() async {
+    final text = _comment.text.trim();
+    if (text.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider).api.createComment(
+            widget.owner,
+            widget.name,
+            widget.number,
+            text,
+          );
+      _comment.clear();
+      if (mounted) showToast(context, t('detail.commentPosted'));
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        showToast(
+          context,
+          t('detail.operationFailed', {
+            'error': e is ApiException ? e.message : '$e',
+          }),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _toggleState(Issue issue) async {
+    if (_busy) return;
+    final next = issue.state == 'open' ? 'closed' : 'open';
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider).api.setIssueState(
+            widget.owner,
+            widget.name,
+            widget.number,
+            next,
+          );
+      if (mounted) showToast(context, t('detail.stateUpdated'));
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        showToast(
+          context,
+          t('detail.operationFailed', {
+            'error': e is ApiException ? e.message : '$e',
+          }),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _composer(BuildContext context, GiteaxColors c) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: c.bg,
+          border: Border(top: BorderSide(color: c.border)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _comment,
+                minLines: 1,
+                maxLines: 4,
+                style: const TextStyle(fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: t('detail.commentHint'),
+                  hintStyle: TextStyle(fontSize: 13, color: c.faint),
+                  filled: true,
+                  fillColor: c.inset,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.accent, width: 1.4),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: t('detail.sendComment'),
+              onPressed: _busy ? null : _sendComment,
+              icon: _busy
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: c.accent,
+                      ),
+                    )
+                  : Icon(Icons.send, color: c.accent, size: 21),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -98,6 +223,19 @@ class _IssuePageState extends ConsumerState<IssuePage> {
         ),
         actions: [
           if (issue != null)
+            IconButton(
+              tooltip: issue.state == 'open'
+                  ? t('detail.closeIssue')
+                  : t('detail.reopenIssue'),
+              onPressed: _busy ? null : () => _toggleState(issue),
+              icon: Icon(
+                issue.state == 'open'
+                    ? Icons.check_circle_outline
+                    : Icons.replay,
+                color: issue.state == 'open' ? c.green : c.accent,
+              ),
+            ),
+          if (issue != null)
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(right: 12),
@@ -110,7 +248,12 @@ class _IssuePageState extends ConsumerState<IssuePage> {
           ? const LoadingView()
           : (_error != null || issue == null
               ? ErrorView(message: _error ?? t('detail.loadFailed'), onRetry: _load)
-              : _body(context, c, issue)),
+              : Column(
+                  children: [
+                    Expanded(child: _body(context, c, issue)),
+                    _composer(context, c),
+                  ],
+                )),
     );
   }
 

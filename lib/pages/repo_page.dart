@@ -714,6 +714,17 @@ class _IssuesTabState extends ConsumerState<IssuesTab> {
                     setState(() => _filter = _filter.copyWith(state: v)),
               ),
               const Spacer(),
+              IconButton(
+                tooltip: t('detail.newIssue'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () async {
+                  final created = await context.push<bool>(
+                    newIssueRoute(widget.owner, widget.name),
+                  );
+                  if (created == true && mounted) _load(refresh: true);
+                },
+                icon: Icon(Icons.add_box_outlined, color: c.muted, size: 20),
+              ),
               _FilterButton(
                 count: _filter.extraCount,
                 onTap: () => _openFilter(facets),

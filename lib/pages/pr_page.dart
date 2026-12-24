@@ -39,12 +39,152 @@ class _PrPageState extends ConsumerState<PrPage> {
   List<Comment>? _comments;
   List<TimelineEvent>? _timeline;
   bool _loading = true;
+  bool _busy = false;
   String? _error;
+  final TextEditingController _comment = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendComment() async {
+    final text = _comment.text.trim();
+    if (text.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider).api.createComment(
+            widget.owner,
+            widget.name,
+            widget.number,
+            text,
+          );
+      _comment.clear();
+      if (mounted) showToast(context, t('detail.commentPosted'));
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        showToast(
+          context,
+          t('detail.operationFailed', {
+            'error': e is ApiException ? e.message : '$e',
+          }),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _merge() async {
+    if (_busy) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('detail.mergePull')),
+        content: Text(t('detail.mergeConfirm')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('detail.mergePull')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(sessionProvider)
+          .api
+          .mergePull(widget.owner, widget.name, widget.number);
+      if (mounted) showToast(context, t('detail.merged'));
+      await _load();
+    } catch (e) {
+      if (mounted) {
+        showToast(
+          context,
+          t('detail.operationFailed', {
+            'error': e is ApiException ? e.message : '$e',
+          }),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _composer(BuildContext context, GiteaxColors c) {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+        decoration: BoxDecoration(
+          color: c.bg,
+          border: Border(top: BorderSide(color: c.border)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _comment,
+                minLines: 1,
+                maxLines: 4,
+                style: const TextStyle(fontSize: 13.5),
+                decoration: InputDecoration(
+                  hintText: t('detail.commentHint'),
+                  hintStyle: TextStyle(fontSize: 13, color: c.faint),
+                  filled: true,
+                  fillColor: c.inset,
+                  isDense: true,
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    borderSide: BorderSide(color: c.accent, width: 1.4),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: t('detail.sendComment'),
+              onPressed: _busy ? null : _sendComment,
+              icon: _busy
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: c.accent,
+                      ),
+                    )
+                  : Icon(Icons.send, color: c.accent, size: 21),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -105,6 +245,12 @@ class _PrPageState extends ConsumerState<PrPage> {
           ],
         ),
         actions: [
+          if (p != null && !p.merged && p.state == 'open')
+            IconButton(
+              tooltip: t('detail.mergePull'),
+              onPressed: _busy ? null : _merge,
+              icon: Icon(Icons.call_merge, color: c.purple),
+            ),
           if (p != null)
             Center(
               child: Padding(
@@ -186,27 +332,34 @@ class _PrPageState extends ConsumerState<PrPage> {
       owner: widget.owner,
       repo: widget.name,
     );
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          _header(context, p),
-          if (p.body.trim().isNotEmpty)
-            CardBox(
-              margin: const EdgeInsets.only(top: 10),
-              child: MarkdownView(data: p.body, linkContext: linkCtx),
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                _header(context, p),
+                if (p.body.trim().isNotEmpty)
+                  CardBox(
+                    margin: const EdgeInsets.only(top: 10),
+                    child: MarkdownView(data: p.body, linkContext: linkCtx),
+                  ),
+                if (timeline != null)
+                  TimelineView(events: timeline, linkContext: linkCtx)
+                else
+                  ...comments.map((cm) => Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: CommentCard(comment: cm, linkContext: linkCtx),
+                      )),
+              ],
             ),
-          if (timeline != null)
-            TimelineView(events: timeline, linkContext: linkCtx)
-          else
-            ...comments.map((cm) => Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: CommentCard(comment: cm, linkContext: linkCtx),
-                )),
-        ],
-      ),
+          ),
+        ),
+        _composer(context, c),
+      ],
     );
   }
 

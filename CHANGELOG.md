@@ -134,6 +134,7 @@
 **文档阅读**
 
 - Markdown 图片、文件页与全屏预览支持渲染 SVG：按 `.svg` 路径或字节头识别，使用 `flutter_svg`，保留同源鉴权请求头、加载占位与失败提示（`f4af8fc`）
+- Markdown 支持常见内嵌 HTML 子集：`img`、`a`、`br`、`hr`、`details/summary`、`kbd`、`b/strong`、`i/em`、`code`、`sub/sup` 与简单表格 / 列表转换为 Markdown 渲染；移除 `script/style`，`iframe` 转为浏览器外链；围栏代码块内 HTML 保持原样；新增 `markdown_html_test`（`476ea96`）
 
 ### 优化
 

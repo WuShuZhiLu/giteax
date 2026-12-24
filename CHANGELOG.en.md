@@ -134,6 +134,7 @@ Format:
 **Reading**
 
 - SVG images now render in Markdown, file pages and fullscreen preview: detected by `.svg` path or byte header and rendered with `flutter_svg`, keeping same-origin auth headers, loading placeholders and error fallbacks (`f4af8fc`)
+- Markdown now supports a common inline HTML subset: `img`, `a`, `br`, `hr`, `details/summary`, `kbd`, `b/strong`, `i/em`, `code`, `sub/sup` and simple table/list tags are converted to Markdown; `script/style` are removed, `iframe` becomes an external browser link, HTML inside fenced code blocks is untouched; added `markdown_html_test` (`476ea96`)
 
 ### Improved
 
