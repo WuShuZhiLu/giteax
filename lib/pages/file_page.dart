@@ -13,6 +13,8 @@ import '../widgets/code_view.dart';
 import '../widgets/common.dart';
 import '../widgets/image_viewer.dart';
 import '../widgets/markdown_view.dart';
+import 'blame_page.dart';
+import 'file_history_page.dart';
 
 class FilePage extends ConsumerStatefulWidget {
   const FilePage({
@@ -36,6 +38,7 @@ class _FilePageState extends ConsumerState<FilePage> {
   FileData? _file;
   bool _loading = true;
   String? _error;
+  String _latestSha = '';
 
   @override
   void initState() {
@@ -62,6 +65,18 @@ class _FilePageState extends ConsumerState<FilePage> {
         _file = f;
         _loading = false;
       });
+      // 解析当前 ref 的最新提交，用于生成 commit 级永久链接（失败不影响文件展示）。
+      try {
+        final commits = await s.api.commits(
+          widget.owner,
+          widget.name,
+          ref: widget.ref,
+          limit: 1,
+        );
+        if (mounted && commits.isNotEmpty) {
+          setState(() => _latestSha = commits.first.sha);
+        }
+      } catch (_) {}
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -94,6 +109,38 @@ class _FilePageState extends ConsumerState<FilePage> {
             ),
           ],
         ),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('file-more'),
+            tooltip: t('file.more'),
+            onSelected: (v) {
+              if (v == 'blame') _openBlame();
+              if (v == 'history') _openHistory();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'blame',
+                child: Row(
+                  children: [
+                    Icon(Icons.blur_on, size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Text(t('file.blame')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'history',
+                child: Row(
+                  children: [
+                    Icon(Icons.history, size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Text(t('file.history')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: _loading
           ? const SkeletonView(rows: 4)
@@ -104,6 +151,42 @@ class _FilePageState extends ConsumerState<FilePage> {
                   child: _body(context, c, f!),
                 )),
     );
+  }
+
+  void _openBlame() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlamePage(
+          owner: widget.owner,
+          name: widget.name,
+          path: widget.path,
+          ref: widget.ref,
+        ),
+      ),
+    );
+  }
+
+  void _openHistory() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FileHistoryPage(
+          owner: widget.owner,
+          name: widget.name,
+          path: widget.path,
+          ref: widget.ref,
+        ),
+      ),
+    );
+  }
+
+  String _permalinkBase() {
+    final s = ref.read(sessionProvider);
+    final p = widget.path.split('/').map(Uri.encodeComponent).join('/');
+    if (_latestSha.isNotEmpty) {
+      return '${s.server}/${widget.owner}/${widget.name}/src/commit/$_latestSha/$p';
+    }
+    final r = widget.ref ?? 'HEAD';
+    return '${s.server}/${widget.owner}/${widget.name}/src/branch/${Uri.encodeComponent(r)}/$p';
   }
 
   Widget _imageSpinner() => const Center(
@@ -258,6 +341,7 @@ class _FilePageState extends ConsumerState<FilePage> {
               ext: f.ext,
               title: widget.path,
               onRefresh: () => _load(refresh: true),
+              permalinkBase: _permalinkBase(),
             ),
           ),
         ],

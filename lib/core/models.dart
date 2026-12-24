@@ -1043,6 +1043,57 @@ class ActionJob {
       );
 }
 
+/// Blame 的一行：归属提交 + 作者信息 + 行文本。
+class BlameLine {
+  const BlameLine({
+    required this.sha,
+    required this.authorName,
+    required this.authorLogin,
+    required this.authorAvatar,
+    required this.date,
+    required this.text,
+  });
+  final String sha;
+  final String authorName;
+  final String authorLogin;
+  final String authorAvatar;
+  final DateTime? date;
+  final String text;
+
+  String get shortSha => sha.length > 7 ? sha.substring(0, 7) : sha;
+  String get authorDisplay => authorLogin.isNotEmpty
+      ? authorLogin
+      : (authorName.isNotEmpty ? authorName : 'unknown');
+}
+
+/// 解析服务端 blame 响应（兼容 `{lines: []}` / `{blame: []}` / 直接数组，
+/// 以及 `author` / `commit.author` 等字段形态）。
+List<BlameLine> parseBlame(dynamic d) {
+  final raw = d is List
+      ? d
+      : (d is Map ? (d['lines'] ?? d['blame'] ?? d['data']) : null);
+  if (raw is! List) return const [];
+  final out = <BlameLine>[];
+  for (final e in raw) {
+    final m = asMap(e);
+    final commit = asMap(m['commit']);
+    final author = asMap(m['author']).isNotEmpty
+        ? asMap(m['author'])
+        : asMap(commit['author']);
+    final user = asMap(m['user']);
+    final text = _s(m['text'] ?? m['line'] ?? m['code'] ?? m['content']);
+    out.add(BlameLine(
+      sha: _s(m['sha'] ?? m['commit_id'] ?? commit['sha'] ?? commit['id'] ?? m['id']),
+      authorName: _s(author['name'] ?? m['author_name'] ?? (m['author'] is String ? m['author'] : '')),
+      authorLogin: _s(author['login'] ?? user['login'] ?? m['author_login']),
+      authorAvatar: _s(author['avatar_url'] ?? user['avatar_url']),
+      date: _dt(author['date'] ?? m['date'] ?? commit['created'] ?? m['created'] ?? m['created_at']),
+      text: text,
+    ));
+  }
+  return out;
+}
+
 class AppNotification {
   const AppNotification({
     required this.id,

@@ -17,6 +17,7 @@ class CodeView extends StatefulWidget {
     this.title,
     this.maxLines = 4000,
     this.onRefresh,
+    this.permalinkBase,
   });
 
   final String code;
@@ -24,6 +25,9 @@ class CodeView extends StatefulWidget {
   final String? title;
   final int maxLines;
   final Future<void> Function()? onRefresh;
+
+  /// 行号永久链接前缀（不含 `#Lx`）；提供后点击行号复制链接。
+  final String? permalinkBase;
 
   @override
   State<CodeView> createState() => _CodeViewState();
@@ -126,6 +130,15 @@ class _CodeViewState extends State<CodeView> {
     showToast(context, t('widgets.code.copied', {'count': lineCount}));
   }
 
+  Future<void> _copyPermalink(int lineNo) async {
+    final base = widget.permalinkBase;
+    if (base == null || base.isEmpty) return;
+    final link = '$base#L$lineNo';
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    showToast(context, t('widgets.code.permalinkCopied', {'line': lineNo}));
+  }
+
   /// 匹配行用带高亮的纯文本 span 渲染（匹配片段黄底加粗），保证跨语法分词的
   /// 关键字也能完整命中；未匹配的行保留语法高亮。
   List<InlineSpan> _matchSpans(String line, String q, GiteaxColors c) {
@@ -206,18 +219,35 @@ class _CodeViewState extends State<CodeView> {
                 children: [
                   SizedBox(
                     width: 38,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Text(
-                        '$lineNo',
-                        textAlign: TextAlign.right,
-                        style: isMatch
-                            ? gutterStyle.copyWith(
-                                color: c.yellow,
-                                fontWeight: FontWeight.w700,
-                              )
-                            : gutterStyle,
-                      ),
+                    child: Builder(
+                      builder: (context) {
+                        final label = Text(
+                          '$lineNo',
+                          textAlign: TextAlign.right,
+                          style: isMatch
+                              ? gutterStyle.copyWith(
+                                  color: c.yellow,
+                                  fontWeight: FontWeight.w700,
+                                )
+                              : gutterStyle,
+                        );
+                        if (widget.permalinkBase == null ||
+                            widget.permalinkBase!.isEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: label,
+                          );
+                        }
+                        return GestureDetector(
+                          key: ValueKey('code-line-$lineNo'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _copyPermalink(lineNo),
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: label,
+                          ),
+                        );
+                      },
                     ),
                   ),
                   Expanded(

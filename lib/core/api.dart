@@ -403,12 +403,13 @@ class GiteaApi {
     String o,
     String r, {
     String? ref,
+    String? path,
     int page = 1,
     int limit = Session.pageSize,
   }) async {
     final resp = await _getResponse(
       '${_repo(o, r)}/commits',
-      query: _q({'sha': ref, 'page': page, 'limit': limit}),
+      query: _q({'sha': ref, 'path': path, 'page': page, 'limit': limit}),
     );
     final raw = _listData(resp.data);
     return PageResult(
@@ -897,7 +898,20 @@ class GiteaApi {
         ));
   }
 
-  /// 提交合并状态（`GET /repos/{o}/{r}/commits/{ref}/status`）。
+  /// 文件 blame（`GET /repos/{o}/{r}/blame/{ref}/{path}`）；旧版不支持时抛 unsupported。
+  Future<List<BlameLine>> blame(
+    String o,
+    String r, {
+    required String ref,
+    required String path,
+  }) async {
+    final d = await _get(
+      '${_repo(o, r)}/blame/${_seg(ref.isEmpty ? 'HEAD' : ref)}/${_encPath(path)}',
+    );
+    return parseBlame(d);
+  }
+
+  /// 提交的合并状态（`GET /repos/{o}/{r}/commits/{ref}/status`）。
   Future<CombinedStatus?> commitStatus(String o, String r, String ref) async {
     final d = await _get('${_repo(o, r)}/commits/${_seg(ref)}/status');
     if (d is! Map) return null;

@@ -1165,11 +1165,77 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
   bool _splitView = false;
   bool _ignoreWhitespace = false;
   String _pathFilter = '';
+  final TextEditingController _filterCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _filterCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _jumpToFile(List<DiffFile> files) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) {
+        final c = ctx.gc;
+        return SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  child: Text(
+                    t('detail.jumpToFile'),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
+                  ),
+                ),
+                Divider(height: 1, color: c.border),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      ListTile(
+                        dense: true,
+                        leading: Icon(Icons.list, size: 16, color: c.muted),
+                        title: Text(t('detail.allFiles'), style: const TextStyle(fontSize: 13)),
+                        onTap: () => Navigator.pop(ctx, ''),
+                      ),
+                      for (final f in files)
+                        ListTile(
+                          dense: true,
+                          leading: Icon(Icons.insert_drive_file_outlined, size: 16, color: c.muted),
+                          title: Text(
+                            f.path,
+                            style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5),
+                          ),
+                          subtitle: Text(
+                            '+${f.additions} −${f.deletions}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          onTap: () => Navigator.pop(ctx, f.path),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _pathFilter = picked;
+      _filterCtrl.text = picked;
+    });
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -1271,27 +1337,35 @@ class _PrFilesTabState extends ConsumerState<_PrFilesTab> {
                       ),
                     ),
                   ),
-                if (doc.files.length > 3)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: TextField(
-                      key: const ValueKey('diff-path-filter'),
-                      onChanged: (v) => setState(() => _pathFilter = v),
-                      style: const TextStyle(fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: t('detail.filterFilesHint'),
-                        prefixIcon: const Icon(Icons.filter_list, size: 18),
-                        isDense: true,
-                        border: const OutlineInputBorder(),
-                      ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextField(
+                    key: const ValueKey('diff-path-filter'),
+                    controller: _filterCtrl,
+                    onChanged: (v) => setState(() => _pathFilter = v),
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: t('detail.filterFilesHint'),
+                      prefixIcon: const Icon(Icons.filter_list, size: 18),
+                      isDense: true,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
+                ),
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Wrap(
                     spacing: 6,
                     runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
+                      if (doc.files.length > 1)
+                        ActionChip(
+                          key: const ValueKey('diff-jump-file'),
+                          avatar: const Icon(Icons.alt_route, size: 15),
+                          label: Text(t('detail.jumpToFile')),
+                          onPressed: () => _jumpToFile(doc.files),
+                        ),
                       FilterChip(
                         key: const ValueKey('diff-split-toggle'),
                         label: Text(t('detail.splitView')),
