@@ -11,6 +11,8 @@ String _q(String base, Map<String, String> params) {
   return Uri(path: base, queryParameters: clean.isEmpty ? null : clean).toString();
 }
 
+String orgRoute(String org) => '/org/${Uri.encodeComponent(org)}';
+
 String repoRoute(String owner, String name, {String? tab}) =>
     _q('/repo/$owner/$name', {if (tab != null) 'tab': tab});
 

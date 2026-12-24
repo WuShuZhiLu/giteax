@@ -10,6 +10,7 @@ import 'pages/file_page.dart';
 import 'pages/file_search_page.dart';
 import 'pages/issue_page.dart';
 import 'pages/login_page.dart';
+import 'pages/org_page.dart';
 import 'pages/pr_page.dart';
 import 'pages/repo_page.dart';
 import 'pages/root_shell.dart';
@@ -29,6 +30,10 @@ GoRouter buildRouter(Session s) {
     routes: [
       GoRoute(path: '/login', builder: (c, st) => const LoginPage()),
       GoRoute(path: '/', builder: (c, st) => const RootShell()),
+      GoRoute(
+        path: '/org/:org',
+        builder: (c, st) => OrgPage(org: st.pathParameters['org'] ?? ''),
+      ),
       GoRoute(
         path: '/repo/:owner/:name',
         builder: (c, st) => RepoPage(
@@ -101,20 +106,20 @@ class GiteaxApp extends ConsumerStatefulWidget {
 
 class _GiteaxAppState extends ConsumerState<GiteaxApp> {
   late final Session _s;
-  GoRouter? _router;
+  late final GoRouter _router;
 
   @override
   void initState() {
     super.initState();
     _s = ref.read(sessionProvider);
     _s.addListener(_onSession);
+    // 首帧就创建路由：有登录记录直接进主页，未登录直接进登录页；
+    // 不再等待 init / 网络校验，避免卡在启动页。
+    _router = buildRouter(_s);
     _s.init();
   }
 
   void _onSession() {
-    if (_s.ready && _router == null) {
-      _router = buildRouter(_s);
-    }
     if (mounted) setState(() {});
   }
 
@@ -126,24 +131,25 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
 
   @override
   Widget build(BuildContext context) {
-    final router = _router;
-    if (!_s.ready || router == null) {
+    final mode = _s.themeMode == 'dark'
+        ? ThemeMode.dark
+        : (_s.themeMode == 'light' ? ThemeMode.light : ThemeMode.system);
+    // 启动页只在读取本地偏好 / 已保存 Token 期间短暂显示；读取都有超时，
+    // 不会等待网络自动登录，也不会无限卡住。
+    if (!_s.ready) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: buildGiteaxTheme(Brightness.dark),
         home: const _Splash(),
       );
     }
-    final mode = _s.themeMode == 'dark'
-        ? ThemeMode.dark
-        : (_s.themeMode == 'light' ? ThemeMode.light : ThemeMode.system);
     return MaterialApp.router(
       title: 'giteax',
       debugShowCheckedModeBanner: false,
       theme: buildGiteaxTheme(Brightness.light),
       darkTheme: buildGiteaxTheme(Brightness.dark),
       themeMode: mode,
-      routerConfig: router,
+      routerConfig: _router,
     );
   }
 }

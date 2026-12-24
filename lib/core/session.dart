@@ -31,6 +31,12 @@ class Session extends ChangeNotifier {
   String serverVersion = '';
   bool ready = false;
   bool loggedIn = false;
+
+  /// 正在用已保存的 Token 自动登录（登录页显示进度，不阻塞表单）。
+  bool autoLoggingIn = false;
+
+  /// 自动登录失败原因，显示在登录页；手动登录或重试成功后清空。
+  String? autoLoginError;
   GiteaUser? user;
 
   /// 已保存的账号列表（多实例 / 多账号）；`activeAccountId` 为当前账号的 id。
@@ -44,13 +50,18 @@ class Session extends ChangeNotifier {
   static const int maxSearchHistory = 12;
   List<String> searchHistory = [];
 
-  /// PR 文件「已读」标记（仅本地记录，不向服务端写入，符合 v1 只读）。
+  /// PR 文件「已读」标记（仅本地记录，不写入服务端）。
   /// key 为 `$server|$owner/$name#$number`。
   Map<String, List<String>> prViewedFiles = {};
 
   List<Repo>? repos;
   bool reposLoading = false;
   String? reposError;
+
+  /// 当前用户加入的组织（仓库 tab 的组织入口 / 组织页）。
+  List<Organization>? orgs;
+  bool orgsLoading = false;
+  String? orgsError;
 
   List<AppNotification>? notifications;
   bool notifsLoading = false;
@@ -81,8 +92,11 @@ class Session extends ChangeNotifier {
   Dio _makeDio(String srv, String tok, bool trust) {
     final f = debugMakeDio;
     if (f != null) return f(srv, tok, trust);
+    // 首次安装 / 退出登录后 server 为空；Dio 不接受相对 baseUrl，
+    // 这里用占位主机，等真正登录时再替换为真实服务器地址。
+    final base = srv.trim().isEmpty ? 'https://gitea.invalid' : srv.trim();
     final d = Dio(BaseOptions(
-      baseUrl: '$srv/api/v1',
+      baseUrl: '$base/api/v1',
       connectTimeout: const Duration(seconds: 15),
       sendTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(seconds: 45),
@@ -102,69 +116,164 @@ class Session extends ChangeNotifier {
     return d;
   }
 
+  static const Duration _secureTimeout = Duration(seconds: 3);
+
+  Future<void> _secureWrite(String key, String value) async {
+    try {
+      await _secure.write(key: key, value: value).timeout(_secureTimeout);
+    } catch (e) {
+      debugPrint('安全存储写入失败（$key）：$e');
+    }
+  }
+
+  Future<void> _secureDelete(String key) async {
+    try {
+      await _secure.delete(key: key).timeout(_secureTimeout);
+    } catch (e) {
+      debugPrint('安全存储删除失败（$key）：$e');
+    }
+  }
+
+  /// 启动流程：只读界面偏好与加密存储里的 Token，不信任任何本地缓存的“已登录”状态。
+  /// 没有 Token 停在登录页；有 Token 时调用服务器 `/user` 尝试自动登录，
+  /// 成功进首页，失败留在登录页并展示 [autoLoginError]。
   Future<void> init() async {
-    _prefs = await SharedPreferences.getInstance();
-    final p = _prefs!;
-    server = p.getString('server') ?? defaultServer;
-    trustSelf = p.getBool('trustSelf') ?? true;
-    allowHttp = p.getBool('allowHttp') ?? true;
-    themeMode = p.getString('themeMode') ?? 'system';
-    serverVersion = p.getString('serverVersion') ?? '';
-    recentRepos = _parseRecents(p.getString('recentRepos'));
-    searchHistory = _parseStringList(p.getString('searchHistory'), maxSearchHistory);
-    localReadNotifs = _parseIntSet(p.getString('localRead'));
-    prViewedFiles = _parsePrViewed(p.getString('prViewed'));
-    final cachedUser = p.getString('user');
-    if (cachedUser != null) {
-      try {
-        user = GiteaUser.fromJson(asMap(jsonDecode(cachedUser)));
-      } catch (_) {}
-    }
+    String? savedToken;
     try {
-      token = await _secure.read(key: 'token') ?? '';
-    } catch (_) {
-      token = '';
-    }
-    try {
-      accounts = _parseAccounts(await _secure.read(key: 'accounts'));
-    } catch (_) {
-      accounts = [];
-    }
-    _dio = _makeDio(server, token, trustSelf);
-    if (token.isNotEmpty) {
-      loggedIn = true;
       try {
-        final u = await api.me();
-        user = u;
-        serverVersion = await api.version();
-        await p.setString('user', jsonEncode(u.toJson()));
-        if (serverVersion.isNotEmpty) {
-          await p.setString('serverVersion', serverVersion);
-        }
-      } on ApiException catch (e) {
-        if (e.status == 401 || e.status == 403) {
-          loggedIn = false;
-          user = null;
-          token = '';
-          serverVersion = '';
-          try {
-            await _secure.delete(key: 'token');
-          } catch (_) {}
-          _dio = _makeDio(server, '', trustSelf);
-        }
-        // Other errors (offline, timeout) keep the cached login for offline use.
-      } catch (_) {}
+        _prefs = await SharedPreferences.getInstance()
+            .timeout(const Duration(seconds: 2));
+      } catch (e) {
+        _prefs = null;
+        debugPrint('初始化本地配置失败：$e');
+      }
+      final p = _prefs;
+      if (p != null) {
+        server = p.getString('server') ?? defaultServer;
+        trustSelf = p.getBool('trustSelf') ?? true;
+        allowHttp = p.getBool('allowHttp') ?? true;
+        themeMode = p.getString('themeMode') ?? 'system';
+        recentRepos = _parseRecents(p.getString('recentRepos'));
+        searchHistory = _parseStringList(
+          p.getString('searchHistory'),
+          maxSearchHistory,
+        );
+        localReadNotifs = _parseIntSet(p.getString('localRead'));
+        prViewedFiles = _parsePrViewed(p.getString('prViewed'));
+      }
+
+      // Token 只存在系统加密存储（flutter_secure_storage，Android 上由 Keystore 保护）。
+      try {
+        savedToken = await _secure.read(key: 'token').timeout(_secureTimeout);
+      } catch (e) {
+        debugPrint('读取安全存储失败：$e');
+        autoLoginError = '读取本地登录信息失败，请重新登录';
+      }
+      try {
+        accounts = _parseAccounts(
+          await _secure.read(key: 'accounts').timeout(_secureTimeout),
+        );
+      } catch (_) {
+        accounts = [];
+      }
+      _dio = _makeDio(server, '', trustSelf);
+      // 有保存的 Token 时在启动页内完成自动登录：成功直接进首页，失败进登录页报错。
+      // `/user` 请求带超时，不会无限卡在启动页。
+      if (savedToken != null && savedToken.isNotEmpty) {
+        await _autoLogin(savedToken);
+      }
+    } catch (e) {
+      debugPrint('初始化失败：$e');
+    } finally {
+      ready = true;
+      autoLoggingIn = false;
+      _dio ??= _makeDio(server, token, trustSelf);
+      notifyListeners();
     }
-    if (loggedIn && token.isNotEmpty && user != null) {
-      await _rememberCurrentAccount();
-    }
-    ready = true;
+  }
+
+  /// 用已保存的 Token 向服务器确认身份；只有 `/user` 成功才算已登录。
+  Future<void> _autoLogin(String savedToken) async {
+    autoLoggingIn = true;
+    autoLoginError = null;
     notifyListeners();
-    if (loggedIn) {
+    final d = _makeDio(server, savedToken, trustSelf);
+    try {
+      final r = await d
+          .get('/user')
+          .timeout(const Duration(seconds: 10));
+      final u = GiteaUser.fromJson(asMap(r.data));
+      token = savedToken;
+      _dio = d;
+      user = u;
+      serverVersion = '';
+      try {
+        serverVersion = await api.version()
+            .timeout(const Duration(seconds: 5));
+      } catch (_) {}
+      loggedIn = true;
+      autoLoginError = null;
+      final p = _prefs;
+      if (p != null) {
+        await p.setString('server', server);
+        await p.setBool('trustSelf', trustSelf);
+        await p.setBool('allowHttp', allowHttp);
+        await p.setString('user', jsonEncode(u.toJson()));
+        await p.setString('serverVersion', serverVersion);
+      }
+      await _rememberCurrentAccount();
+      notifyListeners();
       unawaited(refreshRepos(silent: true));
+      unawaited(refreshOrgs());
       unawaited(refreshNotifications());
       unawaited(refreshTodos());
+    } on DioException catch (e) {
+      final err = mapDioError(e);
+      token = '';
+      user = null;
+      loggedIn = false;
+      _dio = _makeDio(server, '', trustSelf);
+      if (err.status == 401 || err.status == 403) {
+        await _secureDelete('token');
+        autoLoginError = '保存的登录已失效，请重新登录';
+      } else {
+        autoLoginError = '自动登录失败：${err.message}';
+      }
+    } on TimeoutException {
+      token = '';
+      user = null;
+      loggedIn = false;
+      _dio = _makeDio(server, '', trustSelf);
+      autoLoginError = '自动登录超时，请检查网络后重试';
+    } catch (e) {
+      token = '';
+      user = null;
+      loggedIn = false;
+      _dio = _makeDio(server, '', trustSelf);
+      autoLoginError = '自动登录失败：$e';
+    } finally {
+      autoLoggingIn = false;
+      notifyListeners();
     }
+  }
+
+  /// 登录页「重试」：重新读取已保存的 Token 再尝试自动登录。
+  Future<void> retryAutoLogin() async {
+    if (autoLoggingIn) return;
+    String? savedToken;
+    try {
+      savedToken = await _secure.read(key: 'token').timeout(_secureTimeout);
+    } catch (e) {
+      autoLoginError = '读取本地登录信息失败，请重新登录';
+      notifyListeners();
+      return;
+    }
+    if (savedToken == null || savedToken.isEmpty) {
+      autoLoginError = '没有可用的已保存登录，请重新登录';
+      notifyListeners();
+      return;
+    }
+    await _autoLogin(savedToken);
   }
 
   Future<void> login({
@@ -236,7 +345,9 @@ class Session extends ChangeNotifier {
     }
     loggedIn = true;
     repos = null;
+    orgs = null;
     reposError = null;
+    orgsError = null;
     notifications = null;
     notifsError = null;
     todos = null;
@@ -245,9 +356,7 @@ class Session extends ChangeNotifier {
     localReadNotifs = {};
     prViewedFiles = {};
 
-    try {
-      await _secure.write(key: 'token', value: token);
-    } catch (_) {}
+    await _secureWrite('token', token);
     final p = _prefs;
     if (p != null) {
       await p.setString('server', server);
@@ -259,9 +368,11 @@ class Session extends ChangeNotifier {
       await p.remove('localRead');
       await p.remove('prViewed');
     }
+    autoLoginError = null;
     await _rememberCurrentAccount();
     notifyListeners();
     unawaited(refreshRepos(silent: true));
+    unawaited(refreshOrgs());
     unawaited(refreshNotifications());
     unawaited(refreshTodos());
   }
@@ -279,7 +390,9 @@ class Session extends ChangeNotifier {
     token = '';
     serverVersion = '';
     repos = null;
+    orgs = null;
     reposError = null;
+    orgsError = null;
     notifications = null;
     notifsError = null;
     todos = null;
@@ -287,9 +400,7 @@ class Session extends ChangeNotifier {
     localReadNotifs = {};
     prViewedFiles = {};
     recentRepos = [];
-    try {
-      await _secure.delete(key: 'token');
-    } catch (_) {}
+    await _secureDelete('token');
     final p = _prefs;
     if (p != null) {
       await p.remove('user');
@@ -333,7 +444,9 @@ class Session extends ChangeNotifier {
     activeAccountId = acc.id;
     loggedIn = true;
     repos = null;
+    orgs = null;
     reposError = null;
+    orgsError = null;
     notifications = null;
     notifsError = null;
     todos = null;
@@ -346,9 +459,7 @@ class Session extends ChangeNotifier {
     } catch (_) {
       serverVersion = '';
     }
-    try {
-      await _secure.write(key: 'token', value: token);
-    } catch (_) {}
+    await _secureWrite('token', token);
     final p = _prefs;
     if (p != null) {
       await p.setString('server', server);
@@ -369,6 +480,7 @@ class Session extends ChangeNotifier {
     await _saveAccounts();
     notifyListeners();
     unawaited(refreshRepos(silent: true));
+    unawaited(refreshOrgs());
     unawaited(refreshNotifications());
     unawaited(refreshTodos());
   }
@@ -402,12 +514,10 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _saveAccounts() async {
-    try {
-      await _secure.write(
-        key: 'accounts',
-        value: jsonEncode(accounts.map((a) => a.toJson()).toList()),
-      );
-    } catch (_) {}
+    await _secureWrite(
+      'accounts',
+      jsonEncode(accounts.map((a) => a.toJson()).toList()),
+    );
   }
 
   List<SavedAccount> _parseAccounts(String? raw) {
@@ -507,12 +617,32 @@ class Session extends ChangeNotifier {
           (b.updatedAt ?? DateTime(1970)).compareTo(a.updatedAt ?? DateTime(1970)));
       repos = list;
       reposError = null;
+      orgsError = null;
     } on ApiException catch (e) {
       reposError = e.message;
     } catch (e) {
       reposError = '加载仓库失败：$e';
     }
     reposLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> refreshOrgs() async {
+    if (!loggedIn || orgsLoading) return;
+    orgsLoading = true;
+    orgsError = null;
+    notifyListeners();
+    try {
+      final list = await api.userOrgs();
+      list.sort((a, b) => a.login.toLowerCase().compareTo(b.login.toLowerCase()));
+      orgs = list;
+      orgsError = null;
+    } on ApiException catch (e) {
+      orgsError = e.message;
+    } catch (e) {
+      orgsError = '加载组织失败：$e';
+    }
+    orgsLoading = false;
     notifyListeners();
   }
 

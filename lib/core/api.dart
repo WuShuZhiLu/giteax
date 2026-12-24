@@ -110,7 +110,7 @@ class GiteaApi {
     }
   }
 
-  /// 清空只读响应缓存（用于下拉刷新）。
+  /// 清空响应缓存（用于下拉刷新）。
   void invalidate() => s.cache.clear();
 
   String _cacheKey(String path, Map<String, dynamic>? query, ResponseType? rt) {
@@ -236,6 +236,33 @@ class GiteaApi {
       // Organization listing is best-effort; keep whatever /user/repos returned.
     }
     return map.values.toList();
+  }
+
+  /// 当前用户加入的组织列表（`GET /user/orgs`）。
+  Future<List<Organization>> userOrgs() async {
+    final raw = await _collect('/user/orgs', limit: 50, maxPages: 4);
+    return raw
+        .map((e) => Organization.fromJson(asMap(e)))
+        .where((o) => o.login.isNotEmpty)
+        .toList();
+  }
+
+  /// 组织资料（`GET /orgs/{org}`）。
+  Future<Organization> org(String name) async =>
+      Organization.fromJson(asMap(await _get('/orgs/${_seg(name)}', cache: true)));
+
+  /// 组织下的仓库（`GET /orgs/{org}/repos`）。
+  Future<List<Repo>> orgRepos(String name) async {
+    final raw = await _collect(
+      '/orgs/${_seg(name)}/repos',
+      limit: 50,
+      maxPages: 8,
+      cache: true,
+    );
+    return raw
+        .map((e) => Repo.fromJson(asMap(e)))
+        .where((r) => r.fullName.isNotEmpty)
+        .toList();
   }
 
   Future<List<Repo>> searchRepos(String q) async {

@@ -47,6 +47,35 @@ class GiteaUser {
   String get displayName => fullName.isNotEmpty ? fullName : login;
 }
 
+class Organization {
+  const Organization({
+    required this.login,
+    required this.fullName,
+    required this.avatarUrl,
+    required this.description,
+    required this.website,
+    required this.location,
+  });
+
+  final String login;
+  final String fullName;
+  final String avatarUrl;
+  final String description;
+  final String website;
+  final String location;
+
+  factory Organization.fromJson(Map<String, dynamic> j) => Organization(
+        login: _s(j['username'] ?? j['login'] ?? j['name']),
+        fullName: _s(j['full_name']),
+        avatarUrl: _s(j['avatar_url']),
+        description: _s(j['description']),
+        website: _s(j['website']),
+        location: _s(j['location']),
+      );
+
+  String get displayName => fullName.isNotEmpty ? fullName : login;
+}
+
 class Repo {
   const Repo({
     required this.id,
