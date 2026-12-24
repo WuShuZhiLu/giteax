@@ -85,6 +85,14 @@ class Session extends ChangeNotifier {
   bool todosLoading = false;
   String? todosError;
 
+  /// 待我评审的开放 PR（首页，仅在有人协作时出现）。
+  List<Issue>? reviewRequests;
+  bool reviewRequestsLoading = false;
+
+  /// 我的仓库默认分支上检查失败的最近提交（首页 CI 失败）。
+  List<CiFailure>? ciFailures;
+  bool ciFailuresLoading = false;
+
   Dio get dio => _dio!;
 
   @visibleForTesting
@@ -375,6 +383,8 @@ class Session extends ChangeNotifier {
     notifsError = null;
     todos = null;
     todosError = null;
+    reviewRequests = null;
+    ciFailures = null;
     recentRepos = [];
     localReadNotifs = {};
     prViewedFiles = {};
@@ -480,6 +490,8 @@ class Session extends ChangeNotifier {
     notifsError = null;
     todos = null;
     todosError = null;
+    reviewRequests = null;
+    ciFailures = null;
     recentRepos = [];
     localReadNotifs = {};
     prViewedFiles = {};
@@ -737,6 +749,113 @@ class Session extends ChangeNotifier {
     }
     todosLoading = false;
     notifyListeners();
+  }
+
+  /// 汇总「待我评审」：遍历最近 / 我的仓库（最多 8 个）的开放 PR，
+  /// 找出 requested_reviewers 包含当前用户的条目。单人部署通常为空，首页自动隐藏。
+  Future<void> refreshReviewRequests() async {
+    if (!loggedIn || reviewRequestsLoading) return;
+    reviewRequestsLoading = true;
+    notifyListeners();
+    final login = (user?.login ?? '').toLowerCase();
+    final seen = <String>{};
+    final sources = <Repo>[];
+    for (final r in [...?repos, ...recentRepos]) {
+      if (r.fullName.isEmpty || !seen.add(r.fullName)) continue;
+      sources.add(r);
+      if (sources.length >= 8) break;
+    }
+    final out = <Issue>[];
+    try {
+      for (final r in sources) {
+        if (login.isEmpty) break;
+        try {
+          final pulls = await api.pulls(r.owner, r.name, state: 'open', limit: 30);
+          for (final p in pulls) {
+            if (!p.requestedReviewers.any((e) => e.toLowerCase() == login)) {
+              continue;
+            }
+            out.add(Issue(
+              number: p.number,
+              title: p.title,
+              body: '',
+              state: p.state,
+              userLogin: p.userLogin,
+              userAvatar: p.userAvatar,
+              labels: p.labels,
+              comments: p.comments,
+              createdAt: p.createdAt,
+              updatedAt: p.updatedAt,
+              closedAt: null,
+              isPull: true,
+              repoFullName: r.fullName,
+            ));
+          }
+        } catch (_) {
+          // 单个仓库不可访问 / 不支持时跳过。
+        }
+      }
+      out.sort((a, b) =>
+          (b.updatedAt ?? DateTime(1970)).compareTo(a.updatedAt ?? DateTime(1970)));
+      reviewRequests = out;
+    } finally {
+      reviewRequestsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// 汇总「CI 失败」：检查最近 / 我的仓库（最多 6 个）默认分支最新提交的合并状态。
+  Future<void> refreshCiFailures() async {
+    if (!loggedIn || ciFailuresLoading) return;
+    if (!capabilities.supports(Cap.commitStatus)) {
+      ciFailures = const [];
+      notifyListeners();
+      return;
+    }
+    ciFailuresLoading = true;
+    notifyListeners();
+    final seen = <String>{};
+    final sources = <Repo>[];
+    for (final r in [...?repos, ...recentRepos]) {
+      if (r.fullName.isEmpty || !seen.add(r.fullName)) continue;
+      sources.add(r);
+      if (sources.length >= 6) break;
+    }
+    final out = <CiFailure>[];
+    try {
+      outer:
+      for (final r in sources) {
+        try {
+          final commits =
+              await api.commits(r.owner, r.name, ref: r.defaultBranch, limit: 1);
+          if (commits.isEmpty) continue;
+          final c = commits.first;
+          final st = await api.commitStatus(r.owner, r.name, c.sha);
+          if (st == null || !st.hasAny) continue;
+          final state = st.effectiveState;
+          if (state == 'failure' || state == 'error') {
+            out.add(CiFailure(
+              owner: r.owner,
+              repo: r.name,
+              repoFullName: r.fullName,
+              sha: c.sha,
+              title: c.title,
+              state: state,
+              date: c.date,
+            ));
+          }
+        } on ApiException catch (e) {
+          if (e.unsupported) {
+            capabilities.markUnsupported(Cap.commitStatus);
+            break outer;
+          }
+        } catch (_) {}
+      }
+      ciFailures = out;
+    } finally {
+      ciFailuresLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> markRead(AppNotification n) async {

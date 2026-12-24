@@ -432,9 +432,10 @@ class _RepoPageState extends ConsumerState<RepoPage> {
             key: const ValueKey('repo-more'),
             tooltip: t('common.more'),
             onSelected: (v) {
-              if (v == 'actions') {
-                context.push('/repo/${widget.owner}/${widget.name}/actions');
-              }
+              final base = '/repo/${widget.owner}/${widget.name}';
+              if (v == 'actions') context.push('$base/actions');
+              if (v == 'releases') context.push('$base/releases');
+              if (v == 'wiki') context.push('$base/wiki');
             },
             itemBuilder: (_) => [
               PopupMenuItem(
@@ -444,6 +445,26 @@ class _RepoPageState extends ConsumerState<RepoPage> {
                     Icon(Icons.play_circle_outline, size: 18, color: c.muted),
                     const SizedBox(width: 10),
                     Text(t('actions.title')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'releases',
+                child: Row(
+                  children: [
+                    Icon(Icons.new_releases_outlined, size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Text(t('releases.title')),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'wiki',
+                child: Row(
+                  children: [
+                    Icon(Icons.menu_book_outlined, size: 18, color: c.muted),
+                    const SizedBox(width: 10),
+                    Text(t('wiki.title')),
                   ],
                 ),
               ),

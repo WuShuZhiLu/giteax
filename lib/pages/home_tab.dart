@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +30,27 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       if (s.repos == null && !s.reposLoading) s.refreshRepos(silent: true);
       if (s.notifications == null && !s.notifsLoading) s.refreshNotifications();
       if (s.todos == null && !s.todosLoading) s.refreshTodos();
+      _loadHomeExtras();
     });
+  }
+
+  /// 等仓库列表加载完成后，再汇总「待我评审」与「CI 失败」。
+  Future<void> _loadHomeExtras() async {
+    final s = ref.read(sessionProvider);
+    if (s.repos == null && !s.reposLoading) {
+      await s.refreshRepos(silent: true);
+    }
+    var tries = 0;
+    while (s.reposLoading && tries++ < 40) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    if (!mounted || !s.loggedIn) return;
+    if (s.reviewRequests == null && !s.reviewRequestsLoading) {
+      unawaited(s.refreshReviewRequests());
+    }
+    if (s.ciFailures == null && !s.ciFailuresLoading) {
+      unawaited(s.refreshCiFailures());
+    }
   }
 
   @override
@@ -46,12 +68,16 @@ class _HomeTabState extends ConsumerState<HomeTab> {
             .take(5)
             .toList();
         final todos = (s.todos ?? const <Issue>[]).take(5).toList();
+        final reviewReqs = (s.reviewRequests ?? const <Issue>[]).take(5).toList();
+        final ciFails = (s.ciFailures ?? const <CiFailure>[]).take(5).toList();
         return RefreshIndicator(
           onRefresh: () async {
             await Future.wait([
               s.refreshRepos(silent: true),
               s.refreshNotifications(),
               s.refreshTodos(),
+              s.refreshReviewRequests(),
+              s.refreshCiFailures(),
             ]);
           },
           child: ListView(
@@ -127,6 +153,31 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     ],
                   ),
                 ),
+              ],
+              // 协作活动区块：单人部署没有待评审 / 检查失败时自动隐藏。
+              if (reviewReqs.isNotEmpty) ...[
+                SectionHeader(
+                  t('tabs.home.reviewRequests'),
+                  trailing: Text(
+                    t('tabs.home.todoCount', {
+                      'count': s.reviewRequests?.length ?? reviewReqs.length,
+                    }),
+                    style: TextStyle(fontSize: 11, color: c.faint),
+                  ),
+                ),
+                ...reviewReqs.map((i) => _TodoRow(issue: i)),
+              ],
+              if (ciFails.isNotEmpty) ...[
+                SectionHeader(
+                  t('tabs.home.ciFailures'),
+                  trailing: Text(
+                    t('tabs.home.todoCount', {
+                      'count': s.ciFailures?.length ?? ciFails.length,
+                    }),
+                    style: TextStyle(fontSize: 11, color: c.faint),
+                  ),
+                ),
+                ...ciFails.map((f) => _CiFailureRow(failure: f)),
               ],
               SectionHeader(
                 t('tabs.home.pendingNotifs'),
@@ -279,7 +330,6 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     child: Text(t('tabs.home.viewAllRepos')),
                   ),
                 ),
-              InfoNote(t('tabs.home.binaryPlaceholder')),
             ],
           ),
         );
@@ -357,6 +407,53 @@ class _RecentCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CiFailureRow extends StatelessWidget {
+  const _CiFailureRow({required this.failure});
+
+  final CiFailure failure;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    return CardBox(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: () => context.push(commitRoute(failure.owner, failure.repo, failure.sha)),
+      child: Row(
+        children: [
+          Icon(Icons.cancel_outlined, size: 16, color: c.red),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  failure.title.isEmpty ? failure.shortSha : failure.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  t('tabs.home.ciMeta', {
+                    'repo': failure.repoFullName,
+                    'sha': failure.shortSha,
+                    'time': timeAgo(failure.date),
+                  }),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, size: 16, color: c.faint),
+        ],
       ),
     );
   }

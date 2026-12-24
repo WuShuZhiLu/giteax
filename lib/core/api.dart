@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 import 'l10n.dart';
@@ -980,6 +982,75 @@ class GiteaApi {
   /// 取消运行（`POST /repos/{o}/{r}/actions/runs/{runId}/cancel`）。
   Future<void> cancelActionRun(String o, String r, int runId) async {
     await _request(() => _d.post('${_repo(o, r)}/actions/runs/$runId/cancel'));
+  }
+
+  /// 发布列表（`GET /repos/{o}/{r}/releases`）。
+  Future<List<Release>> releases(String o, String r) async {
+    final raw = await _collect('${_repo(o, r)}/releases', limit: 50, maxPages: 4);
+    return raw
+        .map((e) => Release.fromJson(asMap(e)))
+        .where((r) => r.tagName.isNotEmpty || r.displayTitle.isNotEmpty)
+        .toList();
+  }
+
+  /// 标签及其指向的提交（`GET /repos/{o}/{r}/tags`）。
+  Future<List<TagEntry>> tagEntries(String o, String r) async {
+    final raw = await _collect(
+      '${_repo(o, r)}/tags',
+      limit: 50,
+      maxPages: 3,
+      cache: true,
+    );
+    return raw
+        .map((e) => TagEntry.fromJson(asMap(e)))
+        .where((e) => e.name.isNotEmpty)
+        .toList();
+  }
+
+  /// Wiki 页面列表（`GET /repos/{o}/{r}/wiki/pages`）；接口缺失抛 unsupported。
+  Future<List<WikiPage>> wikiPages(String o, String r) async {
+    final d = await _get('${_repo(o, r)}/wiki/pages');
+    final raw = d is List ? d : (d is Map && d['pages'] is List ? d['pages'] as List : null);
+    if (raw == null) throw ApiException(t('core.apiRequestFailed', {'e': 'invalid wiki response'}));
+    final seen = <String>{};
+    final out = <WikiPage>[];
+    for (final e in raw) {
+      final p = e is String
+          ? WikiPage(title: e, name: e, htmlUrl: '')
+          : WikiPage.fromJson(asMap(e));
+      if (p.name.isEmpty || !seen.add(p.name)) continue;
+      out.add(p);
+    }
+    return out;
+  }
+
+  /// Wiki 页面内容（`GET /repos/{o}/{r}/wiki/page/{name}`）；接口缺失抛 unsupported。
+  Future<String> wikiPageContent(String o, String r, String page) async {
+    final d = await _get('${_repo(o, r)}/wiki/page/${_seg(page)}');
+    if (d is String) return d;
+    if (d is Map) {
+      var content = d['content'];
+      if (content is String) {
+        final enc = '${d['encoding'] ?? ''}'.toLowerCase();
+        if (enc == 'base64') {
+          try {
+            return _decodeUtf8(content);
+          } catch (_) {}
+        }
+        return content;
+      }
+      if (d['content_base64'] is String) {
+        try {
+          return _decodeUtf8(d['content_base64'] as String);
+        } catch (_) {}
+      }
+    }
+    return '';
+  }
+
+  String _decodeUtf8(String b64) {
+    final clean = b64.replaceAll(RegExp(r'\s'), '');
+    return utf8.decode(base64Decode(clean), allowMalformed: true);
   }
 
   Future<List<AppNotification>> notifications() async {

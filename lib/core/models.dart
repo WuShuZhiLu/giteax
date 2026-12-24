@@ -552,15 +552,16 @@ class Issue {
 }
 
 /// 从 `assignees` 数组（或旧版单个 `assignee`）提取登录名列表。
-List<String> _logins(Map<String, dynamic> j) {
+/// [key] 可指定其他用户数组字段（如 `requested_reviewers`）。
+List<String> _logins(Map<String, dynamic> j, {String key = 'assignees'}) {
   final out = <String>[];
-  if (j['assignees'] is List) {
-    for (final e in j['assignees'] as List) {
+  if (j[key] is List) {
+    for (final e in j[key] as List) {
       final login = _s(asMap(e)['login']);
       if (login.isNotEmpty && !out.contains(login)) out.add(login);
     }
   }
-  if (out.isEmpty) {
+  if (out.isEmpty && key == 'assignees') {
     final single = _s(asMap(j['assignee'])['login']);
     if (single.isNotEmpty) out.add(single);
   }
@@ -594,6 +595,7 @@ class Pull {
     this.mergeable = true,
     this.headSha = '',
     this.baseSha = '',
+    this.requestedReviewers = const [],
   });
   final int number;
   final String title;
@@ -624,6 +626,9 @@ class Pull {
   final bool mergeable;
   final String headSha;
   final String baseSha;
+
+  /// 被请求评审的登录名列表（`requested_reviewers`）。
+  final List<String> requestedReviewers;
 
   factory Pull.fromJson(Map<String, dynamic> j) {
     final u = asMap(j['user']);
@@ -666,6 +671,7 @@ class Pull {
       mergeable: j['mergeable'] == null ? true : _b(j['mergeable']),
       headSha: _s(head['sha']),
       baseSha: _s(base['sha']),
+      requestedReviewers: _logins(j, key: 'requested_reviewers'),
     );
   }
 }
@@ -1092,6 +1098,132 @@ List<BlameLine> parseBlame(dynamic d) {
     ));
   }
   return out;
+}
+
+class ReleaseAsset {
+  const ReleaseAsset({
+    required this.id,
+    required this.name,
+    required this.size,
+    required this.downloadCount,
+    required this.url,
+  });
+  final int id;
+  final String name;
+  final int size;
+  final int downloadCount;
+  final String url;
+
+  factory ReleaseAsset.fromJson(Map<String, dynamic> j) => ReleaseAsset(
+        id: _i(j['id']),
+        name: _s(j['name']),
+        size: _i(j['size']),
+        downloadCount: _i(j['download_count']),
+        url: _s(j['browser_download_url'] ?? j['url']),
+      );
+}
+
+class Release {
+  const Release({
+    required this.id,
+    required this.tagName,
+    required this.name,
+    required this.body,
+    required this.draft,
+    required this.prerelease,
+    required this.createdAt,
+    required this.publishedAt,
+    required this.authorLogin,
+    required this.authorAvatar,
+    required this.assets,
+    required this.htmlUrl,
+  });
+  final int id;
+  final String tagName;
+  final String name;
+  final String body;
+  final bool draft;
+  final bool prerelease;
+  final DateTime? createdAt;
+  final DateTime? publishedAt;
+  final String authorLogin;
+  final String authorAvatar;
+  final List<ReleaseAsset> assets;
+  final String htmlUrl;
+
+  String get displayTitle => name.isNotEmpty ? name : tagName;
+
+  factory Release.fromJson(Map<String, dynamic> j) {
+    final author = asMap(j['author']);
+    final rawAssets = j['assets'];
+    return Release(
+      id: _i(j['id']),
+      tagName: _s(j['tag_name']),
+      name: _s(j['name']),
+      body: _s(j['body']),
+      draft: _b(j['draft']),
+      prerelease: _b(j['prerelease']),
+      createdAt: _dt(j['created_at']),
+      publishedAt: _dt(j['published_at']),
+      authorLogin: _s(author['login']),
+      authorAvatar: _s(author['avatar_url']),
+      assets: rawAssets is List
+          ? rawAssets.map((e) => ReleaseAsset.fromJson(asMap(e))).toList()
+          : const [],
+      htmlUrl: _s(j['html_url']),
+    );
+  }
+}
+
+class TagEntry {
+  const TagEntry({required this.name, required this.sha, required this.message});
+  final String name;
+  final String sha;
+  final String message;
+
+  factory TagEntry.fromJson(Map<String, dynamic> j) {
+    final commit = asMap(j['commit']);
+    return TagEntry(
+      name: _s(j['name']),
+      sha: _s(commit['sha'] ?? j['sha']),
+      message: _s(commit['message']),
+    );
+  }
+}
+
+class WikiPage {
+  const WikiPage({required this.title, required this.name, required this.htmlUrl});
+  final String title;
+  final String name;
+  final String htmlUrl;
+
+  factory WikiPage.fromJson(Map<String, dynamic> j) {
+    final title = _s(j['title'] ?? j['page_name'] ?? j['name']);
+    final name = _s(j['page_name'] ?? j['name'] ?? title);
+    return WikiPage(title: title, name: name, htmlUrl: _s(j['html_url']));
+  }
+}
+
+/// 首页「CI 失败」条目：仓库默认分支最新提交的检查失败。
+class CiFailure {
+  const CiFailure({
+    required this.owner,
+    required this.repo,
+    required this.repoFullName,
+    required this.sha,
+    required this.title,
+    required this.state,
+    required this.date,
+  });
+  final String owner;
+  final String repo;
+  final String repoFullName;
+  final String sha;
+  final String title;
+  final String state;
+  final DateTime? date;
+
+  String get shortSha => sha.length > 7 ? sha.substring(0, 7) : sha;
 }
 
 class AppNotification {

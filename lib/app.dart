@@ -15,9 +15,11 @@ import 'pages/login_page.dart';
 import 'pages/new_issue_page.dart';
 import 'pages/org_page.dart';
 import 'pages/pr_page.dart';
+import 'pages/releases_page.dart';
 import 'pages/repo_page.dart';
 import 'pages/root_shell.dart';
 import 'pages/tree_page.dart';
+import 'pages/wiki_pages.dart';
 
 GoRouter buildRouter(Session s) {
   return GoRouter(
@@ -74,6 +76,20 @@ GoRouter buildRouter(Session s) {
       GoRoute(
         path: '/repo/:owner/:name/actions',
         builder: (c, st) => ActionsPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/releases',
+        builder: (c, st) => ReleasesPage(
+          owner: st.pathParameters['owner']!,
+          name: st.pathParameters['name']!,
+        ),
+      ),
+      GoRoute(
+        path: '/repo/:owner/:name/wiki',
+        builder: (c, st) => WikiPagesPage(
           owner: st.pathParameters['owner']!,
           name: st.pathParameters['name']!,
         ),
