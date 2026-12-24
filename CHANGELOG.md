@@ -189,8 +189,9 @@
 
 **持续集成**
 
-- 新增 GitHub Actions 工作流 `.github/workflows/ci.yml`：`analyze-test` 执行 `flutter pub get`、`flutter analyze`、`flutter test`；`build-apk` 在 JDK 17 + Gradle 缓存下构建 debug APK 并上传产物（`2ed534f`）
-- 新增 Gitea Actions 工作流 `.gitea/workflows/ci.yml`：使用国内镜像源（`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` 环境变量，并在步骤内执行 `tool/flutter-mirror.sh` 切换 Gradle wrapper 与 Maven 仓库镜像）完成依赖安装、静态检查与测试；Gitea 侧的 `actions/cache` 兼容性因 runner 而异，默认关闭 Flutter SDK 缓存（`2ed534f`）
+- 新增 GitHub / Gitea 各一套分离的 CI 工作流：`test.yml` 在 PR 时自动执行 `flutter pub get`、`flutter analyze`、`flutter test`，其余时候手动触发；`build.yml` 在推送 `v*` 标签时自动构建 release APK 并创建 Release（附带 APK 与 `CHANGELOG.md` 版本说明），手动触发仅构建、不发布（`7ae4074`）
+- Gitea 工作流使用国内镜像源（`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` 环境变量，并在步骤内执行 `tool/flutter-mirror.sh` 切换 Gradle wrapper 与 Maven 仓库镜像）；Gitea 侧 `actions/cache` 兼容性因 runner 而异，默认关闭 Flutter SDK 缓存（`7ae4074`）
+- 新增 `tool/extract-changelog.sh`，按 tag 从 `CHANGELOG.md` 提取版本段落，供 GitHub / Gitea 的 Release 步骤共用（`7ae4074`）
 
 ### 优化
 

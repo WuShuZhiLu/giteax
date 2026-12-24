@@ -189,8 +189,9 @@ Format:
 
 **Continuous integration**
 
-- Added the GitHub Actions workflow `.github/workflows/ci.yml`: `analyze-test` runs `flutter pub get`, `flutter analyze` and `flutter test`; `build-apk` builds a debug APK with JDK 17 and Gradle caching and uploads the artifact (`2ed534f`)
-- Added the Gitea Actions workflow `.gitea/workflows/ci.yml`: uses domestic mirrors (`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` environment variables and runs `tool/flutter-mirror.sh` in a step to switch the Gradle wrapper and Maven repositories) for dependency install, analysis and tests; Flutter SDK caching is off by default because `actions/cache` support varies across Gitea runners (`2ed534f`)
+- Added separate CI workflows for GitHub and Gitea: `test.yml` runs `flutter pub get`, `flutter analyze` and `flutter test` automatically on pull requests and on manual dispatch otherwise; `build.yml` builds a release APK on `v*` tag pushes and creates a Release with the APK and notes from `CHANGELOG.md`, while manual dispatch only builds without releasing (`7ae4074`)
+- Gitea workflows use domestic mirrors (`PUB_HOSTED_URL` / `FLUTTER_STORAGE_BASE_URL` environment variables and run `tool/flutter-mirror.sh` in a step to switch the Gradle wrapper and Maven repositories); Flutter SDK caching is off by default because `actions/cache` support varies across Gitea runners (`7ae4074`)
+- Added `tool/extract-changelog.sh` to extract the version section for a tag from `CHANGELOG.md`, shared by the GitHub and Gitea release steps (`7ae4074`)
 
 ### Improved
 
