@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/links.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
+import 'image_viewer.dart';
 
 class MarkdownView extends ConsumerWidget {
   const MarkdownView({
@@ -166,13 +167,21 @@ class MarkdownView extends ConsumerWidget {
         final headers =
             (resolved?.withAuth ?? false) ? session.authHeaders : null;
         final url = (resolved?.url ?? uri).toString();
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
-            url,
+        return GestureDetector(
+          onTap: () => showImagePreview(
+            context,
+            url: url,
             headers: headers,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => _brokenImage(context, alt),
+            alt: alt ?? '',
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.network(
+              url,
+              headers: headers,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => _brokenImage(context, alt),
+            ),
           ),
         );
       },

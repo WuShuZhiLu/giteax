@@ -1,0 +1,131 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../core/theme.dart';
+
+/// 全屏图片查看器：支持双指缩放与拖动，顶部显示说明与关闭按钮。
+class ImagePreviewDialog extends StatelessWidget {
+  const ImagePreviewDialog({
+    super.key,
+    this.url,
+    this.bytes,
+    this.headers,
+    this.alt = '',
+  });
+
+  final String? url;
+  final Uint8List? bytes;
+  final Map<String, String>? headers;
+  final String alt;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    Widget fallback(BuildContext _, Object error, StackTrace? stack) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.broken_image_outlined, size: 36, color: c.faint),
+            const SizedBox(height: 8),
+            Text(
+              alt.isEmpty ? '图片加载失败' : '图片加载失败：$alt',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: c.muted),
+            ),
+          ],
+        );
+    final Widget image;
+    if (bytes != null) {
+      image = Image.memory(
+        bytes!,
+        fit: BoxFit.contain,
+        errorBuilder: fallback,
+      );
+    } else if (url != null && url!.isNotEmpty) {
+      image = Image.network(
+        url!,
+        headers: headers,
+        fit: BoxFit.contain,
+        loadingBuilder: (ctx, child, progress) => progress == null
+            ? child
+            : const Center(
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white70),
+                ),
+              ),
+        errorBuilder: fallback,
+      );
+    } else {
+      image = const SizedBox.shrink();
+    }
+    return Dialog.fullscreen(
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: InteractiveViewer(
+              minScale: 1,
+              maxScale: 5,
+              child: Center(child: image),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.35),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 16),
+                        child: Text(
+                          alt.isEmpty ? '图片预览' : alt,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '关闭',
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> showImagePreview(
+  BuildContext context, {
+  String? url,
+  Uint8List? bytes,
+  Map<String, String>? headers,
+  String alt = '',
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (_) => ImagePreviewDialog(
+      url: url,
+      bytes: bytes,
+      headers: headers,
+      alt: alt,
+    ),
+  );
+}

@@ -9,6 +9,7 @@ import '../core/theme.dart';
 import '../core/util.dart';
 import '../widgets/code_view.dart';
 import '../widgets/common.dart';
+import '../widgets/image_viewer.dart';
 import '../widgets/markdown_view.dart';
 
 class FilePage extends ConsumerStatefulWidget {
@@ -122,15 +123,16 @@ class _FilePageState extends ConsumerState<FilePage> {
     );
 
     if (f.isImage) {
-      Widget img;
+      final s = ref.read(sessionProvider);
+      final url = s.api.rawUrl(widget.owner, widget.name, widget.path, ref: widget.ref);
+      final headers = s.authHeaders;
+      final Widget img;
       if (f.bytes != null) {
         img = Image.memory(f.bytes!, fit: BoxFit.contain);
       } else {
-        final s = ref.read(sessionProvider);
-        final url = s.api.rawUrl(widget.owner, widget.name, widget.path, ref: widget.ref);
         img = Image.network(
           url,
-          headers: s.authHeaders,
+          headers: headers,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => Padding(
             padding: const EdgeInsets.all(24),
@@ -146,7 +148,32 @@ class _FilePageState extends ConsumerState<FilePage> {
           const SizedBox(height: 10),
           CardBox(
             padding: const EdgeInsets.all(10),
-            child: Center(child: img),
+            child: Center(
+              child: GestureDetector(
+                onTap: () => showImagePreview(
+                  context,
+                  url: f.bytes == null ? url : null,
+                  bytes: f.bytes,
+                  headers: f.bytes == null ? headers : null,
+                  alt: widget.path.split('/').last,
+                ),
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    img,
+                    Container(
+                      margin: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Icon(Icons.zoom_in, size: 16, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       );

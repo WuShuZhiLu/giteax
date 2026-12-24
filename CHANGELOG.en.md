@@ -97,6 +97,12 @@ Format:
 - Toggling "Trust self-signed certificates / Allow HTTP" on the Me tab now writes back to the active saved account so settings survive account switches; the logout confirmation now states that the current account is removed while other saved accounts are kept (`b64e918`)
 - Added `accounts_test`: covers model JSON round-trip, switch success/failure, account removal, toggle write-back, Me tab switching / add-account entry, and login page account switching (`b64e918`)
 
+**Account switching experience**
+
+- Switching accounts on the Me tab and login page now shows "Verifying and switching…" plus an inline spinner on the target row, dims and disables other rows, and ignores repeated taps while a switch is in flight (`5ab25f2`)
+- A 401/403 on switch opens a "Token expired" dialog that can remove the stale account directly or cancel; the loading state is cleared before the dialog opens so the spinner never blocks interaction (`5ab25f2`)
+- Extended `accounts_test`: in-flight loading state and duplicate-tap guard, invalid-token dialog removal, and login page invalid-token removal (`5ab25f2`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
