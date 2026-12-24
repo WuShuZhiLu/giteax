@@ -65,6 +65,12 @@
 - 首页新增「待处理通知」（最多 5 条未读，点击标已读并直达详情）与「待办 · 分配给我」区块；通知跳转提取为 `core/nav.dart` 的 `openNotification`，首页与通知页共用（`f3baeee`）
 - 新增 `home_todo_test`、`issue_search_test`（`f3baeee`）
 
+**全局搜索**
+
+- 搜索页新增「仓库 / Issue / PR」范围切换；Issue / PR 调用全局 `issueSearch(q, state=all, type=...)`，结果行显示状态与所属仓库，点击直达对应详情（`e74cf2d`）
+- 切换范围时用 `scope + query` 作为防竞态键，避免旧请求覆盖新结果；空查询保留仓库的「全部 / 最近访问」筛选（`e74cf2d`）
+- 新增 `global_search_test`（`e74cf2d`）
+
 ### 优化
 
 - 代码视图与 Diff 改为按可视行懒构建（`ListView.builder` + 固定行高）：大文件不再一次性铺开数千行 widget，滚动时仅构建可见窗口；代码页支持下拉刷新（`635f9e8`）

@@ -10,6 +10,7 @@ import '../core/util.dart';
 import '../widgets/comment_card.dart';
 import '../widgets/common.dart';
 import '../widgets/markdown_view.dart';
+import '../widgets/timeline_view.dart';
 
 class IssuePage extends ConsumerStatefulWidget {
   const IssuePage({
@@ -30,6 +31,7 @@ class IssuePage extends ConsumerStatefulWidget {
 class _IssuePageState extends ConsumerState<IssuePage> {
   Issue? _issue;
   List<Comment>? _comments;
+  List<TimelineEvent>? _timeline;
   bool _loading = true;
   String? _error;
 
@@ -46,14 +48,21 @@ class _IssuePageState extends ConsumerState<IssuePage> {
     });
     final api = ref.read(sessionProvider).api;
     try {
-      final res = await Future.wait<dynamic>([
-        api.issue(widget.owner, widget.name, widget.number),
-        api.issueComments(widget.owner, widget.name, widget.number),
-      ]);
+      final issue = await api.issue(widget.owner, widget.name, widget.number);
+      List<TimelineEvent>? timeline;
+      try {
+        timeline = await api.timeline(widget.owner, widget.name, widget.number);
+      } catch (_) {
+        // 旧版 Gitea 无 timeline 接口，回退到评论列表。
+      }
+      final comments = timeline == null
+          ? await api.issueComments(widget.owner, widget.name, widget.number)
+          : const <Comment>[];
       if (!mounted) return;
       setState(() {
-        _issue = res[0] as Issue;
-        _comments = res[1] as List<Comment>;
+        _issue = issue;
+        _timeline = timeline;
+        _comments = comments;
         _loading = false;
       });
     } catch (e) {
@@ -106,6 +115,10 @@ class _IssuePageState extends ConsumerState<IssuePage> {
 
   Widget _body(BuildContext context, GiteaxColors c, Issue issue) {
     final comments = _comments ?? const <Comment>[];
+    final timeline = _timeline;
+    final commentCount = timeline == null
+        ? comments.length
+        : timeline.where((e) => e.type == 'comment').length;
     final linkCtx = LinkContext(
       server: ref.read(sessionProvider).server,
       owner: widget.owner,
@@ -137,7 +150,7 @@ class _IssuePageState extends ConsumerState<IssuePage> {
                 style: TextStyle(fontSize: 11.5, color: c.muted),
               ),
               Text(
-                '· ${comments.length} 条评论',
+                '· $commentCount 条评论',
                 style: TextStyle(fontSize: 11.5, color: c.muted),
               ),
               ...issue.labels.map((l) => LabelChip(label: l)),
@@ -149,10 +162,13 @@ class _IssuePageState extends ConsumerState<IssuePage> {
                 ? Text('（没有描述）', style: TextStyle(fontSize: 12, color: c.faint))
                 : MarkdownView(data: issue.body, linkContext: linkCtx),
           ),
-          ...comments.map((cm) => Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: CommentCard(comment: cm, linkContext: linkCtx),
-              )),
+          if (timeline != null)
+            TimelineView(events: timeline, linkContext: linkCtx)
+          else
+            ...comments.map((cm) => Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: CommentCard(comment: cm, linkContext: linkCtx),
+                )),
           const ReadOnlyNote('只读模式 · v1 不支持发表评论'),
         ],
       ),

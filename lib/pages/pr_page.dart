@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/diff_view.dart';
 import '../widgets/markdown_view.dart';
 import '../widgets/paged_list.dart';
+import '../widgets/timeline_view.dart';
 
 class PrPage extends ConsumerStatefulWidget {
   const PrPage({
@@ -35,6 +36,7 @@ class PrPage extends ConsumerStatefulWidget {
 class _PrPageState extends ConsumerState<PrPage> {
   Pull? _pull;
   List<Comment>? _comments;
+  List<TimelineEvent>? _timeline;
   bool _loading = true;
   String? _error;
 
@@ -51,14 +53,21 @@ class _PrPageState extends ConsumerState<PrPage> {
     });
     final api = ref.read(sessionProvider).api;
     try {
-      final res = await Future.wait<dynamic>([
-        api.pull(widget.owner, widget.name, widget.number),
-        api.issueComments(widget.owner, widget.name, widget.number),
-      ]);
+      final pull = await api.pull(widget.owner, widget.name, widget.number);
+      List<TimelineEvent>? timeline;
+      try {
+        timeline = await api.timeline(widget.owner, widget.name, widget.number);
+      } catch (_) {
+        // 旧版 Gitea 无 timeline 接口，回退到评论列表。
+      }
+      final comments = timeline == null
+          ? await api.issueComments(widget.owner, widget.name, widget.number)
+          : const <Comment>[];
       if (!mounted) return;
       setState(() {
-        _pull = res[0] as Pull;
-        _comments = res[1] as List<Comment>;
+        _pull = pull;
+        _timeline = timeline;
+        _comments = comments;
         _loading = false;
       });
     } catch (e) {
@@ -170,6 +179,7 @@ class _PrPageState extends ConsumerState<PrPage> {
 
   Widget _convTab(BuildContext context, GiteaxColors c, Pull p) {
     final comments = _comments ?? const <Comment>[];
+    final timeline = _timeline;
     final linkCtx = LinkContext(
       server: ref.read(sessionProvider).server,
       owner: widget.owner,
@@ -187,10 +197,13 @@ class _PrPageState extends ConsumerState<PrPage> {
               margin: const EdgeInsets.only(top: 10),
               child: MarkdownView(data: p.body, linkContext: linkCtx),
             ),
-          ...comments.map((cm) => Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: CommentCard(comment: cm, linkContext: linkCtx),
-              )),
+          if (timeline != null)
+            TimelineView(events: timeline, linkContext: linkCtx)
+          else
+            ...comments.map((cm) => Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: CommentCard(comment: cm, linkContext: linkCtx),
+                )),
           const ReadOnlyNote('只读模式 · v1 不支持评论、审核与合并'),
         ],
       ),

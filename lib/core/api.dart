@@ -442,6 +442,13 @@ class GiteaApi {
     return raw.map((e) => Comment.fromJson(asMap(e))).toList();
   }
 
+  /// Issue / PR 事件时间线；旧版 Gitea 不支持时抛出 unsupported 异常。
+  Future<List<TimelineEvent>> timeline(String o, String r, int num) async {
+    final d = await _get('${_repo(o, r)}/issues/$num/timeline');
+    if (d is! List) return const [];
+    return d.map((e) => TimelineEvent.fromJson(asMap(e))).toList();
+  }
+
   Future<PageResult<Pull>> pullsPage(
     String o,
     String r, {

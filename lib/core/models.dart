@@ -359,6 +359,67 @@ class Comment {
   }
 }
 
+/// Issue / PR 时间线事件（`/repos/{o}/{r}/issues/{n}/timeline`）。
+/// `comment` 事件可直接转换为 [Comment] 复用评论卡片。
+class TimelineEvent {
+  const TimelineEvent({
+    required this.id,
+    required this.type,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.createdAt,
+    required this.body,
+    required this.labelName,
+    required this.oldTitle,
+    required this.newTitle,
+    required this.assigneeLogin,
+    required this.refIssueNumber,
+    required this.refCommitSha,
+  });
+
+  final int id;
+  final String type;
+  final String userLogin;
+  final String userAvatar;
+  final DateTime? createdAt;
+  final String body;
+  final String labelName;
+  final String oldTitle;
+  final String newTitle;
+  final String assigneeLogin;
+  final int? refIssueNumber;
+  final String refCommitSha;
+
+  factory TimelineEvent.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    final label = asMap(j['label']);
+    final assignee = asMap(j['assignee']);
+    final ref = j['ref_issue'];
+    return TimelineEvent(
+      id: _i(j['id']),
+      type: _s(j['type']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      createdAt: _dt(j['created_at']),
+      body: _s(j['body']),
+      labelName: _s(label['name']),
+      oldTitle: _s(j['old_title']),
+      newTitle: _s(j['new_title']),
+      assigneeLogin: _s(assignee['login']),
+      refIssueNumber: ref is Map && ref['number'] != null ? _i(ref['number']) : null,
+      refCommitSha: _s(j['ref_commit_sha']),
+    );
+  }
+
+  Comment toComment() => Comment(
+        id: id,
+        userLogin: userLogin,
+        userAvatar: userAvatar,
+        body: body,
+        createdAt: createdAt,
+      );
+}
+
 class Issue {
   const Issue({
     required this.number,

@@ -65,6 +65,12 @@ Format:
 - Home now shows a "Pending notifications" section (up to 5 unread, tapping marks read and opens the target) and an "Assigned to me" todo section; notification navigation is shared via `openNotification` in `core/nav.dart` (`f3baeee`)
 - Added `home_todo_test` and `issue_search_test` (`f3baeee`)
 
+**Global search**
+
+- The search page now switches between "Repositories / Issues / PRs"; Issue and PR scopes call global `issueSearch(q, state=all, type=...)` and show status plus repository name, navigating straight to the detail page (`e74cf2d`)
+- Scope changes use a `scope + query` race key so stale responses cannot overwrite newer results; empty queries keep the repository "All / Recent" filters (`e74cf2d`)
+- Added `global_search_test` (`e74cf2d`)
+
 ### Improved
 
 - Code view and Diff now build only visible rows (`ListView.builder` with fixed item extent): large files no longer inflate thousands of row widgets at once, and the code page supports pull-to-refresh (`635f9e8`)
