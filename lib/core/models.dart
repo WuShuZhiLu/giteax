@@ -184,6 +184,42 @@ class TreeEntry {
 }
 
 const imageExts = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico'};
+
+class ReadmeFile {
+  const ReadmeFile(this.path, this.file);
+  final String path;
+  final FileData file;
+}
+
+/// 从仓库根目录条目里挑 README：忽略大小写匹配 `readme` 或 `readme.<扩展名>`，
+/// 优先 Markdown，其次 rst / txt / 无扩展名等；目录不算。
+TreeEntry? pickReadmeEntry(List<TreeEntry> entries) {
+  final re = RegExp(r'^readme(\.[a-z0-9]+)?$', caseSensitive: false);
+  const extScore = <String, int>{
+    'md': 0,
+    'markdown': 1,
+    'mdown': 1,
+    'rst': 2,
+    'txt': 3,
+    'adoc': 5,
+    'org': 6,
+    '': 4,
+  };
+  TreeEntry? best;
+  var bestScore = 1 << 30;
+  for (final e in entries) {
+    if (e.isDir || !re.hasMatch(e.name)) continue;
+    final lower = e.name.toLowerCase();
+    final ext = lower.contains('.') ? lower.split('.').last : '';
+    final score =
+        (extScore[ext] ?? 7) * 2 + (e.name.startsWith('README') ? 0 : 1);
+    if (score < bestScore) {
+      bestScore = score;
+      best = e;
+    }
+  }
+  return best;
+}
 const markdownExts = {'md', 'markdown', 'mdown', 'mkd'};
 const _binaryExts = {
   'pdf', 'zip', 'gz', 'tgz', 'bz2', 'xz', 'tar', '7z', 'rar', 'jar', 'apk',

@@ -30,6 +30,12 @@ Format:
 
 ### Fixed
 
+**Repository README**
+
+- The README preview on the repository Code tab is now fully tappable, and the static label on the section header is replaced by a real "View all" button; previously the Markdown text-selection gesture swallowed outer taps, so tapping the body did nothing (`0a5fe16`)
+- Preview content is wrapped in `IgnorePointer` and taps are handled by an overlay `InkWell`; extracted into a standalone `ReadmePreviewCard` widget with button semantics (`0a5fe16`)
+- Added `readme_preview_test` and `readme_flow_test`: cover preview height, taps on body/empty area, and both the button and the body navigating to the file page with the full README (`0a5fe16`)
+
 **Server address**
 
 - Removed the hard-coded default instance address: `Session.defaultServer` is now empty and the login hint is the example domain `https://gitea.example.com` (`ba01577`)

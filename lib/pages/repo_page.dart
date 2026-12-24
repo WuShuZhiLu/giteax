@@ -382,23 +382,16 @@ class _CodeTabState extends ConsumerState<CodeTab> {
       final results = await Future.wait<dynamic>([
         api.contents(widget.owner, widget.name, '', ref: widget.branch),
         api.commits(widget.owner, widget.name, ref: widget.branch, page: 1, limit: 1),
+        api.readme(widget.owner, widget.name, ref: widget.branch),
       ]);
-      FileData? readme;
-      String? readmePath;
-      for (final cand in const ['README.md', 'readme.md', 'README']) {
-        try {
-          readme = await api.file(widget.owner, widget.name, cand, ref: widget.branch);
-          readmePath = cand;
-          break;
-        } catch (_) {}
-      }
       if (!mounted) return;
       final cs = results[1] as List<Commit>;
+      final readme = results[2] as ReadmeFile?;
       setState(() {
         _entries = results[0] as List<TreeEntry>;
         _last = cs.isEmpty ? null : cs.first;
-        _readme = readme;
-        _readmePath = readmePath;
+        _readme = readme?.file;
+        _readmePath = readme?.path;
         _loading = false;
       });
     } catch (e) {
@@ -578,7 +571,7 @@ class CommitsTab extends ConsumerWidget {
     final c = context.gc;
     return PagedListView<Commit>(
       loader: (page) =>
-          s.api.commits(owner, name, ref: branch, page: page, limit: Session.pageSize),
+          s.api.commitsPage(owner, name, ref: branch, page: page, limit: Session.pageSize),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       header: Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -656,7 +649,7 @@ class _IssuesTabState extends ConsumerState<IssuesTab> {
     );
     return PagedListView<Issue>(
       key: ValueKey('issues-$_state'),
-      loader: (page) => s.api.issues(
+      loader: (page) => s.api.issuesPage(
         widget.owner,
         widget.name,
         state: _state,
@@ -795,7 +788,7 @@ class _PrsTabState extends ConsumerState<PrsTab> {
     );
     return PagedListView<Pull>(
       key: ValueKey('prs-$_state'),
-      loader: (page) => s.api.pulls(
+      loader: (page) => s.api.pullsPage(
         widget.owner,
         widget.name,
         state: _state,
@@ -892,6 +885,7 @@ class AboutTab extends ConsumerStatefulWidget {
 
 class _AboutTabState extends ConsumerState<AboutTab> {
   FileData? _readme;
+  String? _readmePath;
   bool _loading = true;
 
   @override
@@ -903,16 +897,11 @@ class _AboutTabState extends ConsumerState<AboutTab> {
   Future<void> _load() async {
     final api = ref.read(sessionProvider).api;
     setState(() => _loading = true);
-    FileData? readme;
-    for (final cand in const ['README.md', 'readme.md', 'README']) {
-      try {
-        readme = await api.file(widget.owner, widget.name, cand, ref: widget.branch);
-        break;
-      } catch (_) {}
-    }
+    final readme = await api.readme(widget.owner, widget.name, ref: widget.branch);
     if (!mounted) return;
     setState(() {
-      _readme = readme;
+      _readme = readme?.file;
+      _readmePath = readme?.path;
       _loading = false;
     });
   }
@@ -948,11 +937,24 @@ class _AboutTabState extends ConsumerState<AboutTab> {
             const LoadingView()
           else if (_readme == null)
             const ReadOnlyNote('该仓库没有 README')
-          else
+          else ...[
+            if (_readmePath != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 6),
+                child: Text(
+                  _readmePath!,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 11.5,
+                    color: c.muted,
+                  ),
+                ),
+              ),
             CardBox(
               padding: const EdgeInsets.all(12),
               child: MarkdownView(data: _readme!.text),
             ),
+          ],
         ],
       ),
     );

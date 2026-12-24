@@ -51,6 +51,15 @@ ApiException mapDioError(DioException e) {
   return ApiException(msg, status: st);
 }
 
+/// 一页列表数据。[rawCount] 是服务端本页返回的原始条数（客户端过滤前），
+/// [total] 来自响应头 `X-Total-Count`（服务端未返回时为 null）。
+class PageResult<T> {
+  const PageResult(this.items, {this.rawCount, this.total});
+  final List<T> items;
+  final int? rawCount;
+  final int? total;
+}
+
 class GiteaApi {
   GiteaApi(this.s);
   final Session s;
@@ -75,10 +84,9 @@ class GiteaApi {
     return out;
   }
 
-  Future<dynamic> _req(Future<Response<dynamic>> Function() fn) async {
+  Future<Response<dynamic>> _request(Future<Response<dynamic>> Function() fn) async {
     try {
-      final r = await fn();
-      return r.data;
+      return await fn();
     } on DioException catch (e) {
       throw mapDioError(e);
     } catch (e) {
@@ -86,16 +94,60 @@ class GiteaApi {
     }
   }
 
-  Future<dynamic> _get(
+  Future<Response<dynamic>> _getResponse(
     String path, {
     Map<String, dynamic>? query,
     ResponseType? rt,
   }) =>
-      _req(() => _d.get(
+      _request(() => _d.get(
             path,
             queryParameters: query,
             options: Options(responseType: rt ?? ResponseType.json),
           ));
+
+  Future<dynamic> _get(
+    String path, {
+    Map<String, dynamic>? query,
+    ResponseType? rt,
+  }) async =>
+      (await _getResponse(path, query: query, rt: rt)).data;
+
+  /// 列表接口的响应体：多数是数组，`/repos/search` 与旧版通知是 `{data: [...]}`。
+  List<dynamic> _listData(dynamic d) {
+    if (d is List) return d;
+    if (d is Map && d['data'] is List) return d['data'] as List;
+    return const [];
+  }
+
+  int? _totalOf(Response<dynamic> r) {
+    final v = r.headers.value('x-total-count');
+    return v == null ? null : int.tryParse(v.trim());
+  }
+
+  /// 循环拉全列表。有 `X-Total-Count` 时以总数判定结束；没有时一直翻到空页，
+  /// 避免服务端把 limit 压小（旧版本或管理员配置）时提前停止漏数据。
+  Future<List<dynamic>> _collect(
+    String path, {
+    Map<String, dynamic>? query,
+    int limit = 50,
+    int maxPages = 8,
+  }) async {
+    final out = <dynamic>[];
+    var rawSeen = 0;
+    for (var page = 1; page <= maxPages; page++) {
+      final resp = await _getResponse(
+        path,
+        query: {...?query, 'page': page, 'limit': limit},
+      );
+      final raw = _listData(resp.data);
+      if (raw.isEmpty) break;
+      out.addAll(raw);
+      rawSeen += raw.length;
+      final total = _totalOf(resp);
+      if (total != null && rawSeen >= total) break;
+    }
+    return out;
+  }
 
   Future<GiteaUser> me() async {
     final d = await _get('/user');
@@ -106,17 +158,9 @@ class GiteaApi {
     final map = <String, Repo>{};
 
     Future<void> addPage(String path) async {
-      for (var page = 1; page <= 8; page++) {
-        final d = await _get(path, query: {'page': page, 'limit': 50});
-        if (d is List) {
-          for (final e in d) {
-            final r = Repo.fromJson(asMap(e));
-            if (r.fullName.isNotEmpty) map[r.fullName] = r;
-          }
-          if (d.length < 50) break;
-        } else {
-          break;
-        }
+      for (final e in await _collect(path, limit: 50, maxPages: 8)) {
+        final r = Repo.fromJson(asMap(e));
+        if (r.fullName.isNotEmpty) map[r.fullName] = r;
       }
     }
 
@@ -153,17 +197,8 @@ class GiteaApi {
       Repo.fromJson(asMap(await _get(_repo(o, r))));
 
   Future<List<Branch>> branches(String o, String r) async {
-    final out = <Branch>[];
-    for (var page = 1; page <= 3; page++) {
-      final d = await _get('${_repo(o, r)}/branches', query: {'page': page, 'limit': 50});
-      if (d is List) {
-        out.addAll(d.map((e) => Branch.fromJson(asMap(e))));
-        if (d.length < 50) break;
-      } else {
-        break;
-      }
-    }
-    return out;
+    final raw = await _collect('${_repo(o, r)}/branches', limit: 50, maxPages: 3);
+    return raw.map((e) => Branch.fromJson(asMap(e))).toList();
   }
 
   Future<List<TreeEntry>> contents(String o, String r, String path, {String? ref}) async {
@@ -191,18 +226,51 @@ class GiteaApi {
     return FileData.fromContents(asMap(d), path);
   }
 
+  Future<PageResult<Commit>> commitsPage(
+    String o,
+    String r, {
+    String? ref,
+    int page = 1,
+    int limit = Session.pageSize,
+  }) async {
+    final resp = await _getResponse(
+      '${_repo(o, r)}/commits',
+      query: _q({'sha': ref, 'page': page, 'limit': limit}),
+    );
+    final raw = _listData(resp.data);
+    return PageResult(
+      raw.map((e) => Commit.fromJson(asMap(e))).toList(),
+      rawCount: raw.length,
+      total: _totalOf(resp),
+    );
+  }
+
+  /// 读仓库根目录 README：先列根目录找 README 候选（兼容 README.rst /
+  /// README.txt / Readme.md 等命名），再取文件内容；没有或读取失败返回 null。
+  Future<ReadmeFile?> readme(String o, String r, {String? ref}) async {
+    List<TreeEntry> entries;
+    try {
+      entries = await contents(o, r, '', ref: ref);
+    } catch (_) {
+      return null;
+    }
+    final pick = pickReadmeEntry(entries);
+    if (pick == null) return null;
+    try {
+      return ReadmeFile(pick.path, await file(o, r, pick.path, ref: ref));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Commit>> commits(
     String o,
     String r, {
     String? ref,
     int page = 1,
-    int limit = 30,
-  }) async {
-    final q = _q({'sha': ref, 'page': page, 'limit': limit});
-    final d = await _get('${_repo(o, r)}/commits', query: q);
-    if (d is List) return d.map((e) => Commit.fromJson(asMap(e))).toList();
-    return const [];
-  }
+    int limit = Session.pageSize,
+  }) async =>
+      (await commitsPage(o, r, ref: ref, page: page, limit: limit)).items;
 
   Future<Commit> commit(String o, String r, String sha) async =>
       Commit.fromJson(asMap(await _get('${_repo(o, r)}/git/commits/$sha')));
@@ -215,52 +283,77 @@ class GiteaApi {
     return d == null ? '' : d.toString();
   }
 
+  Future<PageResult<Issue>> issuesPage(
+    String o,
+    String r, {
+    String state = 'all',
+    int page = 1,
+    int limit = Session.pageSize,
+  }) async {
+    final q = _q({'state': state, 'type': 'issues', 'page': page, 'limit': limit});
+    Response<dynamic> resp;
+    try {
+      resp = await _getResponse('${_repo(o, r)}/issues', query: q);
+    } on ApiException catch (e) {
+      // Older Gitea versions may not know `type`.
+      if (e.status == 400 || e.status == 422) {
+        resp = await _getResponse(
+          '${_repo(o, r)}/issues',
+          query: _q({'state': state, 'page': page, 'limit': limit}),
+        );
+      } else {
+        rethrow;
+      }
+    }
+    final raw = _listData(resp.data);
+    return PageResult(
+      raw
+          .map((e) => Issue.fromJson(asMap(e)))
+          .where((i) => !i.isPull)
+          .toList(),
+      rawCount: raw.length,
+      total: _totalOf(resp),
+    );
+  }
+
   Future<List<Issue>> issues(
     String o,
     String r, {
     String state = 'all',
     int page = 1,
-    int limit = 30,
-  }) async {
-    final q = _q({'state': state, 'type': 'issues', 'page': page, 'limit': limit});
-    dynamic d;
-    try {
-      d = await _get('${_repo(o, r)}/issues', query: q);
-    } on ApiException catch (e) {
-      // Older Gitea versions may not know `type`.
-      if (e.status == 400 || e.status == 422) {
-        d = await _get('${_repo(o, r)}/issues', query: _q({'state': state, 'page': page, 'limit': limit}));
-      } else {
-        rethrow;
-      }
-    }
-    if (d is List) {
-      return d
-          .map((e) => Issue.fromJson(asMap(e)))
-          .where((i) => !i.isPull)
-          .toList();
-    }
-    return const [];
-  }
+    int limit = Session.pageSize,
+  }) async =>
+      (await issuesPage(o, r, state: state, page: page, limit: limit)).items;
 
   Future<Issue> issue(String o, String r, int num) async =>
       Issue.fromJson(asMap(await _get('${_repo(o, r)}/issues/$num')));
 
   Future<List<Comment>> issueComments(String o, String r, int num) async {
-    final out = <Comment>[];
-    for (var page = 1; page <= 5; page++) {
-      final d = await _get(
-        '${_repo(o, r)}/issues/$num/comments',
-        query: {'page': page, 'limit': 50},
-      );
-      if (d is List) {
-        out.addAll(d.map((e) => Comment.fromJson(asMap(e))));
-        if (d.length < 50) break;
-      } else {
-        break;
-      }
-    }
-    return out;
+    final raw = await _collect(
+      '${_repo(o, r)}/issues/$num/comments',
+      limit: 50,
+      maxPages: 5,
+    );
+    return raw.map((e) => Comment.fromJson(asMap(e))).toList();
+  }
+
+  Future<PageResult<Pull>> pullsPage(
+    String o,
+    String r, {
+    String state = 'all',
+    int page = 1,
+    int limit = Session.pageSize,
+  }) async {
+    final resp = await _getResponse(
+      '${_repo(o, r)}/pulls',
+      query: _q({'state': state, 'page': page, 'limit': limit}),
+    );
+    final raw = _listData(resp.data);
+    return PageResult(
+      raw.map((e) => Pull.fromJson(asMap(e))).toList(),
+      rawCount: raw.length,
+      total: _totalOf(resp),
+    );
   }
 
   Future<List<Pull>> pulls(
@@ -268,13 +361,9 @@ class GiteaApi {
     String r, {
     String state = 'all',
     int page = 1,
-    int limit = 30,
-  }) async {
-    final q = _q({'state': state, 'page': page, 'limit': limit});
-    final d = await _get('${_repo(o, r)}/pulls', query: q);
-    if (d is List) return d.map((e) => Pull.fromJson(asMap(e))).toList();
-    return const [];
-  }
+    int limit = Session.pageSize,
+  }) async =>
+      (await pullsPage(o, r, state: state, page: page, limit: limit)).items;
 
   Future<Pull> pull(String o, String r, int num) async =>
       Pull.fromJson(asMap(await _get('${_repo(o, r)}/pulls/$num')));
@@ -316,14 +405,14 @@ class GiteaApi {
   }
 
   Future<void> markNotifRead(int id) async {
-    await _req(() => _d.patch(
+    await _request(() => _d.patch(
           '/notifications/threads/$id',
           queryParameters: {'to-status': 'read'},
         ));
   }
 
   Future<void> markAllNotifsRead() async {
-    await _req(() => _d.put(
+    await _request(() => _d.put(
           '/notifications',
           queryParameters: {'all': true, 'to-status': 'read'},
         ));

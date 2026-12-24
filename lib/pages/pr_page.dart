@@ -132,11 +132,14 @@ class _PrPageState extends ConsumerState<PrPage> {
                         _convTab(context, c, p),
                         PagedListView<Commit>(
                           loader: (page) async {
-                            if (page > 1) return const <Commit>[];
-                            return ref
+                            if (page > 1) {
+                              return const PageResult<Commit>([], rawCount: 0, total: 0);
+                            }
+                            final list = await ref
                                 .read(sessionProvider)
                                 .api
                                 .pullCommits(widget.owner, widget.name, widget.number);
+                            return PageResult(list, rawCount: list.length, total: list.length);
                           },
                           pageSize: 1000,
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),

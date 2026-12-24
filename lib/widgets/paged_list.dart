@@ -17,7 +17,7 @@ class PagedListView<T> extends StatefulWidget {
     this.pageSize = Session.pageSize,
   });
 
-  final Future<List<T>> Function(int page) loader;
+  final Future<PageResult<T>> Function(int page) loader;
   final Widget Function(BuildContext context, T item) itemBuilder;
   final Widget? header;
   final IconData emptyIcon;
@@ -32,6 +32,7 @@ class PagedListView<T> extends StatefulWidget {
 class _PagedListViewState<T> extends State<PagedListView<T>> {
   final List<T> _items = [];
   int _page = 0;
+  int _rawSeen = 0;
   bool _loading = false;
   bool _done = false;
   bool _started = false;
@@ -56,10 +57,19 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
       final res = await widget.loader(target);
       if (!mounted) return;
       setState(() {
-        if (refresh) _items.clear();
-        _items.addAll(res);
+        if (refresh) {
+          _items.clear();
+          _rawSeen = 0;
+        }
+        _items.addAll(res.items);
+        final raw = res.rawCount ?? res.items.length;
+        _rawSeen += raw;
         _page = target;
-        _done = res.length < widget.pageSize;
+        final total = res.total;
+        // 有 X-Total-Count 时按累计原始条数判定：客户端过滤（如去掉 PR）或
+        // 服务端压缩 limit 都不会让列表提前结束；没有该响应头时退回按本页
+        // 原始条数判定。
+        _done = total != null ? _rawSeen >= total : raw < widget.pageSize;
         _loading = false;
       });
     } catch (e) {

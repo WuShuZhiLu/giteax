@@ -30,6 +30,12 @@
 
 ### 修复
 
+**仓库 README**
+
+- 仓库代码页 README 预览改为整卡可点，并把标题右侧的静态文案换成可点击的「查看全文」按钮；此前 Markdown 的文字选择手势会吞掉外层点击，点正文没有任何反应（`0a5fe16`）
+- README 预览内容包 `IgnorePointer`、由上层透明 `InkWell` 接管点击，抽为独立 `ReadmePreviewCard` 组件并补充按钮语义（`0a5fe16`）
+- 新增 `readme_preview_test` 与 `readme_flow_test`：覆盖预览高度、点击正文/空白、按钮与正文跳转文件页并显示完整 README（`0a5fe16`）
+
 **服务器地址**
 
 - 移除硬编码的默认实例地址：`Session.defaultServer` 置空，登录页占位改为示例域名 `https://gitea.example.com`（`ba01577`）
