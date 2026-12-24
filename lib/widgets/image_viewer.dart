@@ -1,11 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/l10n.dart';
 import '../core/theme.dart';
 
 /// 全屏图片查看器：支持双指缩放与拖动，顶部显示说明与关闭按钮。
+bool _looksLikeSvg(String head) {
+  final s = head.trimLeft().toLowerCase();
+  return s.startsWith('<svg') ||
+      (s.startsWith('<?xml') && s.contains('<svg'));
+}
+
 class ImagePreviewDialog extends StatelessWidget {
   const ImagePreviewDialog({
     super.key,
@@ -38,28 +45,47 @@ class ImagePreviewDialog extends StatelessWidget {
           ],
         );
     final Widget image;
+    final spinner = const Center(
+      child: SizedBox(
+        width: 26,
+        height: 26,
+        child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white70),
+      ),
+    );
+    final bytesAreSvg = bytes != null &&
+        _looksLikeSvg(String.fromCharCodes(bytes!.take(512)));
+    final urlIsSvg = url != null &&
+        (Uri.tryParse(url!)?.path.toLowerCase().endsWith('.svg') ?? false);
     if (bytes != null) {
-      image = Image.memory(
-        bytes!,
-        fit: BoxFit.contain,
-        errorBuilder: fallback,
-      );
+      image = bytesAreSvg
+          ? SvgPicture.memory(
+              bytes!,
+              fit: BoxFit.contain,
+              placeholderBuilder: (_) => spinner,
+              errorBuilder: fallback,
+            )
+          : Image.memory(
+              bytes!,
+              fit: BoxFit.contain,
+              errorBuilder: fallback,
+            );
     } else if (url != null && url!.isNotEmpty) {
-      image = Image.network(
-        url!,
-        headers: headers,
-        fit: BoxFit.contain,
-        loadingBuilder: (ctx, child, progress) => progress == null
-            ? child
-            : const Center(
-                child: SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white70),
-                ),
-              ),
-        errorBuilder: fallback,
-      );
+      image = urlIsSvg
+          ? SvgPicture.network(
+              url!,
+              headers: headers,
+              fit: BoxFit.contain,
+              placeholderBuilder: (_) => spinner,
+              errorBuilder: fallback,
+            )
+          : Image.network(
+              url!,
+              headers: headers,
+              fit: BoxFit.contain,
+              loadingBuilder: (ctx, child, progress) =>
+                  progress == null ? child : spinner,
+              errorBuilder: fallback,
+            );
     } else {
       image = const SizedBox.shrink();
     }

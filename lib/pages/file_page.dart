@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../core/api.dart';
 import '../core/links.dart';
@@ -105,6 +106,25 @@ class _FilePageState extends ConsumerState<FilePage> {
     );
   }
 
+  Widget _imageSpinner() => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+
+  Widget _imageError(GiteaxColors c) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          t('detail.imageLoadFailed'),
+          style: TextStyle(fontSize: 13, color: c.muted),
+        ),
+      );
+
   Widget _body(BuildContext context, GiteaxColors c, FileData f) {
     final meta = Text(
       '${f.isMarkdown ? 'Markdown' : (f.isImage ? f.ext.toUpperCase() : langLabel(f.ext))} · ${f.isImage || f.isBinary ? formatBytes(f.size) : t('detail.lineCount', {'count': f.lineCount})}',
@@ -115,19 +135,36 @@ class _FilePageState extends ConsumerState<FilePage> {
       final s = ref.read(sessionProvider);
       final url = s.api.rawUrl(widget.owner, widget.name, widget.path, ref: widget.ref);
       final headers = s.authHeaders;
+      final isSvg = widget.path.toLowerCase().endsWith('.svg');
       final Widget img;
       if (f.bytes != null) {
-        img = Image.memory(f.bytes!, fit: BoxFit.contain);
+        img = isSvg
+            ? SvgPicture.memory(
+                f.bytes!,
+                fit: BoxFit.contain,
+                placeholderBuilder: (_) => _imageSpinner(),
+                errorBuilder: (_, _, _) => _imageError(c),
+              )
+            : Image.memory(
+                f.bytes!,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => _imageError(c),
+              );
       } else {
-        img = Image.network(
-          url,
-          headers: headers,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(t('detail.imageLoadFailed'), style: TextStyle(fontSize: 13, color: c.muted)),
-          ),
-        );
+        img = isSvg
+            ? SvgPicture.network(
+                url,
+                headers: headers,
+                fit: BoxFit.contain,
+                placeholderBuilder: (_) => _imageSpinner(),
+                errorBuilder: (_, _, _) => _imageError(c),
+              )
+            : Image.network(
+                url,
+                headers: headers,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => _imageError(c),
+              );
       }
       return ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),

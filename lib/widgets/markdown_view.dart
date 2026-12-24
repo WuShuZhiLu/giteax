@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -170,6 +171,16 @@ class MarkdownView extends ConsumerWidget {
         final headers =
             (resolved?.withAuth ?? false) ? session.authHeaders : null;
         final url = (resolved?.url ?? uri).toString();
+        final parsedUri = Uri.tryParse(url);
+        final isSvg = parsedUri != null &&
+            parsedUri.path.toLowerCase().endsWith('.svg');
+        final loader = Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2, color: c.faint),
+          ),
+        );
         return GestureDetector(
           onTap: () => showImagePreview(
             context,
@@ -179,12 +190,20 @@ class MarkdownView extends ConsumerWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              url,
-              headers: headers,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => _brokenImage(context, alt),
-            ),
+            child: isSvg
+                ? SvgPicture.network(
+                    url,
+                    headers: headers,
+                    fit: BoxFit.contain,
+                    placeholderBuilder: (_) => loader,
+                    errorBuilder: (_, _, _) => _brokenImage(context, alt),
+                  )
+                : Image.network(
+                    url,
+                    headers: headers,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => _brokenImage(context, alt),
+                  ),
           ),
         );
       },
