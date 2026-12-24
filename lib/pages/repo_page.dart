@@ -12,6 +12,7 @@ import '../core/util.dart';
 import '../widgets/common.dart';
 import '../widgets/markdown_view.dart';
 import '../widgets/paged_list.dart';
+import '../widgets/readme_preview.dart';
 
 Future<String?> pickBranch(
   BuildContext context,
@@ -452,12 +453,27 @@ class _CodeTabState extends ConsumerState<CodeTab> {
           if (_readme != null && _readmePath != null) ...[
             SectionHeader(
               _readmePath!,
-              trailing: Text(
-                '点击查看全文',
-                style: TextStyle(fontSize: 11, color: c.faint),
+              trailing: TextButton(
+                onPressed: () => _openReadme(context),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 32),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(
+                  '查看全文',
+                  style: TextStyle(color: c.accent),
+                ),
               ),
             ),
-            _readmePreview(context),
+            ReadmePreviewCard(
+              text: _readme!.text,
+              onOpen: () => _openReadme(context),
+            ),
           ],
         ],
       ),
@@ -532,49 +548,10 @@ class _CodeTabState extends ConsumerState<CodeTab> {
     );
   }
 
-  Widget _readmePreview(BuildContext context) {
-    final c = context.gc;
-    return CardBox(
-      padding: EdgeInsets.zero,
-      onTap: () => context.push(
-        fileRoute(widget.owner, widget.name, _readmePath!, widget.branch),
-      ),
-      child: Stack(
-        children: [
-          SizedBox(
-            height: 240,
-            width: double.infinity,
-            child: ClipRect(
-              child: OverflowBox(
-                alignment: Alignment.topCenter,
-                minHeight: 0,
-                maxHeight: 6000,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: MarkdownView(data: _readme!.text),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(
-              child: Container(
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [c.panel.withValues(alpha: 0), c.panel],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+  void _openReadme(BuildContext context) {
+    if (_readmePath == null) return;
+    context.push(
+      fileRoute(widget.owner, widget.name, _readmePath!, widget.branch),
     );
   }
 }

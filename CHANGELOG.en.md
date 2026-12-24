@@ -1,0 +1,42 @@
+# Changelog
+
+[简体中文](./CHANGELOG.md)
+
+This file is maintained by hand; the release process only quotes the corresponding version section as the release notes.
+
+Format:
+
+- Workflow: **commit the code first, then record that commit's changes under `## Unreleased` in the next commit**, tagging each entry with the short hash of the commit it describes.
+- `## Unreleased` always stays at the top: no version has been released yet, so changes accumulate here; entries may reference issues and commits.
+- When releasing, rename `## Unreleased` to `## vX.Y.Z - YYYY-MM-DD` and add a fresh empty `## Unreleased` above it.
+- Group entries by type: Added / Fixed / Improved / Docs / Refactored / Other.
+- Trailing short hashes reference the corresponding commits; issues are marked as `#N`.
+
+## Unreleased
+
+### Added
+
+**Repository & tooling**
+
+- Initialized the local Git repository: `master` holds only an empty README and the MIT license; all development content lives on `develop` (`67a52b4`)
+- Added root `.gitignore`: ignores `.workbuddy/`, `dist/`, `*.apk` and Android local caches (`ba01577`)
+
+**Client (0.1.0 initial implementation)**
+
+- Read-only Android client for self-hosted Gitea (Flutter): sign-in (custom port / plain HTTP / self-signed certificate + Personal Access Token), home (unread summary / recents / my repos), repositories (grouped by organization, server-side search, recents), notifications (mark one / mark all as read), me (theme / connection toggles / sign out) (`ba01577`)
+- Five repository tabs: Code (branch switch, directory browsing, README preview), Commits (paging, detail and unified diff), Issues / PRs (state filter, detail and comments, PR conversation / commits / files), About (`ba01577`)
+- File reading: Markdown rendering, lightweight syntax highlighting (C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake, etc.), image preview, placeholders for binary and oversized files (`ba01577`)
+- Initial APK delivered (`dist/giteax-0.1.0.apk`, template debug signing; not tracked in git)
+
+### Fixed
+
+**Server address**
+
+- Removed the hard-coded default instance address: `Session.defaultServer` is now empty and the login hint is the example domain `https://gitea.example.com` (`ba01577`)
+- Sign-in without an explicit scheme now tries `https://` first and falls back to `http://` only when the connection fails and "Allow plain HTTP" is enabled (`ba01577`)
+- `tool/verify.dart` now reads the server and repository from the `GITEA_SERVER` / `GITEA_REPO` environment variables; the prototype page's demo domain is now `gitea.example.com` (`ba01577`)
+- Login widget test now fills in the server before asserting the token validation message (`ba01577`)
+
+### Docs
+
+- Added bilingual changelogs (this file): changes accumulate under `## Unreleased` and are promoted to a version when released

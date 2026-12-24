@@ -1,0 +1,42 @@
+# 更新日志 / Changelog
+
+[English](./CHANGELOG.en.md)
+
+本文件由维护者主动编写；发布流程只引用本文件对应版本的内容作为 Release 说明。
+
+格式说明：
+
+- 流程：**先 commit 代码，再在下一次提交里把这次提交的变更写进 `## Unreleased`**，条目末尾标注对应提交的短 hash。
+- `## Unreleased` 永远在最上方：目前尚未发布任何版本，变更一直累积在这里；条目可绑定 issue 与 commit。
+- 到要发版时，把 `## Unreleased` 改名为 `## vX.Y.Z - YYYY-MM-DD`，再在它上方新建一个空的 `## Unreleased`。
+- 条目按类型分组：新增 / 修复 / 优化 / 文档 / 重构 / 其他。
+- 条目末尾的 `短 hash` 为对应提交；issue 用 `#N` 标注。
+
+## Unreleased
+
+### 新增
+
+**仓库与工程**
+
+- 初始化本地 Git 仓库：`master` 仅保留空 README 与 MIT 协议，全部开发内容进入 `develop`（`67a52b4`）
+- 新增根目录 `.gitignore`：忽略 `.workbuddy/`、`dist/`、`*.apk` 与 Android 本地缓存（`ba01577`）
+
+**客户端（0.1.0 初版实现）**
+
+- 面向自托管 Gitea 的只读 Android 客户端（Flutter）：登录（自定义端口 / HTTP 明文 / 自签证书 + Personal Access Token）、首页（未读通知摘要 / 最近访问 / 我的仓库）、仓库（按组织分组、服务端搜索、最近访问）、通知（单条与全部已读）、我的（主题切换 / 连接开关 / 退出登录）（`ba01577`）
+- 仓库详情 5 个 tab：代码（分支切换、目录、README 预览）、提交（分页、详情与 unified diff）、Issues / PR（状态过滤、详情与评论、PR 对话 / 提交 / 文件）、关于（`ba01577`）
+- 文件阅读：Markdown 渲染、轻量语法高亮（C/Dart/JS/TS/Python/Go/Rust/Java/Kotlin/Shell/YAML/JSON/SCAD/CMake 等）、图片预览、二进制与大文件占位（`ba01577`）
+- 交付初版 APK（`dist/giteax-0.1.0.apk`，模板 debug 签名，安装包未入库）
+
+### 修复
+
+**服务器地址**
+
+- 移除硬编码的默认实例地址：`Session.defaultServer` 置空，登录页占位改为示例域名 `https://gitea.example.com`（`ba01577`）
+- 登录输入未带协议时优先尝试 `https://`，连接失败且开启「允许 HTTP 明文」时再回落 `http://`（`ba01577`）
+- `tool/verify.dart` 的服务器与仓库改为从环境变量 `GITEA_SERVER` / `GITEA_REPO` 读取；原型页演示域名改为 `gitea.example.com`（`ba01577`）
+- 登录页组件测试改为先填服务器再校验 Token 提示（`ba01577`）
+
+### 文档
+
+- 新增中英文更新日志（本文件），采用 `Unreleased` 累积、发版时归档为版本的格式

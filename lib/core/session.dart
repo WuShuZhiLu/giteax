@@ -42,6 +42,11 @@ class Session extends ChangeNotifier {
 
   Dio get dio => _dio!;
 
+  @visibleForTesting
+  void debugSetDio(Dio dio) {
+    _dio = dio;
+  }
+
   Map<String, String> get authHeaders => {
         if (token.isNotEmpty) 'Authorization': 'token $token',
       };
