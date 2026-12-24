@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
+import '../core/capabilities.dart';
 import '../core/filters.dart';
 import '../core/l10n.dart';
 import '../core/links.dart';
@@ -23,89 +24,275 @@ Future<String?> pickBranch(
   Session s,
   String owner,
   String name,
-  String current,
-) {
-  final future = Future.wait<dynamic>([
-    s.api.branches(owner, name),
-    // 标签是增强项：旧版或不支持时不影响分支列表
-    s.api.tags(owner, name).catchError((_) => <String>[]),
-  ]);
+  String current, {
+  String? defaultBranch,
+}) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) {
-      final c = ctx.gc;
-      return SizedBox(
-        height: MediaQuery.of(ctx).size.height * 0.6,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
-              child: Text(
-                t('repo.pickRefTitle'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
-              ),
-            ),
-            Divider(height: 1, color: c.border),
-            Expanded(
-              child: FutureBuilder<List<dynamic>>(
-                future: future,
-                builder: (ctx, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return const LoadingView();
-                  }
-                  if (snap.hasError) {
-                    final e = snap.error;
-                    return ErrorView(
-                      message: e is ApiException
-                          ? e.message
-                          : t('repo.branchesLoadFailed', {'error': e}),
-                    );
-                  }
-                  final branches = snap.data![0] as List<Branch>;
-                  final tags = snap.data![1] as List<String>;
-                  if (branches.isEmpty && tags.isEmpty) {
-                    return EmptyView(
-                      icon: Icons.commit,
-                      text: t('repo.noBranchesOrTags'),
-                    );
-                  }
-                  final rows = <Widget>[];
-                  for (final b in branches) {
-                    rows.add(_refTile(ctx, b.name, b.name == current));
-                  }
-                  if (tags.isNotEmpty) {
-                    rows.add(Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
-                      child: Text(
-                        t('repo.tags'),
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: c.muted,
-                        ),
-                      ),
-                    ));
-                    for (final tag in tags) {
-                      rows.add(_refTile(ctx, tag, tag == current, icon: Icons.sell_outlined));
-                    }
-                  }
-                  return ListView(
-                    children: withDividers(rows, c.border),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      );
-    },
+    builder: (ctx) => _BranchSheet(
+      session: s,
+      owner: owner,
+      name: name,
+      current: current,
+      defaultBranch: defaultBranch,
+    ),
   );
 }
 
+class _BranchSheet extends StatefulWidget {
+  const _BranchSheet({
+    required this.session,
+    required this.owner,
+    required this.name,
+    required this.current,
+    this.defaultBranch,
+  });
+
+  final Session session;
+  final String owner;
+  final String name;
+  final String current;
+  final String? defaultBranch;
+
+  @override
+  State<_BranchSheet> createState() => _BranchSheetState();
+}
+
+class _BranchSheetState extends State<_BranchSheet> {
+  late Future<List<dynamic>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _fetch();
+  }
+
+  Future<List<dynamic>> _fetch() => Future.wait<dynamic>([
+        widget.session.api.branches(widget.owner, widget.name),
+        // 标签是增强项：旧版或不支持时不影响分支列表
+        widget.session.api.tags(widget.owner, widget.name).catchError((_) => <String>[]),
+      ]);
+
+  void _reload() {
+    setState(() {
+      _future = _fetch();
+    });
+  }
+
+  Future<void> _createBranch() async {
+    final sug = 'feature/';
+    final ctl = TextEditingController(text: sug);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('branch.newTitle', {'ref': widget.current})),
+        content: TextField(
+          key: const ValueKey('new-branch-field'),
+          controller: ctl,
+          autofocus: true,
+          style: const TextStyle(fontFamily: 'monospace', fontSize: 13.5),
+          decoration: InputDecoration(
+            hintText: t('branch.nameHint'),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('branch.new')),
+          ),
+        ],
+      ),
+    );
+    final branchName = ctl.text.trim();
+    if (ok != true || branchName.isEmpty) {
+      if (ok == true && mounted) showToast(context, t('branch.nameRequired'));
+      return;
+    }
+    try {
+      await widget.session.api.createBranch(
+        widget.owner,
+        widget.name,
+        branchName,
+        from: widget.current,
+      );
+      widget.session.cache.clear();
+      if (mounted) {
+        showToast(context, t('branch.created'));
+        Navigator.of(context).pop(branchName);
+      }
+    } on ApiException catch (e) {
+      if (e.unsupported) {
+        widget.session.capabilities.markUnsupported(Cap.branchCreate);
+      }
+      if (mounted) {
+        setState(() {});
+        showToast(context, t('detail.operationFailed', {'error': e.message}));
+      }
+    } catch (e) {
+      if (mounted) {
+        showToast(context, t('detail.operationFailed', {'error': '$e'}));
+      }
+    }
+  }
+
+  Future<void> _deleteBranch(String branch, String? defaultRef) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('branch.delete')),
+        content: Text(t('branch.deleteConfirm', {'branch': branch})),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('common.cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t('common.delete')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await widget.session.api.deleteBranch(widget.owner, widget.name, branch);
+      widget.session.cache.clear();
+      if (!mounted) return;
+      showToast(context, t('branch.deleted'));
+      if (branch == widget.current && defaultRef != null) {
+        Navigator.of(context).pop(defaultRef);
+        return;
+      }
+      _reload();
+    } on ApiException catch (e) {
+      if (e.unsupported) {
+        widget.session.capabilities.markUnsupported(Cap.branchDelete);
+      }
+      if (mounted) {
+        setState(() {});
+        showToast(context, t('detail.operationFailed', {'error': e.message}));
+      }
+    } catch (e) {
+      if (mounted) {
+        showToast(context, t('detail.operationFailed', {'error': '$e'}));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    final s = widget.session;
+    final canCreate = s.capabilities.supports(Cap.branchCreate);
+    final canDelete = s.capabilities.supports(Cap.branchDelete);
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 10, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    t('repo.pickRefTitle'),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text),
+                  ),
+                ),
+                if (canCreate)
+                  TextButton.icon(
+                    key: const ValueKey('branch-create'),
+                    onPressed: _createBranch,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: Text(t('branch.new')),
+                  ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: c.border),
+          Expanded(
+            child: FutureBuilder<List<dynamic>>(
+              future: _future,
+              builder: (ctx, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const LoadingView();
+                }
+                if (snap.hasError) {
+                  final e = snap.error;
+                  return ErrorView(
+                    message: e is ApiException
+                        ? e.message
+                        : t('repo.branchesLoadFailed', {'error': e}),
+                    onRetry: _reload,
+                  );
+                }
+                final branches = snap.data![0] as List<Branch>;
+                final tags = snap.data![1] as List<String>;
+                if (branches.isEmpty && tags.isEmpty) {
+                  return EmptyView(
+                    icon: Icons.commit,
+                    text: t('repo.noBranchesOrTags'),
+                  );
+                }
+                final defaultRef = widget.defaultBranch ??
+                    (branches.any((b) => b.name == 'main')
+                        ? 'main'
+                        : (branches.any((b) => b.name == 'master') ? 'master' : null));
+                final rows = <Widget>[];
+                for (final b in branches) {
+                  final isDefault = b.name == defaultRef;
+                  rows.add(_refTile(
+                    ctx,
+                    b.name,
+                    b.name == widget.current,
+                    trailing: canDelete && !isDefault
+                        ? IconButton(
+                            key: ValueKey('branch-delete-${b.name}'),
+                            tooltip: t('branch.delete'),
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.delete_outline, size: 17, color: c.muted),
+                            onPressed: () => _deleteBranch(b.name, defaultRef),
+                          )
+                        : null,
+                  ));
+                }
+                if (tags.isNotEmpty) {
+                  rows.add(Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+                    child: Text(
+                      t('repo.tags'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: c.muted,
+                      ),
+                    ),
+                  ));
+                  for (final tag in tags) {
+                    rows.add(_refTile(ctx, tag, tag == widget.current, icon: Icons.sell_outlined));
+                  }
+                }
+                return ListView(
+                  children: withDividers(rows, c.border),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 Widget _refTile(BuildContext ctx, String ref, bool selected,
-    {IconData? icon}) {
+    {IconData? icon, Widget? trailing}) {
   final c = ctx.gc;
   return ListTile(
     dense: true,
@@ -118,7 +305,7 @@ Widget _refTile(BuildContext ctx, String ref, bool selected,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
       ),
     ),
-    trailing: selected ? Icon(Icons.check, size: 18, color: c.accent) : null,
+    trailing: trailing ?? (selected ? Icon(Icons.check, size: 18, color: c.accent) : null),
     onTap: () => Navigator.pop(ctx, ref),
   );
 }
@@ -201,6 +388,7 @@ class _RepoPageState extends ConsumerState<RepoPage> {
       widget.owner,
       widget.name,
       current,
+      defaultBranch: _repo?.defaultBranch,
     );
     if (b != null && b != current && mounted) {
       setState(() => _ref = b);

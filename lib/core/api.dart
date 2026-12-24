@@ -797,6 +797,106 @@ class GiteaApi {
     return d == null ? '' : d.toString();
   }
 
+  /// 新建分支（`POST /repos/{o}/{r}/branches`）。
+  Future<Branch> createBranch(
+    String o,
+    String r,
+    String newBranch, {
+    String? from,
+  }) async {
+    final resp = await _request(() => _d.post(
+          '${_repo(o, r)}/branches',
+          data: {
+            'new_branch_name': newBranch,
+            if (from != null && from.isNotEmpty) 'old_branch_name': from,
+          },
+        ));
+    final d = resp.data;
+    if (d is Map && d['name'] != null) return Branch.fromJson(asMap(d));
+    return Branch(name: newBranch, commitId: '');
+  }
+
+  /// 删除分支（`DELETE /repos/{o}/{r}/branches/{name}`）。
+  Future<void> deleteBranch(String o, String r, String branch) async {
+    await _request(() => _d.delete('${_repo(o, r)}/branches/${_seg(branch)}'));
+  }
+
+  /// PR 评审列表（`GET /repos/{o}/{r}/pulls/{num}/reviews`）。
+  Future<List<PullReview>> pullReviews(String o, String r, int num) async {
+    final d = await _get('${_repo(o, r)}/pulls/$num/reviews');
+    if (d is! List) return const [];
+    return d
+        .map((e) => PullReview.fromJson(asMap(e)))
+        .where((e) => e.id > 0)
+        .toList();
+  }
+
+  /// 某次评审的行内评论（`GET .../reviews/{reviewId}/comments`）。
+  Future<List<ReviewComment>> pullReviewComments(
+    String o,
+    String r,
+    int num,
+    int reviewId,
+  ) async {
+    final d = await _get('${_repo(o, r)}/pulls/$num/reviews/$reviewId/comments');
+    if (d is! List) return const [];
+    return d
+        .map((e) => ReviewComment.fromJson(asMap(e)))
+        .where((e) => e.id > 0)
+        .toList();
+  }
+
+  /// 提交评审（`POST /repos/{o}/{r}/pulls/{num}/reviews`）。
+  /// [event] 取 `APPROVED` / `REQUEST_CHANGES` / `COMMENT`。
+  Future<PullReview?> createPullReview(
+    String o,
+    String r,
+    int num, {
+    required String event,
+    String body = '',
+    List<ReviewDraftComment> comments = const [],
+  }) async {
+    final data = <String, dynamic>{
+      'event': event,
+      'body': body,
+      if (comments.isNotEmpty)
+        'comments': comments.map((e) => e.toJson()).toList(),
+    };
+    final resp = await _request(() => _d.post(
+          '${_repo(o, r)}/pulls/$num/reviews',
+          data: data,
+        ));
+    final d = resp.data;
+    if (d is Map && d.isNotEmpty) return PullReview.fromJson(asMap(d));
+    return null;
+  }
+
+  /// 请求评审人（`POST /repos/{o}/{r}/pulls/{num}/requested_reviewers`）。
+  Future<void> requestReviewers(
+    String o,
+    String r,
+    int num,
+    List<String> logins,
+  ) async {
+    await _request(() => _d.post(
+          '${_repo(o, r)}/pulls/$num/requested_reviewers',
+          data: {'reviewers': logins},
+        ));
+  }
+
+  /// 移除评审请求（`DELETE .../requested_reviewers`）。
+  Future<void> removeRequestedReviewers(
+    String o,
+    String r,
+    int num,
+    List<String> logins,
+  ) async {
+    await _request(() => _d.delete(
+          '${_repo(o, r)}/pulls/$num/requested_reviewers',
+          data: {'reviewers': logins},
+        ));
+  }
+
   Future<List<AppNotification>> notifications() async {
     dynamic d;
     try {

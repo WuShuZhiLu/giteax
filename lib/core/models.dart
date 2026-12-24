@@ -725,6 +725,124 @@ class Commit {
   }
 }
 
+/// PR 评审（`/repos/{o}/{r}/pulls/{n}/reviews`）。
+class PullReview {
+  const PullReview({
+    required this.id,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.body,
+    required this.state,
+    required this.commitId,
+    required this.submittedAt,
+    required this.stale,
+  });
+  final int id;
+  final String userLogin;
+  final String userAvatar;
+  final String body;
+
+  /// APPROVED / REQUEST_CHANGES / COMMENT / COMMENTED / PENDING / REQUEST_REVIEW
+  final String state;
+  final String commitId;
+  final DateTime? submittedAt;
+  final bool stale;
+
+  String get normalizedState => state.toUpperCase();
+
+  bool get isApproved => normalizedState == 'APPROVED';
+  bool get isChangesRequested => normalizedState == 'REQUEST_CHANGES';
+  bool get isCommented =>
+      normalizedState == 'COMMENT' || normalizedState == 'COMMENTED';
+  bool get isPending => normalizedState == 'PENDING';
+  bool get isRequest => normalizedState == 'REQUEST_REVIEW';
+
+  factory PullReview.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    final body = _s(j['body']);
+    var state = _s(j['state']).toUpperCase();
+    if (state.isEmpty) state = body.trim().isEmpty ? 'COMMENT' : 'COMMENT';
+    return PullReview(
+      id: _i(j['id']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      body: body,
+      state: state,
+      commitId: _s(j['commit_id']),
+      submittedAt: _dt(j['submitted_at']) ?? _dt(j['created_at']),
+      stale: _b(j['stale']),
+    );
+  }
+}
+
+/// PR 行内评审评论。
+class ReviewComment {
+  const ReviewComment({
+    required this.id,
+    required this.reviewId,
+    required this.userLogin,
+    required this.userAvatar,
+    required this.body,
+    required this.path,
+    required this.oldPosition,
+    required this.newPosition,
+    required this.commitId,
+    required this.createdAt,
+    required this.resolved,
+  });
+  final int id;
+  final int reviewId;
+  final String userLogin;
+  final String userAvatar;
+  final String body;
+  final String path;
+  final int oldPosition;
+  final int newPosition;
+  final String commitId;
+  final DateTime? createdAt;
+  final bool resolved;
+
+  factory ReviewComment.fromJson(Map<String, dynamic> j) {
+    final u = asMap(j['user']);
+    final oldPos = _i(j['old_position']);
+    final newRaw = _i(j['new_position']);
+    return ReviewComment(
+      id: _i(j['id']),
+      reviewId: _i(j['pull_request_review_id'] ?? j['review_id']),
+      userLogin: _s(u['login']),
+      userAvatar: _s(u['avatar_url']),
+      body: _s(j['body']),
+      path: _s(j['path']),
+      oldPosition: oldPos,
+      newPosition: newRaw > 0 ? newRaw : (oldPos == 0 ? _i(j['position']) : 0),
+      commitId: _s(j['commit_id']),
+      createdAt: _dt(j['created_at']),
+      resolved: j['resolver'] != null || _b(j['resolved']),
+    );
+  }
+}
+
+/// 待提交的行内评论草稿（附带目标行号）。
+class ReviewDraftComment {
+  const ReviewDraftComment({
+    required this.path,
+    required this.body,
+    this.oldPosition = 0,
+    this.newPosition = 0,
+  });
+  final String path;
+  final String body;
+  final int oldPosition;
+  final int newPosition;
+
+  Map<String, dynamic> toJson() => {
+        'path': path,
+        'body': body,
+        'old_position': oldPosition,
+        'new_position': newPosition,
+      };
+}
+
 class AppNotification {
   const AppNotification({
     required this.id,
