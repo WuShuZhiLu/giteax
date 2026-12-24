@@ -51,4 +51,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('new-a'), findsOneWidget);
   });
+
+  testWidgets('超大 diff 只构建可视行，折叠后释放行构建', (tester) async {
+    final buf = StringBuffer('diff --git a/huge.txt b/huge.txt\n'
+        '--- a/huge.txt\n'
+        '+++ b/huge.txt\n'
+        '@@ -1,500 +1,500 @@\n');
+    for (var i = 1; i <= 500; i++) {
+      buf.writeln('+added-line-$i');
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildGiteaxTheme(Brightness.dark),
+        home: Scaffold(
+          body: SingleChildScrollView(child: DiffView(doc: parseUnifiedDiff(buf.toString()))),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('added-line-1'), findsOneWidget);
+    expect(find.byType(Text).evaluate().length, lessThan(120));
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -20000));
+    await tester.pumpAndSettle();
+    expect(find.text('added-line-500'), findsOneWidget);
+
+    await tester.tap(find.text('huge.txt'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ListView), findsNothing);
+  });
 }

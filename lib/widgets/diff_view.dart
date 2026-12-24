@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/diff.dart';
 import '../core/theme.dart';
 
+const double _kDiffRowHeight = 20.0;
+const double _kDiffBlockMaxHeight = 360.0;
+
 class DiffView extends StatelessWidget {
   const DiffView({super.key, required this.doc});
 
@@ -49,6 +52,13 @@ class DiffView extends StatelessWidget {
   }
 }
 
+class _DiffRow {
+  const _DiffRow({this.header, this.line});
+
+  final String? header;
+  final DiffLine? line;
+}
+
 class _DiffFileBlock extends StatefulWidget {
   const _DiffFileBlock({super.key, required this.file});
 
@@ -76,6 +86,17 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
     );
   }
 
+  List<_DiffRow> _rows(DiffFile f) {
+    final out = <_DiffRow>[];
+    for (final h in f.hunks) {
+      out.add(_DiffRow(header: h.header));
+      for (final l in h.lines) {
+        out.add(_DiffRow(line: l));
+      }
+    }
+    return out;
+  }
+
   @override
   Widget build(BuildContext context) {
     final f = widget.file;
@@ -86,7 +107,6 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
       height: 1.55,
       color: c.text,
     );
-    // Compute a fixed content width so backgrounds span the full row.
     var maxLen = f.path.length + 10;
     for (final h in f.hunks) {
       if (h.header.length > maxLen) maxLen = h.header.length;
@@ -94,79 +114,8 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
         if (l.text.length > maxLen) maxLen = l.text.length;
       }
     }
-    final contentWidth = 104 + maxLen * 7.4;
-    final rows = <Widget>[];
-    if (_open) {
-      for (final h in f.hunks) {
-        rows.add(Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-          decoration: BoxDecoration(
-            color: c.accent.withValues(alpha: 0.1),
-            border: Border(
-              top: BorderSide(color: c.border),
-              bottom: BorderSide(color: c.border),
-            ),
-          ),
-          child: Text(
-            h.header,
-            style: TextStyle(fontFamily: 'monospace', fontSize: 11, color: c.muted),
-          ),
-        ));
-        for (final l in h.lines) {
-          final add = l.type == '+';
-          final del = l.type == '-';
-          final bg = add ? c.addBg : (del ? c.delBg : null);
-          final signColor = add ? c.green : (del ? c.red : c.muted);
-          rows.add(Container(
-            color: bg,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 34,
-                  child: Text(
-                    l.oldNo?.toString() ?? '',
-                    textAlign: TextAlign.right,
-                    style: mono.copyWith(fontSize: 10.5, color: c.faint),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 34,
-                  child: Text(
-                    l.newNo?.toString() ?? '',
-                    textAlign: TextAlign.right,
-                    style: mono.copyWith(fontSize: 10.5, color: c.faint),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 14,
-                  child: Text(
-                    l.type == ' ' ? ' ' : l.type,
-                    textAlign: TextAlign.center,
-                    style: mono.copyWith(
-                      color: signColor,
-                      fontWeight: add || del ? FontWeight.w700 : FontWeight.w400,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l.text.isEmpty ? ' ' : l.text,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: mono,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-            ),
-          ));
-        }
-      }
-    }
+    final rows = _open ? _rows(f) : const <_DiffRow>[];
+
     return Container(
       margin: const EdgeInsets.only(top: 10),
       decoration: BoxDecoration(
@@ -227,16 +176,106 @@ class _DiffFileBlockState extends State<_DiffFileBlock> {
                 child: Text('二进制文件，不显示差异', style: TextStyle(fontSize: 12, color: c.muted)),
               )
             else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: SizedBox(
-                  width: contentWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: rows,
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final minWidth = constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
+                  final wanted = 104 + maxLen * 7.4;
+                  final contentWidth = wanted > minWidth ? wanted : minWidth;
+                  final bodyHeight = (rows.length * _kDiffRowHeight + 8)
+                      .clamp(0.0, _kDiffBlockMaxHeight);
+
+                  return SizedBox(
+                    height: bodyHeight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: SizedBox(
+                        width: contentWidth,
+                        child: ListView.builder(
+                          itemCount: rows.length,
+                          itemExtent: _kDiffRowHeight,
+                          itemBuilder: (context, i) {
+                            final row = rows[i];
+                            if (row.header != null) {
+                              return Container(
+                                height: _kDiffRowHeight,
+                                padding: const EdgeInsets.symmetric(horizontal: 11),
+                                decoration: BoxDecoration(
+                                  color: c.accent.withValues(alpha: 0.1),
+                                  border: Border(
+                                    top: BorderSide(color: c.border),
+                                    bottom: BorderSide(color: c.border),
+                                  ),
+                                ),
+                                child: Text(
+                                  row.header!,
+                                  style: TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 11,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              );
+                            }
+                            final l = row.line!;
+                            final add = l.type == '+';
+                            final del = l.type == '-';
+                            final bg = add ? c.addBg : (del ? c.delBg : null);
+                            final signColor = add ? c.green : (del ? c.red : c.muted);
+                            return Container(
+                              height: _kDiffRowHeight,
+                              color: bg,
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 34,
+                                    child: Text(
+                                      l.oldNo?.toString() ?? '',
+                                      textAlign: TextAlign.right,
+                                      style: mono.copyWith(fontSize: 10.5, color: c.faint),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  SizedBox(
+                                    width: 34,
+                                    child: Text(
+                                      l.newNo?.toString() ?? '',
+                                      textAlign: TextAlign.right,
+                                      style: mono.copyWith(fontSize: 10.5, color: c.faint),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 14,
+                                    child: Text(
+                                      l.type == ' ' ? ' ' : l.type,
+                                      textAlign: TextAlign.center,
+                                      style: mono.copyWith(
+                                        color: signColor,
+                                        fontWeight:
+                                            add || del ? FontWeight.w700 : FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      l.text.isEmpty ? ' ' : l.text,
+                                      softWrap: false,
+                                      overflow: TextOverflow.visible,
+                                      style: mono,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
         ],
       ),

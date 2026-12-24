@@ -190,14 +190,23 @@ class _FilePageState extends ConsumerState<FilePage> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        meta,
-        const SizedBox(height: 10),
-        CodeView(code: f.text, ext: f.ext, title: widget.path),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          meta,
+          const SizedBox(height: 10),
+          Expanded(
+            child: CodeView(
+              code: f.text,
+              ext: f.ext,
+              title: widget.path,
+              onRefresh: _load,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

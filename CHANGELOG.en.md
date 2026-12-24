@@ -53,6 +53,11 @@ Format:
 - Added `api.tags()` paging tag names; when the tags endpoint fails (older server or missing scope) it is ignored and only branches are shown (`ae3e1e4`)
 - Added `branch_tag_test` covering the tag list, selecting a tag and graceful fallback when tags fail (`ae3e1e4`)
 
+**Diff reading**
+
+- Diff file blocks can be collapsed / expanded by tapping the header, independently per file, with a state icon in the header (`0dedb38`)
+- Added `diff_view_test` covering collapsing and re-expanding (`0dedb38`)
+
 ### Fixed
 
 **Diff viewing & server version**
