@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:giteax/core/session.dart';
 import 'package:giteax/core/theme.dart';
 import 'package:giteax/pages/me_tab.dart';
 import 'package:giteax/widgets/app_icon.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 Session _session() => Session()
   ..server = 'https://gitea.example.com'
@@ -46,9 +49,27 @@ Future<void> _pumpMe(WidgetTester tester, Session s) async {
   await tester.pumpAndSettle();
 }
 
+String _pubspecVersion() {
+  final pubspec = File('pubspec.yaml').readAsStringSync();
+  final match = RegExp(r'^version:\s*(\S+)\s*$', multiLine: true).firstMatch(pubspec);
+  if (match == null) {
+    throw StateError('pubspec.yaml is missing a version');
+  }
+  return match.group(1)!;
+}
+
 void main() {
   setUp(() {
     L10n.lang = 'zh';
+    final version = _pubspecVersion();
+    final plus = version.indexOf('+');
+    PackageInfo.setMockInitialValues(
+      appName: 'Giteax',
+      packageName: 'com.giteax.giteax',
+      version: plus < 0 ? version : version.substring(0, plus),
+      buildNumber: plus < 0 ? '' : version.substring(plus + 1),
+      buildSignature: '',
+    );
   });
 
   testWidgets('「我的」页按原型分区展示用户 / 服务器 / 应用设置 / 关于', (tester) async {
@@ -118,7 +139,7 @@ void main() {
     expect(s.searchHistory, isEmpty);
   });
 
-  testWidgets('关于弹窗展示图标、开发版版本行、更新与仓库链接', (tester) async {
+  testWidgets('关于弹窗展示图标、版本号、更新与仓库链接', (tester) async {
     final s = _session();
     await _pumpMe(tester, s);
     final scrollable = find.byType(Scrollable).first;
@@ -132,8 +153,9 @@ void main() {
     expect(find.byType(AppIcon), findsOneWidget);
     expect(find.text('面向自托管 Gitea 的移动客户端'), findsOneWidget);
     expect(find.text('当前版本'), findsOneWidget);
+    expect(find.text(_pubspecVersion()), findsOneWidget);
     expect(find.text('开发版'), findsOneWidget);
-    expect(find.text('不绑定发布版本'), findsOneWidget);
+    expect(find.text('不绑定发布版本'), findsNothing);
     expect(find.text('检查更新'), findsOneWidget);
     expect(find.text('Git 仓库'), findsOneWidget);
     expect(find.text('问题反馈'), findsOneWidget);

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/browser.dart';
 import '../core/l10n.dart';
@@ -8,7 +10,7 @@ import 'common.dart';
 
 const String giteaxRepoUrl = 'https://github.com/WuShuZhiLu/giteax';
 
-/// 与原型一致的「关于」悬浮弹窗：应用图标、开发版版本行、检查更新与仓库链接。
+/// 与原型一致的「关于」悬浮弹窗：应用图标、版本行、检查更新与仓库链接。
 Future<void> showGiteaxAbout(BuildContext context) {
   return showDialog<void>(
     context: context,
@@ -96,37 +98,7 @@ class _GiteaxAboutDialog extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: c.inset,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: c.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.sell_outlined, size: 14, color: c.muted),
-                        const SizedBox(width: 6),
-                        Text(t('about.currentVersion'), style: TextStyle(fontSize: 12, color: c.muted)),
-                        const SizedBox(width: 6),
-                        Text(
-                          t('about.devVersion'),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.text),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            t('about.notTied'),
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 11, color: c.muted),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const _AboutVersionRow(),
                   _AboutLink(
                     icon: Icons.refresh,
                     title: t('about.checkUpdate'),
@@ -188,6 +160,68 @@ class _GiteaxAboutDialog extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AboutVersionRow extends StatefulWidget {
+  const _AboutVersionRow();
+
+  @override
+  State<_AboutVersionRow> createState() => _AboutVersionRowState();
+}
+
+class _AboutVersionRowState extends State<_AboutVersionRow> {
+  late final Future<String> _version = _loadVersion();
+
+  Future<String> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final version = info.version.trim();
+      if (version.isEmpty) return '—';
+      final build = info.buildNumber.trim();
+      return build.isEmpty ? version : '$version+$build';
+    } catch (_) {
+      return '—';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.gc;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: c.inset,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: c.border),
+      ),
+      child: FutureBuilder<String>(
+        future: _version,
+        builder: (context, snapshot) {
+          return Row(
+            children: [
+              Icon(Icons.sell_outlined, size: 14, color: c.muted),
+              const SizedBox(width: 6),
+              Text(t('about.currentVersion'), style: TextStyle(fontSize: 12, color: c.muted)),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  snapshot.data ?? '…',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.text),
+                ),
+              ),
+              if (!kReleaseMode) ...[
+                const SizedBox(width: 8),
+                Text(t('about.devVersion'), style: TextStyle(fontSize: 11, color: c.muted)),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
