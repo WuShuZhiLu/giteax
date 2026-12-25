@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/l10n.dart';
 import '../core/providers.dart';
 import '../core/theme.dart';
+import '../widgets/repo_icon.dart';
 import 'home_tab.dart';
 import 'me_tab.dart';
 import 'notifs_tab.dart';
@@ -83,10 +84,24 @@ class _RootShellState extends ConsumerState<RootShell>
                 height: 58,
                 child: Row(
                   children: [
-                    _tab(0, Icons.home_outlined, Icons.home, t('nav.home'), 0),
-                    _tab(1, Icons.menu_book_outlined, Icons.menu_book, t('nav.repos'), 0),
-                    _tab(2, Icons.notifications_none, Icons.notifications, t('nav.notifs'), unread),
-                    _tab(3, Icons.person_outline, Icons.person, t('nav.me'), 0),
+                    _tab(0,
+                        (color, on) => Icon(on ? Icons.home : Icons.home_outlined,
+                            size: 23, color: color),
+                        t('nav.home'), 0),
+                    _tab(1, (color, on) => RepoIcon(size: 23, color: color),
+                        t('nav.repos'), 0),
+                    _tab(2,
+                        (color, on) => Icon(
+                            on ? Icons.notifications : Icons.notifications_none,
+                            size: 23,
+                            color: color),
+                        t('nav.notifs'), unread),
+                    _tab(3,
+                        (color, on) => Icon(
+                            on ? Icons.person : Icons.person_outline,
+                            size: 23,
+                            color: color),
+                        t('nav.me'), 0),
                   ],
                 ),
               ),
@@ -97,7 +112,12 @@ class _RootShellState extends ConsumerState<RootShell>
     );
   }
 
-  Widget _tab(int i, IconData icon, IconData activeIcon, String label, int badge) {
+  Widget _tab(
+    int i,
+    Widget Function(Color color, bool active) icon,
+    String label,
+    int badge,
+  ) {
     final c = context.gc;
     final on = _index == i;
     final color = on ? c.accent : c.muted;
@@ -110,7 +130,7 @@ class _RootShellState extends ConsumerState<RootShell>
             Stack(
               clipBehavior: Clip.none,
               children: [
-                Icon(on ? activeIcon : icon, size: 23, color: color),
+                icon(color, on),
                 if (badge > 0)
                   Positioned(
                     right: -5,

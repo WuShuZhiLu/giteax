@@ -9,6 +9,7 @@ import '../core/providers.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import 'ci_status.dart';
+import 'repo_icon.dart';
 
 void showToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -607,7 +608,7 @@ class RepoRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(9),
               border: Border.all(color: c.border),
             ),
-            child: Icon(Icons.menu_book_outlined, size: 18, color: c.muted),
+            child: RepoIcon(size: 18, color: c.muted),
           ),
           const SizedBox(width: 11),
           Expanded(

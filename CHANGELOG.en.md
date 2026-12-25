@@ -19,7 +19,8 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Notification center and background alerts: grouped by repository, unread filter, swipe to mark as read; periodic background polling with configurable interval and quiet hours for system notifications
 - Organizations and multiple accounts: organization profile and member list, account switching and removal, saved-account list and add-account mode on the login page
 - Older Gitea compatibility: capability detection and negative caching; unsupported endpoints hide entries or degrade to browser / read-only fallbacks
-- Reworked the Me page and About popup to match the prototype: user info (avatar, admin pill, switch-account sheet, sign out), server info (address / version / connection status / token scopes), grouped app settings (appearance & language, notifications, data with clear search history and local drafts entry) and an About popup (official Gitea icon, dev version row, check-update toast, Git repository / issues / Star links); display brand unified as Giteax and launcher icons switched to the official Gitea logo (`2d45885`)
+- Reworked the Me page and About popup to match the prototype: user info (avatar, admin pill, switch-account sheet, sign out), server info (address / version / connection status / token scopes), grouped app settings (appearance & language, notifications, data with clear search history and local drafts entry) and an About popup (self-drawn Giteax icon, dev version row, check-update toast, Git repository / issues / Star links); display brand unified as Giteax (`2d45885`)
+- Notifications page keeps the "mark all read" action always visible (disabled when nothing is unread) and marks every notification read in one tap with a toast; app icon replaced with a self-drawn Giteax mark (green rounded tile with a white tea-bag tag), synced to the prototype, About popup, launcher icons and README screenshots (`3902ad1`)
 
 ### Bug Fixes
 
@@ -41,8 +42,8 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 ### Documentation
 
 - Added bilingual changelogs (this file)
-- Updated the clickable prototype `giteax-prototype.html`: aligned repositories tab and Me page information architecture with the Flutter implementation, redesigned the centered floating About popup, uses fictional demo data and the official Gitea app icon, and is decoupled from a fixed release version
-- Rebuilt the README as a bilingual entry point: `README.md` is the default English version and `README.zh-CN.md` is Simplified Chinese, switchable at the top; added a centered tagline, badges, quick overview, feature list and prototype-rendered UI screenshots (`docs/screenshots`), with no fixed release version (`0da25bf`)
+- Updated the clickable prototype `giteax-prototype.html`: aligned repositories tab and Me page information architecture with the Flutter implementation, redesigned the centered floating About popup, uses fictional demo data and the self-drawn Giteax icon, and is decoupled from a fixed release version
+- Trimmed the bilingual README to the essentials: `README.md` is the default English version and `README.zh-CN.md` is Simplified Chinese, switchable at the top; keeps only intro, screenshots, features, install, token permissions and license, with prototype-rendered UI screenshots (`docs/screenshots`) and no fixed release version (`3902ad1`)
 
 ### Chores
 

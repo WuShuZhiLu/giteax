@@ -11,6 +11,7 @@ import '../core/providers.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import '../widgets/common.dart';
+import '../widgets/repo_icon.dart';
 
 class HomeTab extends ConsumerStatefulWidget {
   const HomeTab({super.key, required this.onOpenTab});
@@ -357,7 +358,7 @@ class _RecentCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.menu_book_outlined, size: 15, color: c.muted),
+                RepoIcon(size: 15, color: c.muted),
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
