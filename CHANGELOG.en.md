@@ -8,7 +8,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 
 ### New Features
 
-- Android client (Flutter) for self-hosted Gitea: custom server and port, Personal Access Token sign-in, saved accounts with switching / removal, Simplified Chinese / English UI, dark / light / system theme
+- Mobile client (Flutter) for self-hosted Gitea: custom server and port, Personal Access Token sign-in, saved accounts with switching / removal, Simplified Chinese / English UI, dark / light / system theme
 - Home todo center: unread notification summary (mark-all-read supported), issues / PRs assigned to me, review requests, failing CI, recently visited and my repositories
 - Repository browsing: code (branch / tag switching, directories, README preview, file search, in-file search and copy), commit list and diffs (collapsible files, lazy rendering by visible line), Blame, file history and line permalinks
 - Issues / PRs: state / label / author / assignee filters, timeline, comments and editing, new issue creation, close with comment, local drafts, Markdown editor, PR reviews and inline comments, merge (merge / squash / rebase), create / delete branch, request reviewers, side-by-side diff and ignore whitespace
@@ -31,6 +31,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Fixed old Gitea versions showing "no diff to display" or failing silently for unsupported diff / README endpoints; now shows clear messages and fallbacks
 - Login without a scheme tries HTTPS first and falls back to HTTP only when "allow plain HTTP" is enabled and HTTPS fails
 - Repository cards, home recent repositories and the bottom navigation tab now use the same SVG repository icon as the prototype (`e7afa8d`)
+- Shifted the main app icon content upward and regenerated the prototype, README icon and Android launcher icons at all densities (`9a3724e`)
 
 ### Improvements
 

@@ -9,7 +9,7 @@
 <h1 align="center">Giteax</h1>
 
 <p align="center">
-  <b>面向自托管 Gitea 的 Android 客户端，简洁、顺手。</b><br>
+  <b>面向自托管 Gitea 的移动客户端，简洁、顺手。</b><br>
   使用 Flutter 打造，适合单人 / 小团队自部署。
 </p>
 
@@ -59,6 +59,8 @@ Giteax 是一个第三方 Flutter 客户端，面向自托管 Gitea。填上自�
 ## 安装
 
 从 [Releases](https://github.com/WuShuZhiLu/giteax/releases) 下载最新 APK。所有版本使用同一签名，后续版本可直接覆盖安装；安装前请核对 `.sha256` 校验值。
+
+目前只提供 Android 版。项目使用 Flutter 构建，如有需要可自行移植到 iOS。
 
 从源码构建：
 

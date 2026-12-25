@@ -9,7 +9,7 @@
 <h1 align="center">Giteax</h1>
 
 <p align="center">
-  <b>A clean Android client for self-hosted Gitea.</b><br>
+  <b>A clean mobile client for self-hosted Gitea.</b><br>
   Built with Flutter for single-user and small-team deployments.
 </p>
 
@@ -59,6 +59,8 @@ Giteax is a third-party Flutter client for self-hosted Gitea. Point it at your s
 ## Install
 
 Download the latest APK from [Releases](https://github.com/WuShuZhiLu/giteax/releases). Every release is signed with the same key, so newer versions install as an in-place update. Verify the `.sha256` checksum before installing.
+
+Only Android builds are provided right now. Giteax is built with Flutter, so anyone who needs it can port it to iOS.
 
 Build from source:
 
