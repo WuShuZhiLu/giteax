@@ -43,6 +43,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Fixed top overflow in code / commit tabs caused by long branch names; removed placeholder "read-only mode / v1 read-only" copy from UI and docs
 - Completed Chinese / English localization for all UI copy, with instant language switching
 - The About popup now reads the app version captured at build time (`version` in `pubspec.yaml`), e.g. `0.1.0+1`; release builds no longer show "Dev build / Not tied to a release", while debug builds keep the "Dev build" tag (`0937e68`)
+- Unified in-app branding as GiteaX across window title, About popup, Me page, notification channel name, icon semantics and Android app label (`98e9c97`)
 
 ### Documentation
 

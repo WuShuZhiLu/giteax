@@ -26,11 +26,34 @@ jobs:
         shell: bash
         run: sh tool/flutter-mirror.sh && sh tool/flutter-mirror.sh status
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Set up JDK 17 (TUNA mirror)
+        shell: bash
+        run: |
+          set -euo pipefail
+          arch="$(uname -m)"
+          case "$arch" in
+            x86_64|amd64) arch=x64 ;;
+            aarch64|arm64) arch=aarch64 ;;
+            *) echo "Unsupported runner architecture: $arch" >&2; exit 1 ;;
+          esac
+          base="https://mirrors.tuna.tsinghua.edu.cn/Adoptium/17/jdk/${arch}/linux/"
+          pattern="OpenJDK17U-jdk_${arch}_linux_hotspot_[0-9._]+\\.tar\\.gz"
+          file="$(curl -fsSL "$base" | grep -oE "$pattern" | sort -V | tail -n 1)"
+          if [ -z "$file" ]; then
+            echo "Could not find a JDK 17 archive at $base" >&2
+            exit 1
+          fi
+          echo "Downloading $file from TUNA mirror..."
+          archive="/tmp/${file}"
+          curl -fL --retry 3 --retry-delay 3 -o "$archive" "$base$file"
+          jdk_home="/tmp/giteax-jdk17"
+          rm -rf "$jdk_home"
+          mkdir -p "$jdk_home"
+          tar -xzf "$archive" -C "$jdk_home" --strip-components=1
+          rm -f "$archive"
+          echo "JAVA_HOME=$jdk_home" >> "$GITHUB_ENV"
+          echo "$jdk_home/bin" >> "$GITHUB_PATH"
+          "$jdk_home/bin/java" -version
 
       - name: Set up Flutter (from mirror)
         uses: subosito/flutter-action@v2
