@@ -64,3 +64,4 @@
 - Gitea build 工作流改用 Docker Hub 镜像 `gmeligio/flutter-android:3.50.4`（Flutter 3.50.4 / Android SDK 36 / JDK 21 / Gradle 缓存），仅保留 Node（npmmirror）与 platform 35（腾讯镜像）补装步骤（`f665fbd`）
 - GitHub Test / Build 工作流同样改用 `gmeligio/flutter-android:3.50.4` 容器，不使用国内镜像源（`8017759`）
 - Gitea 手动构建通过 `actions/upload-artifact@v4` 上传 APK 与 `.sha256`，可在运行页下载（`b27d33a`）
+- Release 说明追加版本区间内全部 commit 记录（上一个 `v*` 标签到当前标签；首个版本列出全部），构建工作流拉取完整历史与标签（`5823c29`）

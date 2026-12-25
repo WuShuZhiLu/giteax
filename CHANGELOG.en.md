@@ -64,3 +64,4 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Gitea build workflow now uses the Docker Hub image `gmeligio/flutter-android:3.50.4` (Flutter 3.50.4 / Android SDK 36 / JDK 21 / Gradle cache), keeping only Node (npmmirror) and platform 35 (Tencent mirror) bootstrap steps (`f665fbd`)
 - GitHub Test / Build workflows now also run in the `gmeligio/flutter-android:3.50.4` container, without domestic mirrors (`8017759`)
 - Gitea manual builds upload the APK and `.sha256` with `actions/upload-artifact@v4` for download from the run page (`b27d33a`)
+- Release notes now append all commits between the previous `v*` tag and the current tag (or all commits up to the tag for the first release); build workflows fetch full history and tags (`5823c29`)
