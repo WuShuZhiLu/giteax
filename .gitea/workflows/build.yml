@@ -12,6 +12,8 @@ env:
   FLUTTER_VERSION: '3.50.4'
   PUB_HOSTED_URL: https://pub.flutter-io.cn
   FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
+  # Android SDK / NDK 与 sdkmanager 内部下载也走腾讯云镜像
+  SDK_TEST_BASE_URL: https://mirrors.cloud.tencent.com/AndroidSDK/
 
 jobs:
   build-apk:
@@ -54,6 +56,35 @@ jobs:
           echo "JAVA_HOME=$jdk_home" >> "$GITHUB_ENV"
           echo "$jdk_home/bin" >> "$GITHUB_PATH"
           "$jdk_home/bin/java" -version
+
+      - name: Set up Android SDK (Tencent mirror)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${RUNNER_TEMP:-/tmp}/android-sdk"
+          mkdir -p "$sdk_root"
+          cmdline_file="$(curl -fsSL "${SDK_TEST_BASE_URL}repository2-3.xml" | grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' | sort -V | tail -n 1)"
+          if [ -z "$cmdline_file" ]; then
+            echo "Could not find command-line tools in ${SDK_TEST_BASE_URL}repository2-3.xml" >&2
+            exit 1
+          fi
+          echo "Downloading $cmdline_file from Tencent mirror..."
+          curl -fL --retry 3 --retry-delay 3 -o /tmp/cmdline-tools.zip "${SDK_TEST_BASE_URL}${cmdline_file}"
+          rm -rf /tmp/cmdline-tools-extract
+          mkdir -p /tmp/cmdline-tools-extract
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
+          rm -rf "$sdk_root/cmdline-tools"
+          mkdir -p "$sdk_root/cmdline-tools"
+          mv /tmp/cmdline-tools-extract/cmdline-tools "$sdk_root/cmdline-tools/latest"
+          rm -rf /tmp/cmdline-tools-extract /tmp/cmdline-tools.zip
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$sdkmanager" --sdk_root="$sdk_root" --licenses >/dev/null
+          "$sdkmanager" --sdk_root="$sdk_root" \
+            "platform-tools" "platforms;android-35" "platforms;android-36" \
+            "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          echo "$sdk_root/platform-tools" >> "$GITHUB_PATH"
 
       - name: Set up Flutter (from mirror)
         uses: subosito/flutter-action@v2

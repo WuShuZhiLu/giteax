@@ -59,6 +59,7 @@
 - Release 自动附上 APK、`.sha256` 校验文件与中英文 Changelog 说明；提供版本段落提取与 Release 说明生成脚本
 - Release 改为固定发布密钥签名：本地读取 git 忽略的 `android/key.properties`，GitHub / Gitea 工作流从 `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD` 恢复同一 keystore；未配置签名时构建直接失败，不再退回 debug 签名，后续版本可直接覆盖安装（`a9bbaa0`）
 - 补齐单元 / 组件测试与旧版 Gitea 兼容用例；Gitea 工作流支持国内镜像与镜像切换脚本
+- Gitea build 工作流安装 JDK 17 改为始终从清华 TUNA 的 Adoptium 镜像下载，不再通过 setup-java 访问 GitHub（`88a2900`）
 
 ### 完整变更
 
