@@ -20,6 +20,8 @@ jobs:
       image: gmeligio/flutter-android:3.50.4
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Ensure Android platform 35
         run: |

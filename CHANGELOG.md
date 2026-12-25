@@ -63,7 +63,4 @@
 - Gitea build 工作流补充从腾讯云镜像安装 Android SDK / NDK / CMake 的步骤（`f1ad40b`）
 - Gitea build 工作流改用 Docker Hub 镜像 `gmeligio/flutter-android:3.50.4`（Flutter 3.50.4 / Android SDK 36 / JDK 21 / Gradle 缓存），仅保留 Node（npmmirror）与 platform 35（腾讯镜像）补装步骤（`f665fbd`）
 - GitHub Test / Build 工作流同样改用 `gmeligio/flutter-android:3.50.4` 容器，不使用国内镜像源（`8017759`）
-
-### 完整变更
-
-- 提交记录：<https://github.com/WuShuZhiLu/giteax/commits/develop>
+- Gitea 手动构建通过 `actions/upload-artifact@v4` 上传 APK 与 `.sha256`，可在运行页下载（`b27d33a`）
