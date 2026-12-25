@@ -62,6 +62,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Gitea build workflow now always downloads JDK 17 from the TUNA Adoptium mirror instead of using setup-java against GitHub (`88a2900`)
 - Gitea build workflow now also installs Android SDK / NDK / CMake from the Tencent Cloud mirror (`f1ad40b`)
 - Gitea build workflow now uses the Docker Hub image `gmeligio/flutter-android:3.50.4` (Flutter 3.50.4 / Android SDK 36 / JDK 21 / Gradle cache), keeping only Node (npmmirror) and platform 35 (Tencent mirror) bootstrap steps (`f665fbd`)
+- GitHub Test / Build workflows now also run in the `gmeligio/flutter-android:3.50.4` container, without domestic mirrors (`8017759`)
 
 ### Full Changelog
 

@@ -99,6 +99,15 @@ jobs:
           (cd dist && sha256sum "giteax-${GITHUB_REF_NAME}.apk" > "giteax-${GITHUB_REF_NAME}.apk.sha256")
           cat "dist/giteax-${GITHUB_REF_NAME}.apk.sha256"
 
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: giteax-apk
+          path: |
+            dist/giteax-${{ github.ref_name }}.apk
+            dist/giteax-${{ github.ref_name }}.apk.sha256
+          if-no-files-found: error
+
       - name: Create Gitea Release
         if: startsWith(github.ref, 'refs/tags/')
         shell: bash

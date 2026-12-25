@@ -62,6 +62,7 @@
 - Gitea build 工作流安装 JDK 17 改为始终从清华 TUNA 的 Adoptium 镜像下载，不再通过 setup-java 访问 GitHub（`88a2900`）
 - Gitea build 工作流补充从腾讯云镜像安装 Android SDK / NDK / CMake 的步骤（`f1ad40b`）
 - Gitea build 工作流改用 Docker Hub 镜像 `gmeligio/flutter-android:3.50.4`（Flutter 3.50.4 / Android SDK 36 / JDK 21 / Gradle 缓存），仅保留 Node（npmmirror）与 platform 35（腾讯镜像）补装步骤（`f665fbd`）
+- GitHub Test / Build 工作流同样改用 `gmeligio/flutter-android:3.50.4` 容器，不使用国内镜像源（`8017759`）
 
 ### 完整变更
 
