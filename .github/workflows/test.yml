@@ -1,0 +1,31 @@
+name: Test
+
+# 测试与静态检查：
+# - 合并前（PR）自动执行；
+# - 其余时候在 Actions 页面手动触发（workflow_dispatch）。
+on:
+  pull_request:
+    branches: [develop, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: gmeligio/flutter-android:3.50.4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test --reporter compact
