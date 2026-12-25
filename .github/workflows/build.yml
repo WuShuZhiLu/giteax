@@ -24,6 +24,7 @@ jobs:
           fetch-depth: 0
 
       - name: Ensure Android platform 35
+        shell: bash
         run: |
           set -euo pipefail
           if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
@@ -32,9 +33,11 @@ jobs:
           fi
 
       - name: Install dependencies
+        shell: bash
         run: flutter pub get
 
       - name: Restore release keystore
+        shell: bash
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -52,6 +55,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > android/keystore/giteax-release.jks
 
       - name: Build release APK
+        shell: bash
         env:
           GITEAX_KEYSTORE_FILE: keystore/giteax-release.jks
           GITEAX_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -60,6 +64,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Collect APK and checksum
+        shell: bash
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
@@ -79,6 +84,7 @@ jobs:
 
       - name: Build release notes (zh/en collapsible)
         if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
         run: |
           set -euo pipefail
           sh tool/build-release-notes.sh "${GITHUB_REF_NAME}" > release_notes.md
