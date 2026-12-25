@@ -60,6 +60,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Releases are now signed with a stable release keystore: locally from the git-ignored `android/key.properties`, and in GitHub / Gitea workflows restored from `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`; builds fail instead of falling back to the debug key when signing is missing, so newer versions install as in-place updates (`a9bbaa0`)
 - Added unit / widget tests and old-Gitea compatibility cases; Gitea workflows support the domestic mirror and a mirror switch script
 - Gitea build workflow now always downloads JDK 17 from the TUNA Adoptium mirror instead of using setup-java against GitHub (`88a2900`)
+- Gitea build workflow now also installs Android SDK / NDK / CMake from the Tencent Cloud mirror (`f1ad40b`)
 
 ### Full Changelog
 

@@ -9,18 +9,31 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: '3.50.4'
   PUB_HOSTED_URL: https://pub.flutter-io.cn
-  FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
-  # Android SDK / NDK 与 sdkmanager 内部下载也走腾讯云镜像
-  SDK_TEST_BASE_URL: https://mirrors.cloud.tencent.com/AndroidSDK/
 
 jobs:
   build-apk:
-    name: Build release APK (mirror)
-    runs-on: ubuntu-latest
+    name: Build release APK (Docker Hub image)
+    runs-on: android
     timeout-minutes: 60
     steps:
+      - name: Set up Node.js for actions (npmmirror)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v node >/dev/null 2>&1; then
+            node --version
+            exit 0
+          fi
+          node_ver="v20.19.2"
+          curl -fL --retry 3 --retry-delay 3 -o /tmp/node.tar.gz "https://npmmirror.com/mirrors/node/${node_ver}/node-${node_ver}-linux-x64.tar.gz"
+          rm -rf "$HOME/.local/node"
+          mkdir -p "$HOME/.local/node"
+          tar -xzf /tmp/node.tar.gz -C "$HOME/.local/node" --strip-components=1
+          rm -f /tmp/node.tar.gz
+          echo "$HOME/.local/node/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/node/bin/node" --version
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -28,70 +41,23 @@ jobs:
         shell: bash
         run: sh tool/flutter-mirror.sh && sh tool/flutter-mirror.sh status
 
-      - name: Set up JDK 17 (TUNA mirror)
+      - name: Ensure Android platform 35 (Tencent mirror)
         shell: bash
         run: |
           set -euo pipefail
-          arch="$(uname -m)"
-          case "$arch" in
-            x86_64|amd64) arch=x64 ;;
-            aarch64|arm64) arch=aarch64 ;;
-            *) echo "Unsupported runner architecture: $arch" >&2; exit 1 ;;
-          esac
-          base="https://mirrors.tuna.tsinghua.edu.cn/Adoptium/17/jdk/${arch}/linux/"
-          pattern="OpenJDK17U-jdk_${arch}_linux_hotspot_[0-9._]+\\.tar\\.gz"
-          file="$(curl -fsSL "$base" | grep -oE "$pattern" | sort -V | tail -n 1)"
-          if [ -z "$file" ]; then
-            echo "Could not find a JDK 17 archive at $base" >&2
-            exit 1
+          if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+            curl -fL --retry 3 --retry-delay 3 -o /tmp/platform-35.zip "https://mirrors.cloud.tencent.com/AndroidSDK/platform-35_r02.zip"
+            mkdir -p "$ANDROID_HOME/platforms"
+            unzip -q /tmp/platform-35.zip -d "$ANDROID_HOME/platforms"
+            rm -f /tmp/platform-35.zip
           fi
-          echo "Downloading $file from TUNA mirror..."
-          archive="/tmp/${file}"
-          curl -fL --retry 3 --retry-delay 3 -o "$archive" "$base$file"
-          jdk_home="/tmp/giteax-jdk17"
-          rm -rf "$jdk_home"
-          mkdir -p "$jdk_home"
-          tar -xzf "$archive" -C "$jdk_home" --strip-components=1
-          rm -f "$archive"
-          echo "JAVA_HOME=$jdk_home" >> "$GITHUB_ENV"
-          echo "$jdk_home/bin" >> "$GITHUB_PATH"
-          "$jdk_home/bin/java" -version
 
-      - name: Set up Android SDK (Tencent mirror)
+      - name: Show bundled toolchain versions
         shell: bash
         run: |
-          set -euo pipefail
-          sdk_root="${RUNNER_TEMP:-/tmp}/android-sdk"
-          mkdir -p "$sdk_root"
-          cmdline_file="$(curl -fsSL "${SDK_TEST_BASE_URL}repository2-3.xml" | grep -oE 'commandlinetools-linux-[0-9]+_latest\.zip' | sort -V | tail -n 1)"
-          if [ -z "$cmdline_file" ]; then
-            echo "Could not find command-line tools in ${SDK_TEST_BASE_URL}repository2-3.xml" >&2
-            exit 1
-          fi
-          echo "Downloading $cmdline_file from Tencent mirror..."
-          curl -fL --retry 3 --retry-delay 3 -o /tmp/cmdline-tools.zip "${SDK_TEST_BASE_URL}${cmdline_file}"
-          rm -rf /tmp/cmdline-tools-extract
-          mkdir -p /tmp/cmdline-tools-extract
-          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
-          rm -rf "$sdk_root/cmdline-tools"
-          mkdir -p "$sdk_root/cmdline-tools"
-          mv /tmp/cmdline-tools-extract/cmdline-tools "$sdk_root/cmdline-tools/latest"
-          rm -rf /tmp/cmdline-tools-extract /tmp/cmdline-tools.zip
-          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
-          (yes || true) | "$sdkmanager" --sdk_root="$sdk_root" --licenses >/dev/null
-          "$sdkmanager" --sdk_root="$sdk_root" \
-            "platform-tools" "platforms;android-35" "platforms;android-36" \
-            "build-tools;36.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
-          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
-          echo "$sdk_root/platform-tools" >> "$GITHUB_PATH"
-
-      - name: Set up Flutter (from mirror)
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: false
+          flutter --version
+          java -version
+          echo "ANDROID_HOME=$ANDROID_HOME"
 
       - name: Install dependencies
         shell: bash
