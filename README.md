@@ -25,25 +25,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.png" width="100%" alt="Giteax preview">
+  <img src="docs/screenshots/hero-en.png" width="100%" alt="Giteax preview: light home, dark splash screen, and dark About dialog">
 </p>
 
 Giteax is a third-party Flutter client for self-hosted Gitea. Point it at your server, sign in with a Personal Access Token, and browse repositories, issues, pull requests, Actions, releases and notifications — with comments, reviews, merges and new issues available in the app. No Giteax account, no telemetry.
 
-## Screenshots
-
-<p align="center"><sub>Rendered from the interactive prototype with fictional demo data.</sub></p>
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/repos.png" width="280" alt="Repositories"><br><b>Repositories</b></td>
-    <td width="50%" align="center"><img src="docs/screenshots/repo-code.png" width="280" alt="Code &amp; README"><br><b>Code &amp; README</b></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/pull-request.png" width="280" alt="Pull request"><br><b>Pull requests &amp; reviews</b></td>
-    <td width="50%" align="center"><img src="docs/screenshots/me.png" width="280" alt="Me &amp; settings"><br><b>Me &amp; settings</b></td>
-  </tr>
-</table>
 
 ## Features
 
@@ -62,7 +48,7 @@ Download the latest APK from [Releases](https://github.com/WuShuZhiLu/giteax/rel
 
 Only Android builds are provided right now. Giteax is built with Flutter, so anyone who needs it can port it to iOS.
 
-Build from source:
+### Build from source
 
 ```bash
 flutter pub get
@@ -71,13 +57,41 @@ flutter test
 flutter build apk --release
 ```
 
-Release builds require a signing keystore: copy `android/key.properties.example` to `android/key.properties` and point `storeFile` at your keystore, or set `GITEAX_KEYSTORE_FILE`, `GITEAX_STORE_PASSWORD`, `GITEAX_KEY_ALIAS` and `GITEAX_KEY_PASSWORD`. CI restores the same key from `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`.
+Release builds must be signed with your own key. Generate a keystore once before the first build:
+
+```bash
+keytool -genkeypair -v -keystore giteax-release.jks -alias giteax -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Put the generated `giteax-release.jks` in `android/keystore/` and keep it safe: every later release must use the same key to install as an in-place update. Never commit the keystore or its passwords. Then copy `android/key.properties.example` to `android/key.properties` and fill in:
+
+```properties
+storePassword=your-keystore-password
+keyPassword=your-key-password
+keyAlias=giteax
+storeFile=keystore/giteax-release.jks
+```
+
+`storeFile` is relative to the `android/` directory. You can also set `GITEAX_KEYSTORE_FILE`, `GITEAX_STORE_PASSWORD`, `GITEAX_KEY_ALIAS` and `GITEAX_KEY_PASSWORD` environment variables instead. `android/key.properties` and `android/keystore/` are already ignored by `.gitignore`. A release build fails instead of falling back to the debug key when signing is not configured.
+
+### CI builds
+
+GitHub Actions and Gitea Actions use the same set of secrets:
+
+| Secret | Description |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+The workflows read these secrets to restore the keystore and run the release build. Pushing a `v*` tag creates a Release automatically; manual runs only do a test build.
 
 ## Token permissions
 
-Create a token in Gitea → Settings → Applications and grant at least:
+Create a token in Gitea → Settings → Applications. The scopes below are recommended; grant the ones you need. Without a scope, the related features will not work:
 
-| Scope | Used for |
+| Scope | Enables |
 | --- | --- |
 | `repository` | repositories, code, commits, branches, tags, releases, Wiki, Actions |
 | `issue` | issues, pull requests, comments, reviews, labels, milestones |
@@ -88,8 +102,8 @@ The token is stored locally in encrypted storage and only sent to your Gitea ser
 
 ## Notes
 
-Unofficial client, not affiliated with the Gitea project. Screenshots are from the [interactive prototype](giteax-prototype.html) with fictional demo data.
+Unofficial client, not affiliated with the Gitea project. Screenshots are from the [interactive prototype](giteax-prototype.html).
 
 ## License
 
-[MIT](./LICENSE)
+This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.

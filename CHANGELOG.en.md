@@ -32,6 +32,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Login without a scheme tries HTTPS first and falls back to HTTP only when "allow plain HTTP" is enabled and HTTPS fails
 - Repository cards, home recent repositories and the bottom navigation tab now use the same SVG repository icon as the prototype (`e7afa8d`)
 - Shifted the main app icon content upward and regenerated the prototype, README icon and Android launcher icons at all densities (`9a3724e`)
+- Splash screen follows the saved or system theme and refreshes immediately after local preferences are loaded (`1a832e7`)
 
 ### Improvements
 
