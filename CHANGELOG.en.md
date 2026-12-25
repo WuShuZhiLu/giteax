@@ -30,6 +30,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Fixed premature paging stops and missing items when client-side filtering or server-side `limit` clamping shrinks page sizes
 - Fixed old Gitea versions showing "no diff to display" or failing silently for unsupported diff / README endpoints; now shows clear messages and fallbacks
 - Login without a scheme tries HTTPS first and falls back to HTTP only when "allow plain HTTP" is enabled and HTTPS fails
+- Repository cards, home recent repositories and the bottom navigation tab now use the same SVG repository icon as the prototype (`e7afa8d`)
 
 ### Improvements
 
