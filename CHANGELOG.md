@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+## v0.1.0 - 2026-12-25
+
 ### 新增
 
 - 面向自托管 Gitea 的移动客户端（Flutter）：支持自定义服务器与端口、Personal Access Token 登录、保存多个账号并切换 / 移除、简体中文 / English 界面、深色 / 浅色 / 跟随系统主题
@@ -65,3 +67,4 @@
 - GitHub Test / Build 工作流同样改用 `gmeligio/flutter-android:3.50.4` 容器，不使用国内镜像源（`8017759`）
 - Gitea 手动构建通过 `actions/upload-artifact@v4` 上传 APK 与 `.sha256`，可在运行页下载（`b27d33a`）
 - Release 说明追加版本区间内全部 commit 记录（上一个 `v*` 标签到当前标签；首个版本列出全部），构建工作流拉取完整历史与标签（`5823c29`）
+- GitHub 容器任务中的 build 步骤显式使用 `bash`，修复 `sh` 下 `pipefail` / 间接变量展开失败（`3c99d34`）
