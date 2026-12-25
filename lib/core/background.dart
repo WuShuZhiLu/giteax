@@ -29,7 +29,7 @@ class SystemNotifications {
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'giteax_notifications',
-    'Giteax notifications',
+    'GiteaX notifications',
     description: 'Unread notifications and review requests',
     importance: Importance.defaultImportance,
   );
@@ -80,12 +80,12 @@ class SystemNotifications {
       await init();
       final title = n.subjectTitle.isNotEmpty
           ? n.subjectTitle
-          : (n.repoFullName.isNotEmpty ? n.repoFullName : 'Giteax');
-      final body = n.repoFullName.isNotEmpty ? n.repoFullName : 'Giteax';
+          : (n.repoFullName.isNotEmpty ? n.repoFullName : 'GiteaX');
+      final body = n.repoFullName.isNotEmpty ? n.repoFullName : 'GiteaX';
       const details = NotificationDetails(
         android: AndroidNotificationDetails(
           'giteax_notifications',
-          'Giteax notifications',
+          'GiteaX notifications',
           channelDescription: 'Unread notifications and review requests',
           importance: Importance.defaultImportance,
           priority: Priority.defaultPriority,

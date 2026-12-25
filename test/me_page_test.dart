@@ -64,7 +64,7 @@ void main() {
     final version = _pubspecVersion();
     final plus = version.indexOf('+');
     PackageInfo.setMockInitialValues(
-      appName: 'Giteax',
+      appName: 'GiteaX',
       packageName: 'com.giteax.giteax',
       version: plus < 0 ? version : version.substring(0, plus),
       buildNumber: plus < 0 ? '' : version.substring(plus + 1),
@@ -111,10 +111,10 @@ void main() {
     expect(find.text('本地草稿'), findsOneWidget);
     expect(find.text('按账号与目标隔离保存'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Giteax'), 200, scrollable: scrollable);
+    await tester.scrollUntilVisible(find.text('GiteaX'), 200, scrollable: scrollable);
     await tester.pumpAndSettle();
     expect(find.text('关于'), findsOneWidget);
-    expect(find.text('Giteax'), findsOneWidget);
+    expect(find.text('GiteaX'), findsOneWidget);
     expect(find.text('应用信息、检查更新与仓库链接'), findsOneWidget);
 
     // 连接类开关已从「我的」页移除，不再出现旧分组
@@ -143,10 +143,10 @@ void main() {
     final s = _session();
     await _pumpMe(tester, s);
     final scrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.text('Giteax'), 200, scrollable: scrollable);
+    await tester.scrollUntilVisible(find.text('GiteaX'), 200, scrollable: scrollable);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Giteax'));
+    await tester.tap(find.text('GiteaX'));
     await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsOneWidget);

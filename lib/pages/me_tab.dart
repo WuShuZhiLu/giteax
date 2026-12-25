@@ -273,7 +273,7 @@ class MeTab extends ConsumerWidget {
                   _row(
                     context,
                     icon: Icons.info_outline,
-                    title: 'Giteax',
+                    title: 'GiteaX',
                     subtitle: t('me.aboutRowSub'),
                     onTap: () => showGiteaxAbout(context),
                   ),

@@ -78,7 +78,7 @@ class _GiteaxAboutDialog extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Giteax',
+                              'GiteaX',
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,

@@ -14,6 +14,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Issues / PRs: state / label / author / assignee filters, timeline, comments and editing, new issue creation, close with comment, local drafts, Markdown editor, PR reviews and inline comments, merge (merge / squash / rebase), create / delete branch, request reviewers, side-by-side diff and ignore whitespace
 - Releases and Wiki: repository release page (notes, assets, tag list) and read-only Wiki browsing
 - Commit status and Actions: commit check status, run list, jobs and logs, re-run and cancel runs
+- Manual Actions dispatch and quick re-run: choose a workflow file and branch in the Actions page to trigger `workflow_dispatch` (inputs not supported yet), and re-run completed runs directly from the run list; README feature list updated accordingly (`bcea0c6`)
 - Markdown reading: same-instance links open in-app pages, external links open in the system browser; repo-relative images load with auth; full-screen zoomable image and SVG previews; common inline HTML rendering
 - Global search: repositories / Issues / PRs scope switch, server-side search, search history and input debounce; repository file search by path / file name
 - Notification center and background alerts: grouped by repository, unread filter, swipe to mark as read; periodic background polling with configurable interval and quiet hours for system notifications

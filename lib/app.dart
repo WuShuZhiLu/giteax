@@ -208,7 +208,7 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
     }
     return MaterialApp.router(
       key: ValueKey('app-$lang'),
-      title: 'Giteax',
+      title: 'GiteaX',
       debugShowCheckedModeBanner: false,
       theme: buildGiteaxTheme(Brightness.light),
       darkTheme: buildGiteaxTheme(Brightness.dark),
@@ -234,7 +234,7 @@ class _Splash extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'gitea',
+                  'Gitea',
                   style: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w800,
@@ -244,7 +244,7 @@ class _Splash extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'x',
+                  'X',
                   style: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w800,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Giteax 图标：绿色圆角底 + 白色茶包标签与分支标识（茶包串 + 分支节点）。
+/// GiteaX 图标：绿色圆角底 + 白色茶包标签与分支标识（茶包串 + 分支节点）。
 /// 与原型、启动图标共用同一份矢量图形。
-const String giteaxLogoSvg = '''<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Giteax">
+const String giteaxLogoSvg = '''<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="GiteaX">
   <defs>
     <clipPath id="gxclip"><rect width="512" height="512" rx="112"/></clipPath>
   </defs>
@@ -25,7 +25,7 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Giteax',
+      label: 'GiteaX',
       image: true,
       child: SvgPicture.string(
         giteaxLogoSvg,
