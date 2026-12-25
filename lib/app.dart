@@ -200,7 +200,9 @@ class _GiteaxAppState extends ConsumerState<GiteaxApp> {
       return MaterialApp(
         key: ValueKey('splash-$lang'),
         debugShowCheckedModeBanner: false,
-        theme: buildGiteaxTheme(Brightness.dark),
+        theme: buildGiteaxTheme(Brightness.light),
+        darkTheme: buildGiteaxTheme(Brightness.dark),
+        themeMode: mode,
         home: const _Splash(),
       );
     }

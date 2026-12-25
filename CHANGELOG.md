@@ -46,6 +46,7 @@
 - 新增中英文更新日志（本文件）
 - 更新可点击原型 `giteax-prototype.html`：对齐 Flutter 实现的仓库页与「我的」页信息架构，重做居中悬浮的「关于」弹窗，使用虚构演示数据与自绘 Giteax 图标，不绑定固定发布版本
 - 精简双语 README：`README.md` 默认英文、`README.zh-CN.md` 为简体中文，顶部可切换；只保留简介、截图、功能、安装、Token 权限与许可证，附原型渲染的界面截图（`docs/screenshots`），不绑定固定发布版本（`3902ad1`）
+- 产品文案统一为「面向自托管 Gitea 的移动客户端」；README 说明目前只提供 Android 版，可基于 Flutter 自行移植到 iOS（`84052ff`）
 
 ### 其他
 

@@ -200,6 +200,8 @@ class Session extends ChangeNotifier {
         notifQuietStart = p.getInt('notifQuietStart') ?? 22 * 60;
         notifQuietEnd = p.getInt('notifQuietEnd') ?? 7 * 60;
       }
+      // 偏好已读取：让启动页立即按保存的主题 / 语言刷新，不必等 Token 校验结束。
+      notifyListeners();
 
       // Token 只存在系统加密存储（flutter_secure_storage，Android 上由 Keystore 保护）。
       try {

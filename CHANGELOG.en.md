@@ -46,6 +46,7 @@ High-level, user-facing changes in Giteax. Unreleased changes accumulate under `
 - Added bilingual changelogs (this file)
 - Updated the clickable prototype `giteax-prototype.html`: aligned repositories tab and Me page information architecture with the Flutter implementation, redesigned the centered floating About popup, uses fictional demo data and the self-drawn Giteax icon, and is decoupled from a fixed release version
 - Trimmed the bilingual README to the essentials: `README.md` is the default English version and `README.zh-CN.md` is Simplified Chinese, switchable at the top; keeps only intro, screenshots, features, install, token permissions and license, with prototype-rendered UI screenshots (`docs/screenshots`) and no fixed release version (`3902ad1`)
+- Unified product wording as a "mobile client for self-hosted Gitea"; README now notes that only Android builds are provided today and the Flutter codebase can be ported to iOS if needed (`84052ff`)
 
 ### Chores
 
