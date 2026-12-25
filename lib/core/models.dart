@@ -1008,6 +1008,36 @@ class ActionRun {
   }
 }
 
+/// 仓库工作流定义（`GET /repos/{o}/{r}/actions/workflows`）。
+class ActionWorkflow {
+  const ActionWorkflow({
+    required this.id,
+    required this.name,
+    required this.path,
+    required this.state,
+    required this.htmlUrl,
+  });
+
+  final String id;
+  final String name;
+  final String path;
+  final String state;
+  final String htmlUrl;
+
+  bool get isDisabled => state.toLowerCase() == 'disabled';
+
+  /// 触发接口使用的标识；旧版本未返回 `id` 时退回工作流文件名。
+  String get refId => id.isNotEmpty ? id : path.split('/').last;
+
+  factory ActionWorkflow.fromJson(Map<String, dynamic> j) => ActionWorkflow(
+        id: _s(j['id']),
+        name: _s(j['name']),
+        path: _s(j['path']),
+        state: _s(j['state']).toLowerCase(),
+        htmlUrl: _s(j['html_url']),
+      );
+}
+
 class ActionJob {
   const ActionJob({
     required this.id,

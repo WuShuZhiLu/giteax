@@ -8,6 +8,7 @@ import '../core/capabilities.dart';
 import '../core/l10n.dart';
 import '../core/models.dart';
 import '../core/providers.dart';
+import '../core/session.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import '../widgets/ci_status.dart';
@@ -15,6 +16,26 @@ import '../widgets/common.dart';
 
 String _actionsUrl(String server, String owner, String name) =>
     '$server/$owner/$name/actions';
+
+Future<bool> _confirmAction(
+  BuildContext context, {
+  required String title,
+  required String content,
+  required String confirmLabel,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(content),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('common.cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(confirmLabel)),
+      ],
+    ),
+  );
+  return ok == true;
+}
 
 class ActionsPage extends ConsumerStatefulWidget {
   const ActionsPage({super.key, required this.owner, required this.name});
@@ -31,6 +52,7 @@ class _ActionsPageState extends ConsumerState<ActionsPage> {
   bool _loading = true;
   bool _unsupported = false;
   String? _error;
+  final Set<int> _rerunning = <int>{};
 
   @override
   void initState() {
@@ -81,6 +103,51 @@ class _ActionsPageState extends ConsumerState<ActionsPage> {
     final url = _actionsUrl(s.server, widget.owner, widget.name);
     final ok = await openInBrowser(url);
     if (!ok && mounted) showToast(context, t('widgets.markdown.linkCopied', {'url': url}));
+  }
+
+  Future<void> _openDispatch() async {
+    final s = ref.read(sessionProvider);
+    if (!s.capabilities.supports(Cap.actionsDispatch)) return;
+    final started = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DispatchWorkflowDialog(
+        session: s,
+        owner: widget.owner,
+        name: widget.name,
+      ),
+    );
+    if (!mounted) return;
+    if (started == true) {
+      s.cache.clear();
+      showToast(context, t('actions.dispatchStarted'));
+      await _load();
+    } else {
+      setState(() {});
+    }
+  }
+
+  Future<void> _rerun(ActionRun r) async {
+    if (_rerunning.contains(r.id)) return;
+    final ok = await _confirmAction(
+      context,
+      title: t('actions.rerun'),
+      content: t('actions.rerunConfirm'),
+      confirmLabel: t('actions.rerun'),
+    );
+    if (!ok || !mounted) return;
+    setState(() => _rerunning.add(r.id));
+    final s = ref.read(sessionProvider);
+    try {
+      await s.api.rerunActionRun(widget.owner, widget.name, r.id);
+      s.cache.clear();
+      if (!mounted) return;
+      showToast(context, t('actions.rerunStarted'));
+      await _load();
+    } on ApiException catch (e) {
+      if (mounted) showToast(context, t('detail.operationFailed', {'error': e.message}));
+    } finally {
+      if (mounted) setState(() => _rerunning.remove(r.id));
+    }
   }
 
   @override
@@ -167,6 +234,14 @@ class _ActionsPageState extends ConsumerState<ActionsPage> {
                       ],
                     ),
                   ),
+                  if (r.isDone)
+                    IconButton(
+                      key: ValueKey('run-rerun-${r.id}'),
+                      tooltip: t('actions.rerun'),
+                      onPressed: _rerunning.contains(r.id) ? null : () => _rerun(r),
+                      icon: Icon(Icons.replay, size: 18, color: c.muted),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   Icon(Icons.chevron_right, size: 17, color: c.faint),
                 ],
               ),
@@ -179,6 +254,13 @@ class _ActionsPageState extends ConsumerState<ActionsPage> {
       appBar: AppBar(
         title: Text(t('actions.title')),
         actions: [
+          if (ref.watch(sessionProvider).capabilities.supports(Cap.actionsDispatch))
+            IconButton(
+              key: const ValueKey('actions-dispatch'),
+              tooltip: t('actions.runWorkflow'),
+              onPressed: _loading ? null : _openDispatch,
+              icon: Icon(Icons.play_circle_outline, size: 20, color: c.muted),
+            ),
           IconButton(
             tooltip: t('actions.openInBrowser'),
             onPressed: _openBrowser,
@@ -278,18 +360,13 @@ class _ActionRunPageState extends ConsumerState<ActionRunPage> {
 
   Future<void> _rerun() async {
     if (_busy) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('actions.rerun')),
-        content: Text(t('actions.rerunConfirm')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('common.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('actions.rerun'))),
-        ],
-      ),
+    final ok = await _confirmAction(
+      context,
+      title: t('actions.rerun'),
+      content: t('actions.rerunConfirm'),
+      confirmLabel: t('actions.rerun'),
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     setState(() => _busy = true);
     final s = ref.read(sessionProvider);
     try {
@@ -327,18 +404,13 @@ class _ActionRunPageState extends ConsumerState<ActionRunPage> {
 
   Future<void> _cancel() async {
     if (_busy) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t('actions.cancel')),
-        content: Text(t('actions.cancelConfirm')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t('common.cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t('actions.cancel'))),
-        ],
-      ),
+    final ok = await _confirmAction(
+      context,
+      title: t('actions.cancel'),
+      content: t('actions.cancelConfirm'),
+      confirmLabel: t('actions.cancel'),
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     setState(() => _busy = true);
     final s = ref.read(sessionProvider);
     try {
@@ -678,6 +750,218 @@ class _ActionLogPageState extends ConsumerState<ActionLogPage> {
                             ),
                           ],
                         ),
+    );
+  }
+}
+
+/// 手动选择工作流文件与运行分支，触发 `workflow_dispatch`（不传 inputs）。
+class _DispatchWorkflowDialog extends StatefulWidget {
+  const _DispatchWorkflowDialog({
+    required this.session,
+    required this.owner,
+    required this.name,
+  });
+
+  final Session session;
+  final String owner;
+  final String name;
+
+  @override
+  State<_DispatchWorkflowDialog> createState() => _DispatchWorkflowDialogState();
+}
+
+class _DispatchWorkflowDialogState extends State<_DispatchWorkflowDialog> {
+  bool _loading = true;
+  bool _submitting = false;
+  bool _unsupported = false;
+  String? _error;
+  List<ActionWorkflow> _workflows = const [];
+  List<String> _branches = const [];
+  String? _workflowId;
+  String? _branch;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _unsupported = false;
+    });
+    final api = widget.session.api;
+    try {
+      final results = await Future.wait<dynamic>([
+        api.actionWorkflows(widget.owner, widget.name),
+        api.branches(widget.owner, widget.name),
+        api
+            .repo(widget.owner, widget.name)
+            .then<String>((r) => r.defaultBranch)
+            .catchError((_) => ''),
+      ]);
+      if (!mounted) return;
+      final workflowMap = <String, ActionWorkflow>{};
+      for (final w in results[0] as List<ActionWorkflow>) {
+        if (!w.isDisabled && w.refId.isNotEmpty) {
+          workflowMap.putIfAbsent(w.refId, () => w);
+        }
+      }
+      final workflows = workflowMap.values.toList();
+      final branches = <String>[];
+      for (final b in results[1] as List<Branch>) {
+        final name = b.name.trim();
+        if (name.isNotEmpty && !branches.contains(name)) branches.add(name);
+      }
+      final defaultBranch = (results[2] as String).trim();
+      if (branches.isEmpty && defaultBranch.isNotEmpty) branches.add(defaultBranch);
+      setState(() {
+        _workflows = workflows;
+        _branches = branches;
+        _workflowId = workflows.isEmpty ? null : workflows.first.refId;
+        _branch = branches.isEmpty
+            ? null
+            : (branches.contains(defaultBranch) ? defaultBranch : branches.first);
+        _loading = false;
+        _submitting = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.unsupported) widget.session.capabilities.markUnsupported(Cap.actionsDispatch);
+      setState(() {
+        _loading = false;
+        _unsupported = e.unsupported;
+        _error = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    final wf = _workflowId;
+    final branch = _branch;
+    if (wf == null || branch == null || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await widget.session.api.dispatchActionWorkflow(
+        widget.owner,
+        widget.name,
+        wf,
+        ref: branch,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      showToast(context, t('detail.operationFailed', {'error': e.message}));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      showToast(context, t('detail.operationFailed', {'error': '$e'}));
+    }
+  }
+
+  String _workflowLabel(ActionWorkflow w) {
+    if (w.name.isNotEmpty && w.path.isNotEmpty && w.name != w.path) {
+      return '${w.name} · ${w.path}';
+    }
+    if (w.name.isNotEmpty) return w.name;
+    return w.path.isNotEmpty ? w.path : w.refId;
+  }
+
+  Widget _content(BuildContext context) {
+    final c = context.gc;
+    if (_loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_unsupported) return InfoNote(t('actions.workflowsUnsupported'));
+    if (_error != null) {
+      return InfoNote(t('detail.operationFailed', {'error': _error!}));
+    }
+    if (_workflows.isEmpty) return InfoNote(t('actions.workflowNone'));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(t('actions.selectWorkflow'), style: TextStyle(fontSize: 12, color: c.muted)),
+        const SizedBox(height: 4),
+        DropdownButton<String>(
+          key: const ValueKey('dispatch-workflow'),
+          value: _workflowId,
+          isExpanded: true,
+          items: _workflows
+              .map((w) => DropdownMenuItem<String>(
+                    value: w.refId,
+                    child: Text(
+                      _workflowLabel(w),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ))
+              .toList(),
+          onChanged: _submitting ? null : (v) => setState(() => _workflowId = v),
+        ),
+        const SizedBox(height: 12),
+        if (_branches.isEmpty)
+          InfoNote(t('actions.branchesEmpty'))
+        else ...[
+          Text(t('actions.selectBranch'), style: TextStyle(fontSize: 12, color: c.muted)),
+          const SizedBox(height: 4),
+          DropdownButton<String>(
+            key: const ValueKey('dispatch-branch'),
+            value: _branch,
+            isExpanded: true,
+            items: _branches
+                .map((b) => DropdownMenuItem<String>(
+                      value: b,
+                      child: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ))
+                .toList(),
+            onChanged: _submitting ? null : (v) => setState(() => _branch = v),
+          ),
+        ],
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canSubmit = !_loading &&
+        !_unsupported &&
+        _error == null &&
+        _workflowId != null &&
+        _branch != null;
+    return AlertDialog(
+      title: Text(t('actions.runWorkflow')),
+      content: SizedBox(width: 320, child: _content(context)),
+      actions: [
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          child: Text(t('common.close')),
+        ),
+        if (!_loading && !_unsupported && _error == null && _workflows.isNotEmpty && _branches.isNotEmpty)
+          FilledButton(
+            key: const ValueKey('dispatch-submit'),
+            onPressed: canSubmit && !_submitting ? _submit : null,
+            child: _submitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(t('actions.dispatch')),
+          ),
+      ],
     );
   }
 }

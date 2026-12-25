@@ -932,7 +932,7 @@ class GiteaApi {
   static List<dynamic> _runsList(dynamic d) {
     if (d is List) return d;
     if (d is Map) {
-      for (final k in const ['workflow_runs', 'runs', 'jobs', 'data']) {
+      for (final k in const ['workflow_runs', 'workflows', 'runs', 'jobs', 'data']) {
         if (d[k] is List) return d[k] as List;
       }
     }
@@ -954,6 +954,30 @@ class GiteaApi {
         .map((e) => ActionRun.fromJson(asMap(e)))
         .where((e) => e.id > 0)
         .toList();
+  }
+
+  /// 仓库工作流列表（`GET /repos/{o}/{r}/actions/workflows`）。
+  Future<List<ActionWorkflow>> actionWorkflows(String o, String r) async {
+    final d = await _get('${_repo(o, r)}/actions/workflows');
+    return _runsList(d)
+        .map((e) => ActionWorkflow.fromJson(asMap(e)))
+        .where((e) => e.refId.isNotEmpty)
+        .toList();
+  }
+
+  /// 手动触发工作流（`POST /repos/{o}/{r}/actions/workflows/{id}/dispatches`）。
+  /// 不发送 `inputs`，仅指定运行分支或标签。
+  Future<void> dispatchActionWorkflow(
+    String o,
+    String r,
+    String workflowId, {
+    required String ref,
+  }) async {
+    final fullRef = ref.startsWith('refs/') ? ref : 'refs/heads/$ref';
+    await _request(() => _d.post(
+          '${_repo(o, r)}/actions/workflows/${_seg(workflowId)}/dispatches',
+          data: {'ref': fullRef},
+        ));
   }
 
   /// 某次运行的任务列表（`GET /repos/{o}/{r}/actions/runs/{runId}/jobs`）。

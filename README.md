@@ -37,7 +37,7 @@ Giteax is a third-party Flutter client for self-hosted Gitea. Point it at your s
 - **Home** — unread notifications, assigned issues / PRs, review requests, failing CI and recent repositories.
 - **Repositories** — code, commits, issues, pull requests and repo info; branch / tag switching, README, file search, Blame, file history and diffs.
 - **Issues & PRs** — filters, timeline, comments, Markdown editor, local drafts, create / edit / close, reviews with inline comments, merge, branches and reviewers.
-- **Actions, releases & Wiki** — CI status, workflow runs, jobs and logs; releases with assets; read-only Wiki.
+- **Actions, releases & Wiki** — CI status, workflow runs, jobs and logs; trigger workflows manually, and re-run or cancel runs; releases with assets; read-only Wiki.
 - **Notifications** — grouped by repository, unread filter, mark one or mark all read, optional background polling with quiet hours.
 - **Search & reading** — global repo / issue / PR search, search history, Markdown, images, SVG and syntax highlighting.
 - **UI & compatibility** — 简体中文 / English, system / dark / light theme, graceful degradation for older Gitea versions.

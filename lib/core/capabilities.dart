@@ -28,6 +28,7 @@ class Cap {
   static const String reviewRequest = 'pull.reviewRequest';
   static const String commitStatus = 'commit.status';
   static const String actions = 'actions';
+  static const String actionsDispatch = 'actions.dispatch';
   static const String blame = 'blame';
   static const String wiki = 'wiki';
   static const String releases = 'releases';

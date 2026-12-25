@@ -87,6 +87,21 @@ void main() {
     final active = ActionRun.fromJson({'id': 6, 'status': 'in_progress'});
     expect(active.isActive, isTrue);
     expect(active.displayState, 'in_progress');
+
+    final wf = ActionWorkflow.fromJson({
+      'id': 'build.yml',
+      'name': 'Build',
+      'path': '.gitea/workflows/build.yml',
+      'state': 'active',
+    });
+    expect(wf.refId, 'build.yml');
+    expect(wf.isDisabled, isFalse);
+    final noId = ActionWorkflow.fromJson({
+      'path': '.gitea/workflows/release.yml',
+      'state': 'disabled',
+    });
+    expect(noId.refId, 'release.yml');
+    expect(noId.isDisabled, isTrue);
   });
 
   test('提交状态与 Actions API 请求/响应', () async {
@@ -106,6 +121,22 @@ void main() {
             {'id': 5, 'title': 'Build', 'status': 'completed', 'conclusion': 'success'},
           ],
         });
+      }
+      if (o.path.endsWith('/actions/workflows')) {
+        return const FakeResponse({
+          'total_count': 1,
+          'workflows': [
+            {
+              'id': 'build.yml',
+              'name': 'Build',
+              'path': '.gitea/workflows/build.yml',
+              'state': 'active',
+            },
+          ],
+        });
+      }
+      if (o.method == 'POST' && o.path.endsWith('/actions/workflows/build.yml/dispatches')) {
+        return const FakeResponse({}, status: 204);
       }
       if (o.path.endsWith('/actions/runs/5/jobs')) {
         return const FakeResponse({
@@ -139,6 +170,14 @@ void main() {
     await s.api.cancelActionRun('o', 'r', 6);
     expect(adapter.requests.last.method, 'POST');
     expect(adapter.requests.last.path, endsWith('/repos/o/r/actions/runs/6/cancel'));
+
+    final workflows = await s.api.actionWorkflows('o', 'r');
+    expect(workflows.single.refId, 'build.yml');
+    await s.api.dispatchActionWorkflow('o', 'r', 'build.yml', ref: 'develop');
+    final dispatch = adapter.requests.last;
+    expect(dispatch.method, 'POST');
+    expect(dispatch.path, endsWith('/repos/o/r/actions/workflows/build.yml/dispatches'));
+    expect(dispatch.data, {'ref': 'refs/heads/develop'});
   });
 
   testWidgets('提交页展示检查状态，接口不支持时静默隐藏', (tester) async {
@@ -322,6 +361,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Build APK'), findsOneWidget);
     expect(find.text('Deploy'), findsOneWidget);
+    expect(find.byKey(const ValueKey('run-rerun-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('run-rerun-6')), findsNothing);
+
+    // 列表内直接重跑已结束的运行
+    await tester.tap(find.byKey(const ValueKey('run-rerun-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '重跑'));
+    await tester.pumpAndSettle();
+    expect(
+      adapter.requests.any(
+        (r) => r.method == 'POST' && r.path.endsWith('/runs/5/rerun'),
+      ),
+      isTrue,
+    );
 
     // 进入失败运行：重跑
     await tester.tap(find.text('Build APK'));
@@ -379,5 +432,114 @@ void main() {
     expect(find.textContaining('不支持通过 API 查看 Actions'), findsOneWidget);
     expect(find.text('在浏览器打开'), findsOneWidget);
     expect(s.capabilities.supports(Cap.actions), isFalse);
+  });
+
+  testWidgets('Actions：手动选择工作流文件与分支触发运行', (tester) async {
+    final adapter = FakeGiteaAdapter((o) {
+      if (o.method == 'POST' && o.path.endsWith('/dispatches')) {
+        return const FakeResponse({}, status: 204);
+      }
+      if (o.path.endsWith('/actions/workflows')) {
+        return const FakeResponse({
+          'total_count': 3,
+          'workflows': [
+            {
+              'id': 'build.yml',
+              'name': 'Build',
+              'path': '.gitea/workflows/build.yml',
+              'state': 'active',
+            },
+            {
+              'id': 'release.yml',
+              'name': 'Release',
+              'path': '.gitea/workflows/release.yml',
+              'state': 'active',
+            },
+            {
+              'id': 'disabled.yml',
+              'name': 'Disabled',
+              'path': '.gitea/workflows/disabled.yml',
+              'state': 'disabled',
+            },
+          ],
+        });
+      }
+      if (o.path.endsWith('/actions/runs')) {
+        return const FakeResponse({'workflow_runs': []});
+      }
+      if (o.path.endsWith('/branches')) {
+        return const FakeResponse([
+          {'name': 'develop'},
+          {'name': 'main'},
+        ]);
+      }
+      if (o.path.endsWith('/repos/o/r')) {
+        return const FakeResponse({
+          'name': 'r',
+          'full_name': 'o/r',
+          'default_branch': 'develop',
+        });
+      }
+      return const FakeResponse({});
+    });
+    final s = _session(adapter);
+    await tester.pumpWidget(_app(
+      s,
+      const ActionsPage(owner: 'o', name: 'r'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('actions-dispatch')));
+    await tester.pumpAndSettle();
+    expect(find.text('运行工作流'), findsOneWidget);
+    expect(find.text('没有可运行的工作流'), findsNothing);
+    expect(find.textContaining('Disabled'), findsNothing);
+    expect(find.text('Build · .gitea/workflows/build.yml'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('dispatch-workflow')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Release · .gitea/workflows/release.yml').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('dispatch-branch')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('main').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('dispatch-submit')));
+    await tester.pumpAndSettle();
+
+    final post = adapter.requests.where((r) => r.method == 'POST').single;
+    expect(post.path, endsWith('/repos/o/r/actions/workflows/release.yml/dispatches'));
+    expect(post.data, {'ref': 'refs/heads/main'});
+    expect(find.text('已触发工作流运行'), findsOneWidget);
+    expect(find.text('运行工作流'), findsNothing);
+  });
+
+  testWidgets('工作流列表接口不支持时提示并隐藏手动触发入口', (tester) async {
+    final adapter = FakeGiteaAdapter((o) {
+      if (o.path.endsWith('/actions/workflows')) {
+        return const FakeResponse({'message': 'not found'}, status: 404);
+      }
+      if (o.path.endsWith('/actions/runs')) {
+        return const FakeResponse({'workflow_runs': []});
+      }
+      return const FakeResponse({});
+    });
+    final s = _session(adapter);
+    await tester.pumpWidget(_app(
+      s,
+      const ActionsPage(owner: 'o', name: 'r'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('actions-dispatch')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('不支持通过 API 触发工作流'), findsOneWidget);
+    expect(s.capabilities.supports(Cap.actionsDispatch), isFalse);
+
+    await tester.tap(find.widgetWithText(TextButton, '关闭'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('actions-dispatch')), findsNothing);
   });
 }
